@@ -34,6 +34,7 @@ Read `CLAUDE.md` first and follow its hard rules. In particular:
 - **Use real measurements** from a reference: a Thai plastic stool, a steel government desk, a monobloc chair, a fluorescent fitting. Write the key dimensions in a comment.
 - **Bevel the edges.** Real objects have no razor edges. Add small details: screws, seams, drain holes, cable, labels (as prints), wear.
 - **Wear belongs where hands, feet and water touch:** edges, handles, the bottom 10 cm, around switches. Avoid even, all-over "camouflage" grime.
+- **Organic shapes** (statues, garlands, cloth, plants) go in `ArtSource/Handmade/<Name>.glb` and are placed with `handmade_part()`. See the Handmade section of CLAUDE.md. Build them as volumes, then voxel remesh and smooth (as in `src/buddha_seated.py`). Primitives stuck together look like balloons.
 - **Prefer a CC0 scan from Poly Haven or ambientCG when one exists.** Ask the owner before downloading. Credit it in `Assets/_Game/Documentation/PROP_CREDITS.md`.
 
 ## Technical rules

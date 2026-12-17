@@ -44,6 +44,19 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
 | `Backups/` | Zips and scene copies taken before big changes |
 
+## Handmade models (`ArtSource/Handmade/`)
+
+Organic or one-off shapes that scripts do badly go here as `<Name>.glb`: statues, garlands, cloth, plants. They can be sculpted by hand, made live over Blender MCP, or built by a script in `ArtSource/Handmade/src/`.
+
+`build_props.py` pulls them in with `handmade_part('<Name>', at=(x, y, z), yaw=0, scale=1)`. That call returns False when the file is missing, so a scripted fallback still builds.
+
+Rules for each file:
+- The origin is the base centre and the front faces +Y. Units are metres, at real size.
+- Every material is **named after a PALETTE finish** in `build_props.py` (for example `Gilt` or `WoodRed`). Any other name stops the build with a clear error.
+- About 20k tris at most.
+
+Example: `src/buddha_seated.py` builds `BuddhaSeated.glb`, a Maravijaya statue about 19 cm tall, placed by `shrine_shelf()`. Re-run that script, then `build_props.py`.
+
 ## How to build and check
 
 Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe`. Blender is `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.

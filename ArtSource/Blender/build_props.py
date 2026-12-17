@@ -505,6 +505,43 @@ def rounded_rect(w, d, r, steps=4, cx=0, cy=0):
             a = math.radians(a0 + 90 * s / steps); pts.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
     return pts
 
+# ---------------------------------------------------------------- handmade parts
+# Models shaped by hand (or interactively over Blender MCP) live as ArtSource/Handmade/<name>.glb, so a rebuild never
+# loses them. Rules for a handmade part:
+#   - its origin is the point it stands on (base centre), its front faces +Y, units are metres;
+#   - every material is NAMED after a PALETTE finish ('Gilt', 'WoodRed', ...; an 'AHP_' prefix or '.001' suffix is
+#     ignored), because merge() re-projects UVs for the procedural finishes; anything else stops the build.
+# handmade_part returns False when the file is missing, so the caller can fall back to its scripted version.
+HANDMADE = ROOT / 'ArtSource/Handmade'
+def handmade_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
+    path = HANDMADE / (name + '.glb')
+    if not path.exists(): return False
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    if not meshes: raise RuntimeError(f'{path.name} has no mesh')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    for o in new:
+        if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
+    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Scale(scale, 4)
+    imported = set()
+    for o in meshes:
+        me = o.data; me.transform(place @ o.matrix_world); o.matrix_world = Matrix.Identity(4)
+        for i, m in enumerate(me.materials):
+            key = (m.name if m else '').split('.')[0].removeprefix('AHP_')
+            if key not in MATS: raise RuntimeError(f'{path.name}: material "{key}" is not a PALETTE finish')
+            if m is not MATS[key]: imported.add(m)
+            me.materials[i] = MATS[key]
+        o.name = name; parts.append(o)
+    for m in imported:  # the glTF copies, now unused; the shared finishes stay
+        if m.users == 0: bpy.data.materials.remove(m)
+    print('HANDMADE', name, sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), 'tris')
+    return True
+
 # ---------------------------------------------------------------- prop assembly
 EXPORTED = []
 def merge(objs, name):
@@ -984,22 +1021,24 @@ def shrine_shelf():
     def blob(name, c, r, mat='Gilt', seg=16):
         o = sphere(name, (0, 0, 0), 1, mat, seg); o.data.transform(Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*r, 1))); return o
     cx, cy = 0, .14
-    box('Plinth', (cx, cy, .03), (.13, .1, .03), 'WoodRed', .004)
-    cyl('Lotus', (cx, cy, .045), (cx, cy, .06), .05, 'Gilt', 20, .056)
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        blob('Petal', (cx + math.cos(a) * .05, cy + math.sin(a) * .04, .056), (.014, .009, .012), seg=10)
-    blob('Legs', (cx, cy + .004, .075), (.056, .034, .017))
-    blob('Knees', (cx, cy + .022, .074), (.06, .016, .014))
-    blob('Torso', (cx, cy - .004, .112), (.03, .021, .04))
-    blob('Shoulders', (cx, cy - .004, .14), (.037, .02, .013))
-    blob('Robe fold', (cx - .012, cy + .012, .12), (.016, .008, .03))
-    blob('Hands', (cx, cy + .024, .088), (.019, .011, .007))
-    cyl('Neck', (cx, cy - .004, .148), (cx, cy - .004, .16), .009, 'Gilt', 10)
-    blob('Head', (cx, cy - .003, .172), (.016, .017, .02))
-    for s in (-1, 1): blob('Ear', (cx + s * .016, cy - .004, .168), (.003, .006, .011), seg=8)
-    blob('Ushnisha', (cx, cy - .004, .19), (.009, .009, .008), seg=10)
-    cyl('Flame', (cx, cy - .004, .196), (cx, cy - .004, .214), .004, 'Gilt', 8, .0005)
+    box('Plinth', (cx, cy, .03), (.18, .13, .03), 'WoodRed', .004)
+    # The statue (lotus base included) stands on the plinth top. ArtSource/Handmade/BuddhaSeated.glb wins when present.
+    if not handmade_part('BuddhaSeated', (cx, cy, .045)):
+        cyl('Lotus', (cx, cy, .045), (cx, cy, .06), .05, 'Gilt', 20, .056)
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            blob('Petal', (cx + math.cos(a) * .05, cy + math.sin(a) * .04, .056), (.014, .009, .012), seg=10)
+        blob('Legs', (cx, cy + .004, .075), (.056, .034, .017))
+        blob('Knees', (cx, cy + .022, .074), (.06, .016, .014))
+        blob('Torso', (cx, cy - .004, .112), (.03, .021, .04))
+        blob('Shoulders', (cx, cy - .004, .14), (.037, .02, .013))
+        blob('Robe fold', (cx - .012, cy + .012, .12), (.016, .008, .03))
+        blob('Hands', (cx, cy + .024, .088), (.019, .011, .007))
+        cyl('Neck', (cx, cy - .004, .148), (cx, cy - .004, .16), .009, 'Gilt', 10)
+        blob('Head', (cx, cy - .003, .172), (.016, .017, .02))
+        for s in (-1, 1): blob('Ear', (cx + s * .016, cy - .004, .168), (.003, .006, .011), seg=8)
+        blob('Ushnisha', (cx, cy - .004, .19), (.009, .009, .008), seg=10)
+        cyl('Flame', (cx, cy - .004, .196), (cx, cy - .004, .214), .004, 'Gilt', 8, .0005)
     for x in (-.2, .2):
         cyl('Vase', (x, .2, .02), (x, .2, .1), .022, 'Ceramic', 14, .015)
         rng = random.Random(int(x * 100))
