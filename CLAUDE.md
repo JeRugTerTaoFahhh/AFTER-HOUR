@@ -44,6 +44,12 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
 | `Backups/` | Zips and scene copies taken before big changes |
 
+## Reference board
+
+`ArtSource/Reference/REFERENCE_BOARD.md` lists real-world sizes, with links to their sources, and the typical Thai details for each prop. It also lists prioritised gaps between the game and reality.
+
+Web photos are reference only. Assets are always built fresh: never copied, traced or edited from someone else's photo. This is hard rule 5 applied to images.
+
 ## Handmade models (`ArtSource/Handmade/`)
 
 Organic or one-off shapes that scripts do badly go here as `<Name>.glb`: statues, garlands, cloth, plants. They can be sculpted by hand, made live over Blender MCP, or built by a script in `ArtSource/Handmade/src/`.

@@ -31,6 +31,7 @@ Read `CLAUDE.md` first and follow its hard rules. In particular:
 
 ## What makes a prop look real, not AI-made
 
+- **Check `ArtSource/Reference/REFERENCE_BOARD.md` first.** It lists real sizes with sources, typical Thai details and known gaps. Add new findings to it. Web photos are reference only: never copy, trace or import them.
 - **Use real measurements** from a reference: a Thai plastic stool, a steel government desk, a monobloc chair, a fluorescent fitting. Write the key dimensions in a comment.
 - **Bevel the edges.** Real objects have no razor edges. Add small details: screws, seams, drain holes, cable, labels (as prints), wear.
 - **Wear belongs where hands, feet and water touch:** edges, handles, the bottom 10 cm, around switches. Avoid even, all-over "camouflage" grime.
