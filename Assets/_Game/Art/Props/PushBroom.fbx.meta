@@ -1,0 +1,981 @@
+fileFormatVersion: 2
+guid: 5da1b6e40b6cffd4c9001a921f3683ea
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Aluminium
+    second: {fileID: 2100000, guid: 4ab49928e58ab6b4a8202a296a8b47cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BagGrey
+    second: {fileID: 2100000, guid: 4cccb3cbaec23cf49a10b56d2db7fa77, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BagNavy
+    second: {fileID: 2100000, guid: f2ffd31b91808e642b313729d7f88a94, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Bamboo
+    second: {fileID: 2100000, guid: dc6e1bb89b410614d835fee81aecbb24, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BinderBlue
+    second: {fileID: 2100000, guid: 61acac2e6ea83c24fa8683078d87a493, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BinderGreen
+    second: {fileID: 2100000, guid: 15e147d4c992e864298934fbafbea6c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BinderRed
+    second: {fileID: 2100000, guid: cf11a2aef0cdb9a4abd73f36c462bace, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BinderYellow
+    second: {fileID: 2100000, guid: b5fce546dd0506d4f82390704d1d5e6b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_BottleBlue
+    second: {fileID: 2100000, guid: bc405ba2c4f5c094a8a213e41fb35098, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CableBlack
+    second: {fileID: 2100000, guid: f071a819b6fdfca45b6025086545e411, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CableBlue
+    second: {fileID: 2100000, guid: dc2fd716944782e45b0bd39d696f0024, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CableYellow
+    second: {fileID: 2100000, guid: 00b8b80e856df4544bfd6591010ff657, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Cardboard
+    second: {fileID: 2100000, guid: 0dca815bbfdd44243967f6b30e29ab50, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CaseClear
+    second: {fileID: 2100000, guid: 75517ee6fadb737488770a2a7722fd39, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Ceramic
+    second: {fileID: 2100000, guid: 4d39d24efbf2bdc4db8fd410dc03047e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ChalkWhite
+    second: {fileID: 2100000, guid: c5482be262973ff45b34fb99bc8d9650, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Chrome
+    second: {fileID: 2100000, guid: 760fe29f281ef6548afe303a6f9b283a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ClothYellow
+    second: {fileID: 2100000, guid: 7f42a13d55d45794b9a76e34c74facda, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CurtainBlue
+    second: {fileID: 2100000, guid: e605d996a3fb6d843bc494cc536442e4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CurtainCream
+    second: {fileID: 2100000, guid: d5a15ff70c2277943b576ad90345c6b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_CurtainMaroon
+    second: {fileID: 2100000, guid: 81a6dda5403261948920fb894baa72b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_DoorGreen
+    second: {fileID: 2100000, guid: 86c8b35106b660445a081d472f6963a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_EdgeBand
+    second: {fileID: 2100000, guid: 55a698114944fcb49bf4811ff2d071f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ExtinguisherRed
+    second: {fileID: 2100000, guid: dde42000db14f394a9daf3a7c6127bbe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_FabricCharcoal
+    second: {fileID: 2100000, guid: c38b732491d4b194c8f03785d3fb407f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_FabricMaroon
+    second: {fileID: 2100000, guid: 2a8c5b7de187bea4a8bf4fca0c27dc6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_FabricPanel
+    second: {fileID: 2100000, guid: 5d632550abc9e9541bf35e6e07597b78, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_FeltGreen
+    second: {fileID: 2100000, guid: 759da04d1e4e714459d43ecb5ec7ebc8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Gilt
+    second: {fileID: 2100000, guid: 7f08a2b830e644446b854c82a6bc5d2e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Glass
+    second: {fileID: 2100000, guid: 894d096d7934ac943a5d402ba6a6272d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_GlassDark
+    second: {fileID: 2100000, guid: cab576e90da41614db575c5978553ed2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_GlassFrosted
+    second: {fileID: 2100000, guid: f006069068513c94eb625abef74f6645, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_IncenseRed
+    second: {fileID: 2100000, guid: 98137958c2ad0f745ae692c791b95a3c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Ink
+    second: {fileID: 2100000, guid: 72426e0ccf6e5ac4ca674af773ed4594, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_InkRed
+    second: {fileID: 2100000, guid: ed8520c880c6c254ea68122ec2ea21f0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_InkWhite
+    second: {fileID: 2100000, guid: e77c1aa2484b13d4387ac2a74fe4e3bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Jasmine
+    second: {fileID: 2100000, guid: 3eb9544fc07bff449865fa2f42157dea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Laminate
+    second: {fileID: 2100000, guid: 99c67c1b66b412046b0f7cbc3df958aa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LaminateB
+    second: {fileID: 2100000, guid: 448eccd6831374246931849db05e345f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LaminateWhite
+    second: {fileID: 2100000, guid: d13e57580237ae247bb3952516565c52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LeafGreen
+    second: {fileID: 2100000, guid: 66681b3d00fe19f48a826e433f40c65c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LedAmber
+    second: {fileID: 2100000, guid: 29dc97580bff7594aaf4726761c77e58, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LedGreen
+    second: {fileID: 2100000, guid: 3c1f7fb5141b5ac438bf72989fc0b942, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Marigold
+    second: {fileID: 2100000, guid: 0613ebbe80ee8be4d9eec36fc8bfbd71, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_MopYellow
+    second: {fileID: 2100000, guid: 91d8308b6ffddbf4aa0f5725ea310e4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PackingTape
+    second: {fileID: 2100000, guid: d62b2b3a8040beb4fb81b1298e6aaf92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Paper
+    second: {fileID: 2100000, guid: 81b5d819adf7ab84789bf5882cabd47d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PhoneNavy
+    second: {fileID: 2100000, guid: 6fc4236ae2a3abf4ba331f399bf1ee91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticBlack
+    second: {fileID: 2100000, guid: 222cac63caabe2d458fd648d50a31052, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticBlue
+    second: {fileID: 2100000, guid: 34cead675b9cebf438f0a82ffc4f7a48, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticBlueB
+    second: {fileID: 2100000, guid: c6551d5c2cb70984b9debfe01c59fcfe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticGreen
+    second: {fileID: 2100000, guid: 0d32752bf79fdc7448fcce65443fdf17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticGrey
+    second: {fileID: 2100000, guid: d4bdfdcafabb3b6409b09aa2f537fc6d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticOrange
+    second: {fileID: 2100000, guid: 193d22967722b734da67462be5f70449, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticRed
+    second: {fileID: 2100000, guid: 6e5329315600d5540942e481ebcff4d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_PlasticWhite
+    second: {fileID: 2100000, guid: 51b124b3e4cc6dc48a46f9a6470e023a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Blank
+    second: {fileID: 2100000, guid: 7a9a40ae47c8897408e2336d23117149, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_0
+    second: {fileID: 2100000, guid: ed501f37c4b7e1d429c699d9f52c0b17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_1
+    second: {fileID: 2100000, guid: c23ff5a9ccbe16b4c97d193fcd44bd58, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_2
+    second: {fileID: 2100000, guid: ad445767fbdd0b2408fd786f1499d9c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_3
+    second: {fileID: 2100000, guid: f05af605b88c58549800dc4d027245ba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_4
+    second: {fileID: 2100000, guid: 7e0bc1554aa09c04fb1acb6582753cb4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_5
+    second: {fileID: 2100000, guid: 1fb8fcbef89dc8a40850ea7b0213ed5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_6
+    second: {fileID: 2100000, guid: a16d2b47f06a7ee49b3da01f1caa1942, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_7
+    second: {fileID: 2100000, guid: 2481f7382c8549f448875f9b67f23494, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Board_8
+    second: {fileID: 2100000, guid: 34cdd51b0b513fe4f9d8d0d1067d0f0b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Calendar
+    second: {fileID: 2100000, guid: 53949e6fda568464386b8f4ab09e1f17, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Chalk_1
+    second: {fileID: 2100000, guid: 8ba9ad9ce70a7924785ba4d24c5076fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Chalk_2
+    second: {fileID: 2100000, guid: 49b1d70936e73004b8570e83bcb5540a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Dept
+    second: {fileID: 2100000, guid: 824d16f938b022a4c9cf654190a5bf36, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Directory
+    second: {fileID: 2100000, guid: 6357f0a7a36c0f64f9416385bbef6544, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Exit
+    second: {fileID: 2100000, guid: 0b36566af5d7684408c75ad0d6142a65, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_FireSign
+    second: {fileID: 2100000, guid: 2e0c749992465d748a0bbcbb9c1d1d15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Level_2
+    second: {fileID: 2100000, guid: 11c69157b3a24ec4cbbf31d491d0d19d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Level_3
+    second: {fileID: 2100000, guid: 57d7b2ceeb904d942af564e14a6971e5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Level_5
+    second: {fileID: 2100000, guid: 48c017eb967ad6449bb9600a1fe99069, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Marker_1
+    second: {fileID: 2100000, guid: a653c24605715b640a31608853c7fb15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Marker_2
+    second: {fileID: 2100000, guid: d9f60419b2a821047a42105e91b27b4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Nameplate
+    second: {fileID: 2100000, guid: d10ade463dce1f044910207e403ce679, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_NoSmoking
+    second: {fileID: 2100000, guid: f730efafcbf21ff41b09cda8242baf9d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Notice_Door
+    second: {fileID: 2100000, guid: df317ddf96e57654d83ecac68a531cca, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Notice_Lights
+    second: {fileID: 2100000, guid: 7a35b00b94f0ef94d83973cabfbaed46, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Notice_NoFood
+    second: {fileID: 2100000, guid: e148a16df7bda7849b0b3e5a9bbcb052, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_PatchChart
+    second: {fileID: 2100000, guid: e4447b6366a011e459f4cf22f872a34f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Phone_Lock
+    second: {fileID: 2100000, guid: 2a9306241f14b2d4bba6a8a8946f595d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_a
+    second: {fileID: 2100000, guid: 176f4d8583c0d6d4a9875eb1ff9f6eba, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_b
+    second: {fileID: 2100000, guid: 1c5b7ede23bd1d749afff25520dc8dac, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_c
+    second: {fileID: 2100000, guid: 9803c45dbed47a043a4cbbc75bc47bf1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_d
+    second: {fileID: 2100000, guid: dfe895a27d5f1d348ab2fcbf32662d07, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_e
+    second: {fileID: 2100000, guid: a0eb22e3e5831d94da8ccfd9b1c5acd5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_class_f
+    second: {fileID: 2100000, guid: 326ee45f3bd8a104da10f411cd55fae9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_east_hall
+    second: {fileID: 2100000, guid: 5c7e50014688fe843a403ad2f984b09e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_large_office
+    second: {fileID: 2100000, guid: e3de306487ceda944b30764d40e4dd94, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_men
+    second: {fileID: 2100000, guid: eec1508bc17aca149a5d8d9f47661e1a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_small_office
+    second: {fileID: 2100000, guid: f5db8f1b97293ef4d9aeee0d7c8f5558, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_2_women
+    second: {fileID: 2100000, guid: 810031bd55ea2e942ba8073e454d28fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_class_a
+    second: {fileID: 2100000, guid: a6765d2a9f26c084c8fcea4c68a2a72d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_class_b
+    second: {fileID: 2100000, guid: 24f41509c8538ad44b1bb698ab0fa786, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_class_c
+    second: {fileID: 2100000, guid: ae9379daed7379e4cb9872a106b86616, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_computer
+    second: {fileID: 2100000, guid: 1c704dd6f32534840b38c502f4f8c8e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_east_hall
+    second: {fileID: 2100000, guid: 99a227e1f97a86c4ea3c88763c09cb35, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_large_office
+    second: {fileID: 2100000, guid: 90d78e6f2b29a7a40bbec5aba64030c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_men
+    second: {fileID: 2100000, guid: 9afdf684ba2390a49997860276920b6f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_server
+    second: {fileID: 2100000, guid: db2a8b928aeaa764087a3ec4047a525f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_small_office
+    second: {fileID: 2100000, guid: 175085238ec4e1f4586faec1296c5145, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_3_women
+    second: {fileID: 2100000, guid: 622d432ebde18f543b2ea52f3ef439de, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_a
+    second: {fileID: 2100000, guid: d597b131767e5064580719cd6f757136, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_b
+    second: {fileID: 2100000, guid: c8cf2974300710c44a153a667d4daed9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_c
+    second: {fileID: 2100000, guid: 77c2141805447434c9da8a51e9224664, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_d
+    second: {fileID: 2100000, guid: 1ff195700f03cad4c868eef7d3f90590, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_e
+    second: {fileID: 2100000, guid: 71db0c808c9a40348b05692781571dc4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_class_f
+    second: {fileID: 2100000, guid: 8192addb62109744bb875497f6139fee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_east_hall
+    second: {fileID: 2100000, guid: 15b4a5fde7c79d64c8d96cf47900a3c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_large_office
+    second: {fileID: 2100000, guid: 58a0673938d9dec40843c02234d8dd8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_men
+    second: {fileID: 2100000, guid: 91c04d57c00e8e941a0b72dee3dfcde6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_small_office
+    second: {fileID: 2100000, guid: 5419f950f78d406478221b09d9cd1bfa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Plate_5_women
+    second: {fileID: 2100000, guid: dc04c6e393b136e4ca441491929929a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_Club
+    second: {fileID: 2100000, guid: e6545d9d29dc38e439715f127a3522a8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_EngDay
+    second: {fileID: 2100000, guid: 5b80bb2e05558c54b8f0734d2a510e72, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_Missing
+    second: {fileID: 2100000, guid: 477bc7df353d89e4db31d712b2fd81b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_Safety
+    second: {fileID: 2100000, guid: 8943b4ea69f1a704e8fdcc59f062678a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_Seminar
+    second: {fileID: 2100000, guid: a977126abd254ed4998d99f122006305, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Taped_Lift
+    second: {fileID: 2100000, guid: 88811867d1ccc0d4790e9712f6cf2224, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Taped_Lost
+    second: {fileID: 2100000, guid: 51066a23285ed0649bc7c62b168c1ab8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Taped_Night
+    second: {fileID: 2100000, guid: 5533d3c02dc1d334fa26129338fc7472, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Taped_Quiet
+    second: {fileID: 2100000, guid: 379d0ac205e51894a8d25249363945b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Taped_Toilet
+    second: {fileID: 2100000, guid: 92ff66605a76ebc4d82a2e5126850486, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Timetable
+    second: {fileID: 2100000, guid: e25c13b041e0ab04fa91a1f4bce5e5cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_WetFloor
+    second: {fileID: 2100000, guid: a3dbcb968a67c3b4fa377831285047c7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Rubber
+    second: {fileID: 2100000, guid: 245f748c28bc0fc42a9d719eb2805be3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SandalBlue
+    second: {fileID: 2100000, guid: d5325cb3a4cd4b54f94a87e60658b7ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SandalWhite
+    second: {fileID: 2100000, guid: 71cd84fba88c9b641a37de5cde342861, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_SchoolChair_01
+    second: {fileID: 2100000, guid: d395c48bf2deae442a2bbb5532ff815a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_WetFloorSign_01
+    second: {fileID: 2100000, guid: 4ddd824fab74e5b45b71cf3dbb85c676, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_binder_notebook
+    second: {fileID: 2100000, guid: deb1d61dbee73454098cecbc02ddbe13, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_bleach_bottle_01
+    second: {fileID: 2100000, guid: 9ca2209c38c94784d957edcf39c4f7a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_cardboard_box_01
+    second: {fileID: 2100000, guid: 991d1a64f02f3e64491aa3efac8ba6ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_clipboard
+    second: {fileID: 2100000, guid: ca1aabb275e93564e92887e94f61b3f8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_fire_alarm
+    second: {fileID: 2100000, guid: 65c3701e6ab11894a8e48151e8b245b9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_metal_office_desk
+    second: {fileID: 2100000, guid: aadbe9e950071ae4ba27c36e4ebcbcd4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_multi_cleaner_bottle
+    second: {fileID: 2100000, guid: f00dbaeba8327b94685ca40a05e29907, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_office_notepads
+    second: {fileID: 2100000, guid: 42015d907fd79eb48b41d1a25c9e3280, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_bottle_gallon
+    second: {fileID: 2100000, guid: 26f15df85fbd93b45b84f9f36a51c6bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_broom
+    second: {fileID: 2100000, guid: 5ecffef1e0b31ee4d823b7679b194068, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_crate_01
+    second: {fileID: 2100000, guid: 52aedc9c157941f47a8f848cd0b7e4c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_monobloc_chair_01
+    second: {fileID: 2100000, guid: 32a2854c5d2cb8a44a968028c9abb958, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_potted_plant_02_leaves
+    second: {fileID: 2100000, guid: 4f127a74e28e4c44dbc14150bea956a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_potted_plant_02_pot
+    second: {fileID: 2100000, guid: 0d6eca593632e8e4987cdac3d1b30627, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_power_box_01
+    second: {fileID: 2100000, guid: a125f1acfc47cdd4a9765d53316381f7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_projector_screen
+    second: {fileID: 2100000, guid: a0a0e04f59a3a834998db4a80381d9ef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_projector_screen_frame
+    second: {fileID: 2100000, guid: 155fee4eb256af843a34f8acf16af740, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_stationery_supplies
+    second: {fileID: 2100000, guid: 54fbc1b97983ddf4b9233ee1e8f629d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_trashbag
+    second: {fileID: 2100000, guid: 33f3e8b6524362541836d4ed59f8c6cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_vintage_stapler
+    second: {fileID: 2100000, guid: 13029075cdbb9c34ca7acadd5927c6e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_wall_clock
+    second: {fileID: 2100000, guid: 8046459c005799d43b0696649d12d80d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_worn_metal_rack
+    second: {fileID: 2100000, guid: 89d432fe3469ea043b03bd9a4063eefc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Screen
+    second: {fileID: 2100000, guid: 37f619304827a214498a7b39444cbb57, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ScreenWhite
+    second: {fileID: 2100000, guid: 95996a38eba6d3147ac1db4f3d672937, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SignNavy
+    second: {fileID: 2100000, guid: ab19198a69bf1d141a1480971839b750, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SignYellow
+    second: {fileID: 2100000, guid: 1a509695eded32047bb136fcd5795d25, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Soil
+    second: {fileID: 2100000, guid: 5311828e31c015847b7e1becae692bcf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Stainless
+    second: {fileID: 2100000, guid: ed37f00b983046f46a65959c648757b5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SteelBlack
+    second: {fileID: 2100000, guid: 75e7174e08d5e584f82e1866dfc004cc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SteelCream
+    second: {fileID: 2100000, guid: e08a5f3aee2266f4c977b09a251d2786, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_SteelGrey
+    second: {fileID: 2100000, guid: a97f0a3c5aea9314a82065e0704d3503, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_StoolPink
+    second: {fileID: 2100000, guid: fa74ddb30eb88c94cb34f88d266b2f9c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_StoolTeal
+    second: {fileID: 2100000, guid: 741cb094ebe77aa4cae911e224ac2444, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_StoolYellow
+    second: {fileID: 2100000, guid: 79e7b998c26d99c48bf25b9c866d76dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Straw
+    second: {fileID: 2100000, guid: 05703ee1a08ebac4480e54ce64c83176, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Whiteboard
+    second: {fileID: 2100000, guid: ea67353c86286dc45ace3050cba26094, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_WoodLight
+    second: {fileID: 2100000, guid: f00a06be6cd853446a20bdf079c4ff4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_WoodRed
+    second: {fileID: 2100000, guid: 6414d7677fc94d546bc31d3681618c5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_WoodVeneer
+    second: {fileID: 2100000, guid: 6c8ab49ea758bdb41bdb6632edd28f51, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

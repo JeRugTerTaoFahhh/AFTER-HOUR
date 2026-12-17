@@ -1,0 +1,142 @@
+# AFTER HOURS — project guide for Claude and its agents
+
+AFTER HOURS is a first-person Thai-university horror game. It is set at night in an electrical engineering building (five floors, F1–F5) and is aiming for the grounded realism of Thai horror such as Home Sweet Home.
+- Engine: Unity 6000.6.0f1, URP.
+- Art: generated from Blender 5.3 Python scripts. The scene is never hand-edited: it is regenerated from code.
+
+The owner writes in Thai. Reply in Thai unless asked otherwise.
+
+## Hard rules (never break these)
+
+1. **Never close, kill or take over the owner's Unity Editor.**
+   - Batch mode cannot run while the Editor has the project open.
+   - Check with `Get-Process Unity -ErrorAction SilentlyContinue`. If it is running, stop and ask the owner to close it.
+   - Only stop processes you started yourself, by their PID.
+2. **Ask before downloading anything** (models, textures, sounds, fonts). State the file, the source, the licence and the size.
+   - Use only CC0 or similarly free licences. Credit every download in `Assets/_Game/Documentation/*_CREDITS.md`.
+   - Keep downloads under `ArtSource/Downloads/<site>/<id>/`.
+   - **Never open downloaded `.blend` files.** Use glTF/FBX/images only.
+3. **No typed text in the game world.**
+   - No TextMesh, 3D text or floating labels.
+   - Every sign, notice, poster or board is an image drawn by `ArtSource/Blender/prints.py`, placed on a blank sign model with `UniversityProps.Print`.
+   - HUD/UI text is fine.
+4. **Keep the approved night look.**
+   - Brightness and grade were signed off on 2026-12-15, in `UniversityEnvironmentPass.FinishLighting` and `CampaignLevelRepair.ConfigureLighting`.
+   - Do not brighten, flatten or regrade without asking.
+5. **Original content only.** Characters, logos and institutions must be invented: no real university names, crests or people.
+6. **Never log in to websites or type credentials** for the owner.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `Assets/_Game/Scripts/{AI,Audio,Campaign,Core,HorrorEvents,Interaction,Player,Puzzles,UI}` | Runtime code (namespace `AfterHours`) |
+| `Assets/_Game/Scripts/Editor/` | Builders and checks (namespace `AfterHours.Editor`, except `UniversityWalkCheck`, which is global) |
+| `Assets/_Game/Scripts/Editor/FullGameBuilder.cs` | The whole map: rooms, corridors, furniture placement, fixtures (CRLF line endings) |
+| `Assets/_Game/Scripts/Editor/UniversityProps.cs` | Imports prop FBX files and maps materials to `AHP_*` finishes |
+| `Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity` | The shipped scene (overwritten by Stage3Promote) |
+| `Assets/_Game/Scenes/Environment/AfterHours_FullGame_EnvironmentPass.unity` | Work scene built by Stage2, tested before promotion |
+| `ArtSource/Blender/build_props.py` | All furniture and fixtures (~94 props) → `Assets/_Game/Art/Props/*.fbx`, previews in `ArtSource/Blender/Props/` |
+| `ArtSource/Blender/prop_textures.py` | Procedural PBR finishes plus real ambientCG wear maps (`load_real`) |
+| `ArtSource/Blender/prints.py` | All in-world lettering as images → `Art/Props/Prints`. Fonts in `ArtSource/Fonts` (Sarabun, Kanit, Sriracha/Mali; use `FONT_H` for handwriting) |
+| `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
+| `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
+| `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
+| `Backups/` | Zips and scene copies taken before big changes |
+
+## How to build and check
+
+Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe`. Blender is `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
+
+**Compile check** (fast, no Unity needed; warnings are errors):
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\CompileGame.ps1
+```
+
+**Full regeneration** (after any change to the map, props, prints or lighting; Unity must be closed; takes about 15–25 min):
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\Regenerate.ps1            # everything
+powershell -ExecutionPolicy Bypass -File Tools\Regenerate.ps1 -SkipBlender   # C# changes only
+powershell -ExecutionPolicy Bypass -File Tools\Regenerate.ps1 -DryRun    # print the steps
+```
+The steps, in order:
+1. Blender `build_props.py`: prints `DONE <n>`.
+2. `AfterHours.Editor.CampaignLayoutRebuild.Stage1Campaign` (`-quit`): `LayoutV2.txt` must say `Validation errors: 0`.
+3. `...Stage2Environment` (`-quit`).
+4. `UniversityWalkCheck.Batch`: run **without** `-quit`. It plays the whole game with a real CharacterController and exits 0 only on `CREDITS PASS` in `PlayWalk.txt`.
+5. `...Stage3Promote` (`-quit`): only after a fresh `CREDITS PASS`.
+
+Never promote after a failed or stale walk.
+
+**Visual checks** (Unity closed, `-quit`):
+- `AfterHours.Editor.SpotProbe.Props`: in-game close-ups of key props → `Logs/SpotProps_<name>.png`.
+- `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
+- `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
+
+Look at the PNGs with the Read tool before claiming something looks right.
+
+## Conventions and known traps
+
+**Prop orientation**
+- Blender +Y is the prop's front, which becomes Unity local −Z.
+- Wall items have their back at y=0.
+- The review renders can mislead you about which way a prop faces. Verify facing numerically, for example by comparing the y of the backrest and the seat.
+
+**Scanned (CC0) props**
+- `scanned()` imports glTF. Set `rotation_mode='XYZ'` before `rotation_euler`, because the glTF importer uses quaternions.
+- Default yaw is 180.
+- Re-importing the same scan creates `.001` materials. `scan_finish` reuses the existing `AHP_Scan_*` material.
+
+**Materials and naming**
+- Every FBX material must map to an `AHP_*` finish in `PropMaterials.json`, or Stage1 throws "unmapped finish".
+- Prop mesh names must not contain `wall`, `ceiling` or `floor`. The level validator treats those as structure without colliders.
+
+**Colliders and the walk route**
+- New props with colliders can block the walk route. Keep obstacles out of the corridor walking line (z 1.5–2.1) and away from doorways.
+- If the walk fails, read the last lines of `PlayWalk.txt` to see where it got stuck.
+- If `UniversityWalkCheck` throws "Previous checkpoint backup present", restore the save as follows:
+  1. Copy `Library/UniversityWalkCheckpoint.bak` over the checkpoint save in the persistent data path.
+  2. Delete the `.bak` file.
+
+**Editing and placement**
+- `FullGameBuilder.cs` uses CRLF. Multi-line PowerShell replacements must normalise newlines first. Prefer the Edit tool.
+- Random dressing uses a seeded RNG, so some optional props may not appear in a given build.
+
+**Coordinates**
+- Corridor walking line: z 1.5–2.1. Room fronts: z 3.52. Lobby south wall: z −21.92.
+- F5 office: x −14.5…16, z −30…−16.4.
+
+## Git
+
+The project is a local git repo on branch `main`. There is no remote; never add one or push without the owner's OK.
+
+`git` is not on PATH. Use the copy that ships with Visual Studio:
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer\Git\cmd\git.exe" status
+```
+
+**Committing**
+- Commit after each change that is verified: compile PASS, plus `REGENERATE PASS` if the map was rebuilt.
+- Write a message that says what changed and how it was checked.
+- Never commit a half-done or failing state.
+
+**Undoing**
+- Undo with `git restore <file>` or `git revert`.
+- Never use `reset --hard` or force anything without asking.
+
+**What is not tracked** (see `.gitignore`)
+- Library, Temp, Logs, UserSettings, Backups, `*.csproj`.
+- The MakeHuman/MPFB kits in `ArtSource/CharacterSource/{Downloads,BlenderUser}`. They stay on disk.
+
+Generated outputs (FBX, textures, scenes) **are** tracked. So after a regeneration, commit the source change and its outputs together.
+
+## Agents
+
+`.claude/agents/` holds specialists:
+- `prop-artist`: Blender models and textures.
+- `level-builder`: map, placement, regeneration.
+- `qa-tester`: read-only checks and reports.
+
+The main session plans the work and hands pieces to them.
+
+Only one agent may run Unity or Blender batch jobs at a time: they lock the project.

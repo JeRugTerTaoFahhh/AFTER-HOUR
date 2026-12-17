@@ -1,0 +1,418 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64f3a1421c0244d449e495e6f5b76e1f, type: 3}
+  m_Name: BuildingLayout
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.BuildingLayout
+  sourceNote: 'Layout v2: the classroom wing is one continuous row of rooms sharing party walls (no recesses), each door opening onto a 3.6m window corridor. Classrooms seat 40. Floor 5 holds a large Electrical Department staff office. Dimensions are game estimates, not surveyed dimensions.'
+  floors:
+  - floor: 2
+    rooms:
+    - id: women
+      label: WOMEN / CLOSED
+      leftPixel: 20
+      rightPixel: 108.82353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 64.411766
+        passageOnly: 0
+    - id: class_a
+      label: CLASSROOM / START
+      leftPixel: 108.82353
+      rightPixel: 250.94115
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 203.56865
+        passageOnly: 0
+    - id: class_b
+      label: CLASSROOM
+      leftPixel: 250.94115
+      rightPixel: 393.05884
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 345.68625
+        passageOnly: 0
+    - id: class_c
+      label: CLASSROOM
+      leftPixel: 393.05884
+      rightPixel: 535.1765
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 487.80392
+        passageOnly: 0
+    - id: class_d
+      label: CLASSROOM
+      leftPixel: 535.1765
+      rightPixel: 677.2941
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 629.9216
+        passageOnly: 0
+    - id: class_e
+      label: CLASSROOM
+      leftPixel: 677.2941
+      rightPixel: 819.4118
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 772.03925
+        passageOnly: 0
+    - id: class_f
+      label: CLASSROOM
+      leftPixel: 819.4118
+      rightPixel: 961.5294
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 914.15686
+        passageOnly: 0
+    - id: men
+      label: MEN / CLOSED
+      leftPixel: 961.5294
+      rightPixel: 1050.353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1005.9412
+        passageOnly: 0
+    - id: east_hall
+      label: LARGE CLASSROOM / CLOSED
+      leftPixel: 1050.353
+      rightPixel: 1530
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1094.7648
+        passageOnly: 0
+      - side: 0
+        pixel: 1470.7843
+        passageOnly: 0
+    - id: small_office
+      label: FACULTY OFFICE / CLOSED
+      leftPixel: 283
+      rightPixel: 372
+      topPixel: 622
+      bottomPixel: 690
+      accessible: 0
+      key: 
+      doors:
+      - side: 3
+        pixel: 351.60785
+        passageOnly: 0
+    - id: large_office
+      label: FACULTY OFFICE / CLOSED
+      leftPixel: 469
+      rightPixel: 700
+      topPixel: 594
+      bottomPixel: 690
+      accessible: 0
+      key: 
+      doors:
+      - side: 1
+        pixel: 611
+        passageOnly: 0
+  - floor: 3
+    rooms:
+    - id: women
+      label: WOMEN / CLOSED
+      leftPixel: 20
+      rightPixel: 108.82353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 64.411766
+        passageOnly: 0
+    - id: class_a
+      label: CLASSROOM / SHELTER
+      leftPixel: 108.82353
+      rightPixel: 250.94115
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 203.56865
+        passageOnly: 0
+    - id: class_b
+      label: CLASSROOM
+      leftPixel: 250.94115
+      rightPixel: 393.05884
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 345.68625
+        passageOnly: 0
+    - id: class_c
+      label: CLASSROOM
+      leftPixel: 393.05884
+      rightPixel: 535.1765
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 487.80392
+        passageOnly: 0
+    - id: computer
+      label: CENTRAL COMPUTER LAB
+      leftPixel: 535.1765
+      rightPixel: 819.41174
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 709.86273
+        passageOnly: 0
+      - side: 2
+        pixel: 214.47762
+        passageOnly: 1
+    - id: server
+      label: SERVER ROOM
+      leftPixel: 819.41174
+      rightPixel: 961.5294
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 1
+        pixel: 214.47762
+        passageOnly: 0
+    - id: men
+      label: MEN / CLOSED
+      leftPixel: 961.5294
+      rightPixel: 1050.353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1005.9412
+        passageOnly: 0
+    - id: east_hall
+      label: EAST COMPUTER LAB / CLOSED
+      leftPixel: 1050.353
+      rightPixel: 1530
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1094.7648
+        passageOnly: 0
+      - side: 0
+        pixel: 1470.7843
+        passageOnly: 0
+    - id: small_office
+      label: COMPUTER OFFICE / CLOSED
+      leftPixel: 283
+      rightPixel: 372
+      topPixel: 622
+      bottomPixel: 690
+      accessible: 0
+      key: 
+      doors:
+      - side: 3
+        pixel: 351.60785
+        passageOnly: 0
+    - id: large_office
+      label: COMPUTER DEPARTMENT OFFICE / CLOSED
+      leftPixel: 469
+      rightPixel: 700
+      topPixel: 594
+      bottomPixel: 690
+      accessible: 0
+      key: 
+      doors:
+      - side: 1
+        pixel: 611
+        passageOnly: 0
+  - floor: 5
+    rooms:
+    - id: women
+      label: WOMEN / CLOSED
+      leftPixel: 20
+      rightPixel: 108.82353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 64.411766
+        passageOnly: 0
+    - id: class_a
+      label: CLASSROOM
+      leftPixel: 108.82353
+      rightPixel: 250.94115
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 203.56865
+        passageOnly: 0
+    - id: class_b
+      label: CLASSROOM
+      leftPixel: 250.94115
+      rightPixel: 393.05884
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 345.68625
+        passageOnly: 0
+    - id: class_c
+      label: CLASSROOM
+      leftPixel: 393.05884
+      rightPixel: 535.1765
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 487.80392
+        passageOnly: 0
+    - id: class_d
+      label: CLASSROOM
+      leftPixel: 535.1765
+      rightPixel: 677.2941
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 629.9216
+        passageOnly: 0
+    - id: class_e
+      label: CLASSROOM
+      leftPixel: 677.2941
+      rightPixel: 819.4118
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 1
+      key: 
+      doors:
+      - side: 0
+        pixel: 772.03925
+        passageOnly: 0
+    - id: class_f
+      label: CLASSROOM
+      leftPixel: 819.4118
+      rightPixel: 961.5294
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 914.15686
+        passageOnly: 0
+    - id: men
+      label: MEN / CLOSED
+      leftPixel: 961.5294
+      rightPixel: 1050.353
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1005.9412
+        passageOnly: 0
+    - id: east_hall
+      label: MEETING HALL / CLOSED
+      leftPixel: 1050.353
+      rightPixel: 1530
+      topPixel: 115.97015
+      bottomPixel: 256.26865
+      accessible: 0
+      key: 
+      doors:
+      - side: 0
+        pixel: 1094.7648
+        passageOnly: 0
+      - side: 0
+        pixel: 1470.7843
+        passageOnly: 0
+    - id: small_office
+      label: ELECTRICAL OFFICE / CLOSED
+      leftPixel: 283
+      rightPixel: 372
+      topPixel: 622
+      bottomPixel: 690
+      accessible: 0
+      key: 
+      doors:
+      - side: 3
+        pixel: 351.60785
+        passageOnly: 0
+    - id: large_office
+      label: ELECTRICAL DEPARTMENT OFFICE
+      leftPixel: 560.34314
+      rightPixel: 1011.86273
+      topPixel: 554.7761
+      bottomPixel: 757.76117
+      accessible: 1
+      key: office_key
+      doors:
+      - side: 1
+        pixel: 611.49255
+        passageOnly: 0

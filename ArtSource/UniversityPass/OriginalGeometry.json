@@ -1,0 +1,21 @@
+{
+    "scene": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
+    "timeUtc": "",
+    "phase": "",
+    "backup": "",
+    "sceneSaved": false,
+    "navMeshRebuilt": false,
+    "playModeTested": false,
+    "repairedSteps": 0,
+    "missingColliders": 0,
+    "duplicatePanels": 0,
+    "enabledLights": 0,
+    "totalLights": 0,
+    "supportSamples": 12557,
+    "headroomSamples": 402,
+    "changes": [],
+    "errors": [],
+    "review": [
+        "Review required: narrow junction by closed small-office east door and lobby south wall; do not blanket-fill that doorway. Geometry probes do not prove all visual seams or runtime movement."
+    ]
+}

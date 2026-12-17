@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: computer_log
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: computer_log
+  title: Network maintenance log
+  body: 'Backup power feeds the local network only.
+
+    Use each patch lead exactly once.
+
+    The archive stores student records; it does not route traffic.
+
+
+    If the screens wake on their own, do not look at the reflection.'

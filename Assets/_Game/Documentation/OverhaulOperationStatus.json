@@ -1,0 +1,16 @@
+{
+    "scenePath": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
+    "phase": "Saved: scene and navigation assets written; Play Mode not tested",
+    "timeUtc": "2026-12-16T05:56:30.1341473Z",
+    "applying": false,
+    "playing": false,
+    "compiling": false,
+    "updating": false,
+    "dirty": false,
+    "stairwells": 1,
+    "landings": 4,
+    "landingDoors": 4,
+    "navigationSurfaces": 1,
+    "bakedSurfaces": 1,
+    "legacyTravelMarkers": 0
+}

@@ -1,0 +1,23 @@
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Branch east
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Branch west
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Door lintel
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/East end
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Former lift opening / temporary wall
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Lobby east return
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Lobby north / west
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Lobby south
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Main ceiling
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Main floor / gallery and room platforms
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Office ceiling
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Office platform
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Repair _ Stair lobby ceiling east remainder
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Repair _ Stair lobby ceiling west remainder
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Repair _ Stair lobby floor east remainder
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Repair _ Stair lobby floor west remainder
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Repair _ west lobby envelope seam
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Room wall
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Stair lobby ceiling
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/Stair lobby floor
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/T branch ceiling
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/T branch floor
+Structural mesh without collider: ENVIRONMENT/Floor_4_Architecture/West end

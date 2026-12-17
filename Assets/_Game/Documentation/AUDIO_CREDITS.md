@@ -1,0 +1,50 @@
+# AFTER HOURS audio provenance — 2026-11-22
+
+## Actual imported third-party files
+
+**None downloaded or imported during this change.** The attempted Kenney archive download failed with DNS/network access unavailable. No claim of trimming, normalizing, de-noising, repairing, looping or listening to real recordings is made.
+
+The existing runtime fallback clips are synthesized by `CampaignAudio.Synthesize`; they are not recordings from a third-party pack. They remain audible until verified imported clips are assigned.
+
+## Researched candidates — NOT shipped audio
+
+| Candidate filename/title | Source URL | Author | License evidence | Attribution | Modification performed | Status |
+|---|---|---|---|---|---|---|
+| kenney_impact-sounds.zip (pack, not an imported clip) | https://kenney.nl/assets/impact-sounds | Kenney | Official asset-page search result states Creative Commons CC0. Recheck the included license when obtaining bytes. | CC0 does not require attribution; credit is welcome. | None | Download attempt failed; no files selected, auditioned or processed. |
+| Breathing (male), sound 346932 | https://freesound.org/people/dav0r/sounds/346932/ | dav0r | Individual sound page displays Creative Commons 0 and permits commercial copying/modification. | No mandatory attribution under CC0; credit is welcome. | None | Candidate only; full download requires Freesound login. |
+
+Do not treat this candidate table as a list of bundled assets or license verification for other files by those authors.
+
+## 2026-12-14: first real recordings imported
+
+69 clips are in the game, all from CC0 sources. Each source's license field was checked on its download page, and Kenney's packs were also checked in their bundled License.txt.
+Sources: Kenney (Impact Sounds, RPG Audio, Interface Sounds), plus these OpenGameArt authors: qubodup, Fantozzi, rubberduck, StarNinjas, CleytonKauffman, Kresiek The Furry, mikeask, Independent.nu, Wolfgang_ and pauliuw.
+Originals are kept in `ArtSource/AudioSource/Downloads/`. `ArtSource/AudioSource/process_sounds.py` (run in Blender) does the processing: trim, mono for 3D, peak/RMS normalise, low-pass for distance or glass, and equal-power loop crossfades.
+The script writes the WAVs and the generated block of `sounds.csv`. The per-file list is in `AUDIO_CREDITS_IMPORTED.md`.
+Clips were chosen by measurements (level, spectral centroid, noise floor, clipping), not by listening, so audition them in the Editor.
+Still synthesized: `hum`. `sting` (jumpscare) is now two layered hits, `scare_hit_1/2`. Each is built in process_sounds.py from Kenney Impact Sounds (metal/plate slam pitched down, punch, bell) plus rubberduck's wood squeaks pitched up a near-semitone apart, then saturated to -0.5 dBFS. They play through `CampaignAudio.PlayScare` at full volume, and ambience and chase music duck for 2.5 s under them. `bed_rain` is processed but off, because December nights are dry; remove the `#` in sounds.csv to use it. `distant_gecko` is missing: Wikimedia refused the download (HTTP 429).
+
+## Integration
+
+2026-12-14: the steps below are now automated. List each file in `Assets/_Game/Audio/Imported/sounds.csv` and run
+**AFTER HOURS > Audio > Import Sounds From sounds.csv** (see `SOUND_GUIDE_TH.md`). Credits for used files are written to
+`AUDIO_CREDITS_IMPORTED.md`. Several files may share a cue (random variants); `bed_*` cues loop as extra ambience and
+`distant_*` cues play occasionally from outside the building. Licenses marked non-commercial are refused.
+
+Manual steps (still valid):
+
+1. Obtain an audio file and verify its own license, including commercial use and attribution.
+2. Place it under `Assets/_Game/Audio/Imported/`.
+3. Open `Assets/_Game/Resources/HorrorAudioLibrary.asset` (created by Apply Overhaul).
+4. Add an Entry with cue, AudioClip, source URL, author, exact license and `licenseVerified=true` only after checking that file.
+5. Audition, inspect waveform/clipping, trim, normalize conservatively and prepare seamless loops where needed before replacing the fallback.
+6. Update this document with actual filenames and actual processing performed.
+
+Cue hooks: `hum`, `fan`, `breath`, `step`, `stairs`, `knock`, `chair`, `door`, `sting`, `pickup`, `milestone`, `click`. These preserve existing horror-event calls. Imported breathing and footsteps remain positional. A finite voice pool limits simultaneous emitters.
+
+The library also accepts an AudioMixer and SFX / Ambience / Ghost groups. Apply Overhaul attempts native mixer authoring through guarded Unity 6000.6 editor signatures checked in the installed UnityEditor assembly. Inspect `Logs/AudioIntegrationStatus.txt` after running the menu. Asset creation/routing still requires Editor verification. If the adapter is unavailable, source-category gains remain operational and a mixer may be assigned manually.
+
+Master, SFX, Ambience and Ghost sliders are independent. Default category volume uses source gains; enable `useExposedMixerParameters` only when the assigned mixer exposes SFXVol / AmbienceVol / GhostVol, to avoid applying category attenuation twice.
+
+2026-11-22 follow-up: workstation network access to Kenney failed (socket permission denied). No new recordings were acquired or processed. The stairs and fan cues now have distinct synthesized fallbacks. The fan is positioned at the recovery terminal.
+Additional verified clip slots consumed at runtime: night_ambience, chase_tension, door_open, door_close, ghost_heavy_breath, ghost_patrol_breath, ghost_run, ghost_distant_step and ghost_close_step. Unassigned slots use the existing fallback.

@@ -1,0 +1,184 @@
+{
+  "scene": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
+  "timeUtc": "2026-11-22T10:48:04.3433718Z",
+  "sha256": "557A246C7A050FB0F97558AF5D9236F7CAF766A1C07C6613E1FA99D24A4412DC",
+  "mode": "Read-only serialized snapshot. Axis-aligned BoxColliders only; does not replace Physics/Play Mode validation.",
+  "sceneModifiedByInspector": false,
+  "axisAlignedBoxes": 443,
+  "rotatedBoxesNotEvaluated": 222,
+  "stairSteps": 60,
+  "stepThicknessMin": 0.1799999899999989,
+  "stepThicknessMax": 1.8000000000000007,
+  "minimumMeasuredCenterHeadroom": 1.8,
+  "headroomBelow2_1": [
+    {
+      "foot": [
+        -39.6,
+        5.4,
+        -22.35
+      ],
+      "step": "Step up A",
+      "obstruction": "Step up A",
+      "obstructionId": "842555544",
+      "clearance": 1.8
+    },
+    {
+      "foot": [
+        -39.6,
+        5.21999995,
+        -22.05
+      ],
+      "step": "Step up A",
+      "obstruction": "Step up A",
+      "obstructionId": "1875119960",
+      "clearance": 1.98
+    },
+    {
+      "foot": [
+        -36.1,
+        3.41999995,
+        -19.95
+      ],
+      "step": "Step up B",
+      "obstruction": "Step up B",
+      "obstructionId": "884653013",
+      "clearance": 1.98
+    },
+    {
+      "foot": [
+        -36.1,
+        7.01999995,
+        -19.95
+      ],
+      "step": "Step up B",
+      "obstruction": "Step up B",
+      "obstructionId": "303465896",
+      "clearance": 1.98
+    },
+    {
+      "foot": [
+        -36.1,
+        7.1999997,
+        -19.65
+      ],
+      "step": "Step up B",
+      "obstruction": "Step up B",
+      "obstructionId": "512628429",
+      "clearance": 1.8
+    },
+    {
+      "foot": [
+        -39.6,
+        1.6199998899999999,
+        -22.05
+      ],
+      "step": "Step up A",
+      "obstruction": "Step up A",
+      "obstructionId": "498483986",
+      "clearance": 1.98
+    },
+    {
+      "foot": [
+        -39.6,
+        1.8,
+        -22.35
+      ],
+      "step": "Step up A",
+      "obstruction": "Step up A",
+      "obstructionId": "99377697",
+      "clearance": 1.8
+    },
+    {
+      "foot": [
+        -36.1,
+        3.5999998,
+        -19.65
+      ],
+      "step": "Step up B",
+      "obstruction": "Step up B",
+      "obstructionId": "911332011",
+      "clearance": 1.8
+    }
+  ],
+  "ceilingFixtures": 53,
+  "enabledCeilingFixtures": 53,
+  "halfLandingSouthWallSeams": [
+    {
+      "landingTop": 1.8,
+      "gapMetres": 0.02
+    },
+    {
+      "landingTop": 5.4,
+      "gapMetres": 0.02
+    },
+    {
+      "landingTop": 9.0,
+      "gapMetres": 0.02
+    }
+  ],
+  "coplanarLobbyOfficeOverlaps": [
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby ceiling",
+      "office": "Office ceiling",
+      "top": 6.9
+    },
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby floor",
+      "office": "Office platform",
+      "top": 0.0
+    },
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby ceiling",
+      "office": "Office ceiling",
+      "top": 14.1
+    },
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby ceiling",
+      "office": "Office ceiling",
+      "top": 3.3
+    },
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby floor",
+      "office": "Office platform",
+      "top": 3.6
+    },
+    {
+      "overlapArea": 6.589,
+      "lobby": "Stair lobby floor",
+      "office": "Office platform",
+      "top": 10.8
+    }
+  ],
+  "landingDoors": [
+    {
+      "key": "floor3_key",
+      "floor": 3,
+      "locked": false
+    },
+    {
+      "key": "",
+      "floor": 4,
+      "locked": true
+    },
+    {
+      "key": "",
+      "floor": 2,
+      "locked": false
+    },
+    {
+      "key": "phone",
+      "floor": 5,
+      "locked": false
+    }
+  ],
+  "notes": [
+    "Measures saved scene, not a pending Editor repair.",
+    "Ray center sampling cannot certify full capsule clearance, wall seams, MeshColliders or NavMesh.",
+    "Use AFTER HOURS > Level Repair > 1, then 2, then 3 for the actual in-place scene repair and physics validation."
+  ]
+}

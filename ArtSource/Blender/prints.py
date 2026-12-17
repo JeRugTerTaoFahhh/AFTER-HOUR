@@ -1,0 +1,958 @@
+"""AFTER HOURS - printed graphics (executed inside build_props.py, which provides make_print and the p_* drawing helpers).
+
+Every piece of lettering in the game is one of these pictures, designed like the real thing on a Thai engineering
+campus: faculty announcements on letterhead in Sarabun with Thai numerals, a signature and a stamp; PR-style posters
+with Kanit headlines, icons, QR codes and tear-off strips; ISO-style safety signs; a you-are-here floor plan; real
+handwriting on chalk and marker boards. The faculty and people are fictional: no real university's name or seal.
+Coordinates are metres on the sheet, origin at its centre, +y up. Colours are sRGB.
+"""
+import numpy as np
+
+WHITE = (.97, .97, .95); PAPER = (.96, .95, .92); INK = (.09, .09, .11); GREY = (.45, .46, .48); PALE = (.86, .86, .84)
+MAROON = (.47, .07, .11); MAROON_D = (.30, .04, .07); GOLD = (.87, .66, .16); NAVY = (.06, .14, .33); BLUE = (.12, .36, .74)
+RED = (.80, .10, .10); GREEN = (.0, .52, .27); LIME = (.55, .78, .25); YELLOW = (.99, .80, .05)
+ORANGE = (.96, .47, .09); PURPLE = (.36, .15, .50); PINK = (.93, .40, .55); PEN = (.10, .20, .62)
+CHALK = (.88, .89, .84); CHALK_Y = (.95, .87, .45); CHALK_P = (.95, .62, .72); SLATE = (.12, .22, .17)
+SR, SB, K, H, M = FONT_SR, FONT_SB, FONT_K, FONT_H, FONT_M
+
+
+# ================================================================== picture finishing (numpy, sRGB, rows bottom-up)
+def _lowfreq(h, w, cells, seed):
+    g = np.random.default_rng(seed).random((cells + 2, cells + 2))
+    ys, xs = np.linspace(0, cells, h), np.linspace(0, cells, w)
+    y0, x0 = ys.astype(int), xs.astype(int)
+    fy, fx = (ys - y0)[:, None], (xs - x0)[None, :]
+    fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
+    a, b, c, d = g[y0][:, x0], g[y0][:, x0 + 1], g[y0 + 1][:, x0], g[y0 + 1][:, x0 + 1]
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def _fbm(h, w, seed, base=4, octaves=4):
+    return sum(_lowfreq(h, w, base * 2 ** i, seed + i) * .5 ** i for i in range(octaves)) / sum(.5 ** i for i in range(octaves))
+
+
+def _blur(m, r):
+    for axis in (0, 1):
+        pad = [(r + 1, r) if k == axis else (0, 0) for k in range(2)]
+        c = np.cumsum(np.pad(m, pad, mode='edge'), axis=axis); n = m.shape[axis]
+        m = (np.take(c, range(2 * r + 1, 2 * r + 1 + n), axis) - np.take(c, range(0, n), axis)) / (2 * r + 1)
+    return m
+
+
+def paper(age=.0, seed=0, grain=.018):
+    """Printed paper: grain, ink a little faded, yellowing, blotches and darker edges with age."""
+    def f(a):
+        h, w = a.shape[:2]; rgb = a[..., :3]
+        n = _fbm(h, w, seed, 3, 4)[..., None]
+        rgb = rgb * (1 - .16 * age) + .16 * age * np.array(PAPER)
+        rgb = rgb * (1 - age * np.array([0, .03, .13])) * (1 - .2 * age * (n - .5))
+        yy, xx = np.mgrid[0:h, 0:w]; edge = np.maximum(abs(yy / h - .5), abs(xx / w - .5)) * 2
+        rgb = rgb * (1 - age * .16 * np.clip((edge - .82) / .18, 0, 1))[..., None]
+        a[..., :3] = rgb + np.random.default_rng(seed).normal(0, grain, (h, w))[..., None]; return a
+    return f
+
+
+def acrylic(seed=0):
+    def f(a):
+        h, w = a.shape[:2]
+        a[..., :3] = a[..., :3] * (1 - .05 * _fbm(h, w, seed, 2, 3)[..., None]) + np.random.default_rng(seed).normal(0, .006, (h, w))[..., None]
+        return a
+    return f
+
+
+def chalk_fx(bg, seed=0):
+    """Chalk on a slate board: broken grainy strokes, dust haze around writing, eraser smears, mottled board."""
+    bgv = np.array(bg)
+    def f(a):
+        h, w = a.shape[:2]; rgb = a[..., :3]; rng = np.random.default_rng(seed)
+        m = np.clip(np.linalg.norm(rgb - bgv, axis=2) / .45, 0, 1)
+        stroke = m * np.clip(.25 + .95 * rng.random((h, w)), 0, 1) * (.6 + .4 * _fbm(h, w, seed, 60, 2))
+        board = bgv * (.88 + .2 * _fbm(h, w, seed + 5, 5, 4))[..., None]
+        smear = np.clip(_lowfreq(h, w // 3 + 1, 4, seed + 9)[:, np.linspace(0, w // 3, w).astype(int)] * 1.7 - .85, 0, 1)
+        board = board + (np.array(CHALK) - board) * (smear * .16 + _blur(m, 6) * .18)[..., None]
+        a[..., :3] = board * (1 - stroke[..., None]) + rgb * stroke[..., None]; return a
+    return f
+
+
+def marker_ink(fade=1.0, seed=0):
+    """Whiteboard marker: streaky ink on a transparent sheet."""
+    def f(a):
+        h, w = a.shape[:2]
+        a[..., 3] = a[..., 3] * fade * (.7 + .3 * _fbm(h, w, seed, 40, 2)) * (.85 + .15 * np.random.default_rng(seed).random((h, w)))
+        return a
+    return f
+
+
+def portrait(seed=0, shirt=(.9, .9, .88), bg0=(.30, .33, .38), bg1=(.55, .58, .62), hair=(.07, .06, .06), skin=(.55, .42, .33), n=160):
+    """A low-quality printed photo of a student in uniform; blurred, no real likeness."""
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    img = np.ones((n, n, 4))
+    for k in range(3): img[..., k] = bg0[k] + (bg1[k] - bg0[k]) * yy
+    def soft(d, r=.02): return np.clip(.5 - d / r, 0, 1)
+    body = soft(np.sqrt(((xx - .5) / .44) ** 2 + ((yy - .02) / .34) ** 2) - 1, .05)
+    neck = soft(np.maximum(abs(xx - .5) - .07, abs(yy - .36) - .08), .03)
+    head = soft(np.sqrt(((xx - .5) / .15) ** 2 + ((yy - .58) / .19) ** 2) - 1, .06)
+    hairm = soft(np.sqrt(((xx - .5) / .165) ** 2 + ((yy - .64) / .17) ** 2) - 1, .05) * (yy > .6)
+    for mask, col in ((body, shirt), (neck, skin), (head, skin), (hairm, hair)):
+        for k in range(3): img[..., k] = img[..., k] * (1 - mask) + col[k] * mask
+    for k in range(3): img[..., k] = _blur(img[..., k], 2)
+    img[..., :3] += np.random.default_rng(seed).normal(0, .045, (n, n, 1))
+    return np.clip(img, 0, 1)
+
+
+# ================================================================== icons (centred at x, y; s = size)
+def p_ellipse(x, y, rx, ry, rgb, seg=40):
+    return p_poly([(x + rx * math.cos(2 * math.pi * i / seg), y + ry * math.sin(2 * math.pi * i / seg)) for i in range(seg)], rgb)
+
+
+def gear(x, y, r, rgb, teeth=10, hole=None):
+    pts = []
+    for i in range(teeth * 4):
+        a = 2 * math.pi * i / (teeth * 4); rr = r if (i // 2) % 2 == 0 else r * .8
+        pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
+    p_poly(pts, rgb)
+    if hole: p_circle(x, y, r * .34, hole)
+
+
+def bolt(x, y, s, rgb):
+    p_poly([(x + a * s, y + b * s) for a, b in ((-.12, .5), (.25, .5), (.04, .08), (.25, .08), (-.18, -.5), (-.01, -.06), (-.2, -.06))], rgb)
+
+
+def emblem(x, y, r, ring=GOLD, field=MAROON):
+    """Generic faculty emblem: gear ring and lightning bolt (not any real university's seal)."""
+    gear(x, y, r, ring, 14); p_circle(x, y, r * .74, field); p_circle(x, y, r * .62, ring, 40, r * .56); bolt(x, y, r, ring)
+
+
+def i_clock(x, y, s, c):
+    p_circle(x, y, s * .45, c, 40, s * .37); p_line([(x, y + s * .25), (x, y), (x + s * .17, y - s * .08)], s * .07, c)
+
+
+def i_pin(x, y, s, c, hole=WHITE):
+    p_circle(x, y + s * .12, s * .3, c); p_poly([(x - s * .26, y + s * .02), (x + s * .26, y + s * .02), (x, y - s * .45)], c); p_circle(x, y + s * .12, s * .12, hole)
+
+
+def i_cal(x, y, s, c, sheet=WHITE):
+    p_round(x, y - s * .04, s * .84, s * .76, s * .08, c); p_rect(x, y - s * .12, s * .7, s * .48, sheet)
+    for dx in (-.22, .22): p_rect(x + dx * s, y + s * .38, s * .08, s * .16, c)
+    for i in range(3):
+        for j in range(2): p_rect(x + (i - 1) * s * .2, y - s * .02 - j * s * .2, s * .12, s * .12, c)
+
+
+def i_phone(x, y, s, c, screen=WHITE):
+    p_round(x, y, s * .5, s * .9, s * .08, c); p_rect(x, y + s * .02, s * .4, s * .66, screen); p_circle(x, y - s * .37, s * .035, screen)
+
+
+def i_user(x, y, s, c):
+    p_circle(x, y + s * .2, s * .2, c)
+    p_poly([(x + s * .38 * math.cos(math.pi * i / 16), y - s * .42 + s * .42 * math.sin(math.pi * i / 16)) for i in range(17)], c)
+
+
+def i_users(x, y, s, c):
+    i_user(x - s * .28, y - s * .02, s * .7, c); i_user(x + s * .28, y - s * .02, s * .7, c); i_user(x, y + s * .02, s * .85, c)
+
+
+def i_bulb(x, y, s, c):
+    p_circle(x, y + s * .12, s * .3, c)
+    p_poly([(x - s * .17, y - s * .1), (x + s * .17, y - s * .1), (x + s * .12, y - s * .24), (x - s * .12, y - s * .24)], c)
+    for k in range(2): p_rect(x, y - s * (.3 + k * .09), s * .22, s * .05, c)
+    for a in range(-2, 3):
+        t = a * .55; p_line([(x + s * .4 * math.sin(t), y + s * .12 + s * .4 * math.cos(t)), (x + s * .5 * math.sin(t), y + s * .12 + s * .5 * math.cos(t))], s * .05, c)
+
+
+def i_snow(x, y, s, c):
+    for k in range(3):
+        a = math.pi * k / 3; dx, dy = math.cos(a) * s * .45, math.sin(a) * s * .45
+        p_line([(x - dx, y - dy), (x + dx, y + dy)], s * .07, c)
+        for sg in (-1, 1):
+            bx, by = x + sg * dx * .65, y + sg * dy * .65
+            for t in (-1, 1): p_line([(bx, by), (bx + sg * dx * .25 + t * dy * .25, by + sg * dy * .25 - t * dx * .25)], s * .05, c)
+
+
+def i_ac(x, y, s, c, bg=WHITE):
+    p_round(x, y + s * .1, s * .95, s * .45, s * .08, c); p_rect(x, y + s * .02, s * .75, s * .05, bg)
+    for k in range(3): p_line([(x + (k - 1) * s * .25, y - s * .2), (x + (k - 1) * s * .3, y - s * .42)], s * .05, c)
+
+
+def i_burger(x, y, s, c, gap=WHITE):
+    p_poly([(x + s * .42 * math.cos(math.pi * i / 16), y + s * .05 + s * .32 * math.sin(math.pi * i / 16)) for i in range(17)], c)
+    p_rect(x, y - s * .02, s * .9, s * .06, gap); p_rect(x, y - s * .1, s * .86, s * .1, c); p_round(x, y - s * .28, s * .82, s * .14, s * .05, c)
+
+
+def i_cup(x, y, s, c):
+    p_poly([(x - s * .25, y + s * .3), (x + s * .25, y + s * .3), (x + s * .18, y - s * .45), (x - s * .18, y - s * .45)], c)
+    p_rect(x, y + s * .34, s * .6, s * .08, c); p_line([(x + s * .05, y + s * .38), (x + s * .15, y + s * .55)], s * .05, c)
+
+
+def i_door(x, y, s, c, bg=WHITE):
+    p_rect(x, y, s * .5, s * .86, c); p_rect(x - s * .01, y, s * .4, s * .76, bg); p_circle(x + s * .12, y, s * .04, c)
+
+
+def i_warn(x, y, s, c=INK, fill=YELLOW, mark=True):
+    p_poly([(x - s * .5, y - s * .42), (x + s * .5, y - s * .42), (x, y + s * .46)], c)
+    p_poly([(x - s * .38, y - s * .35), (x + s * .38, y - s * .35), (x, y + s * .32)], fill)
+    if mark: p_rect(x, y - s * .02, s * .08, s * .3, c); p_circle(x, y - s * .25, s * .05, c)
+
+
+def i_prohibit(x, y, r):
+    p_circle(x, y, r, RED, 48, r * .82); p_line([(x - r * .62, y + r * .62), (x + r * .62, y - r * .62)], r * .18, RED)
+
+
+def i_cctv(x, y, s, c):
+    p_poly([(x - s * .45, y + s * .05), (x + s * .3, y + s * .25), (x + s * .38, y + s * .02), (x - s * .38, y - s * .18)], c)
+    p_rect(x + s * .25, y - s * .25, s * .07, s * .35, c); p_rect(x + s * .25, y - s * .42, s * .3, s * .06, c)
+
+
+def i_monitor(x, y, s, c, screen=WHITE):
+    p_round(x, y + s * .1, s * .9, s * .6, s * .04, c); p_rect(x, y + s * .12, s * .78, s * .46, screen)
+    p_rect(x, y - s * .27, s * .1, s * .15, c); p_rect(x, y - s * .36, s * .4, s * .05, c)
+
+
+def i_db(x, y, s, c, line=WHITE):
+    p_rect(x, y - s * .05, s * .6, s * .7, c); p_ellipse(x, y + s * .3, s * .3, s * .1, c); p_ellipse(x, y - s * .4, s * .3, s * .1, c)
+    for dy in (.12, -.12): p_line([(x - s * .3, y + dy * s), (x + s * .3, y + dy * s)], s * .03, line)
+
+
+def i_rack(x, y, s, c, slot=WHITE):
+    p_rect(x, y, s * .6, s * .9, c)
+    for k in range(5): p_rect(x - s * .04, y + s * (.32 - k * .16), s * .38, s * .05, slot); p_circle(x + s * .2, y + s * (.32 - k * .16), s * .025, LIME)
+
+
+def i_check(x, y, s, c): p_line([(x - s * .35, y), (x - s * .1, y - s * .28), (x + s * .38, y + s * .3)], s * .14, c)
+
+
+def i_idcard(x, y, s, c, bg=WHITE):
+    p_round(x, y, s * .9, s * .6, s * .06, c); p_rect(x - s * .22, y, s * .3, s * .38, bg)
+    for k in range(3): p_rect(x + s * .2, y + s * (.12 - k * .12), s * .3, s * .05, bg)
+
+
+def _rot(x, y, s, deg):
+    a = math.radians(deg); ux, uy = math.cos(a), math.sin(a)
+    return lambda u, v: (x + (u * ux - v * uy) * s, y + (u * uy + v * ux) * s)
+
+
+def i_pencil(x, y, s, c):
+    P = _rot(x, y, s, 45)
+    p_poly([P(-.38, -.08), P(.25, -.08), P(.25, .08), P(-.38, .08)], c); p_poly([P(.25, -.08), P(.42, 0), P(.25, .08)], c)
+
+
+def i_tools(x, y, s, c, bg=WHITE):
+    P = _rot(x, y, s, -45)
+    p_poly([P(-.4, -.06), P(.2, -.06), P(.2, .06), P(-.4, .06)], c); p_circle(*P(.28, 0), s * .17, c); p_circle(*P(.33, 0), s * .08, bg)
+
+
+def i_cap(x, y, s, c):
+    p_poly([(x - s * .5, y + s * .1), (x, y + s * .32), (x + s * .5, y + s * .1), (x, y - s * .1)], c)
+    p_poly([(x - s * .28, y - s * .02), (x + s * .28, y - s * .02), (x + s * .28, y - s * .3), (x - s * .28, y - s * .3)], c)
+    p_line([(x + s * .42, y + s * .12), (x + s * .42, y - s * .22)], s * .04, c)
+
+
+def i_tent(x, y, s, c, door=WHITE):
+    p_poly([(x - s * .5, y - s * .35), (x + s * .5, y - s * .35), (x, y + s * .4)], c); p_poly([(x - s * .14, y - s * .35), (x + s * .14, y - s * .35), (x, y + s * .02)], door)
+
+
+def i_fire(x, y, s, c, core=YELLOW):
+    def flame(k, cy, col):
+        base = [(x + k * s * .34 * math.cos(math.pi + math.pi * i / 16), y + cy + k * s * .26 * math.sin(math.pi + math.pi * i / 16)) for i in range(17)]
+        tips = [(x + k * s * .34, y + cy), (x + k * s * .3, y + cy + k * s * .3), (x + k * s * .16, y + cy + k * s * .16), (x + k * s * .05, y + cy + k * s * .62),
+                (x - k * s * .12, y + cy + k * s * .2), (x - k * s * .26, y + cy + k * s * .38), (x - k * s * .34, y + cy)]
+        p_poly(base + tips[1:-1], col)
+    flame(1, -s * .15, c); flame(.5, -s * .28, core)
+
+
+def i_note(x, y, s, c):
+    p_ellipse(x - s * .12, y - s * .3, s * .15, s * .11, c); p_rect(x + s * .02, y + s * .05, s * .05, s * .7, c)
+    p_poly([(x + s * .02, y + s * .4), (x + s * .3, y + s * .25), (x + s * .3, y + s * .12), (x + s * .02, y + s * .26)], c)
+
+
+def i_guitar(x, y, s, c, hole=WHITE):
+    p_circle(x - s * .1, y - s * .22, s * .25, c); p_circle(x + s * .02, y, s * .18, c); p_circle(x - s * .06, y - s * .14, s * .07, hole)
+    p_poly([(x + s * .05, y + s * .1), (x + s * .38, y + s * .5), (x + s * .44, y + s * .45), (x + s * .11, y + s * .05)], c)
+
+
+def i_solar(x, y, s, c, line=WHITE):
+    p_poly([(x - s * .5, y - s * .25), (x + s * .3, y - s * .25), (x + s * .5, y + s * .25), (x - s * .3, y + s * .25)], c)
+    for k in range(1, 4): t = k / 4; p_line([(x - s * .5 + s * .8 * t, y - s * .25), (x - s * .3 + s * .8 * t, y + s * .25)], s * .025, line)
+    p_line([(x - s * .4, y), (x + s * .4, y)], s * .025, line); p_rect(x, y - s * .38, s * .05, s * .22, c)
+
+
+def i_turbine(x, y, s, c):
+    p_poly([(x - s * .04, y - s * .5), (x + s * .04, y - s * .5), (x + s * .015, y + s * .15), (x - s * .015, y + s * .15)], c)
+    for k in range(3):
+        a = math.radians(105 + 120 * k)
+        p_poly([(x, y + s * .15), (x + s * .45 * math.cos(a) - s * .04 * math.sin(a), y + s * .15 + s * .45 * math.sin(a) + s * .04 * math.cos(a)), (x + s * .45 * math.cos(a), y + s * .15 + s * .45 * math.sin(a))], c)
+    p_circle(x, y + s * .15, s * .05, c)
+
+
+def i_stairs(x, y, s, c):
+    pts = [(x - s * .45, y - s * .4)]
+    for k in range(4): pts += [(x - s * .45 + k * s * .225, y - s * .4 + (k + 1) * s * .2), (x - s * .45 + (k + 1) * s * .225, y - s * .4 + (k + 1) * s * .2)]
+    p_poly(pts + [(x + s * .45, y - s * .4)], c)
+
+
+def i_battery(x, y, s, c, bg=WHITE):
+    p_round(x, y, s * .8, s * .45, s * .05, c); p_rect(x + s * .44, y, s * .08, s * .2, c); p_rect(x - s * .1, y, s * .5, s * .3, bg); p_rect(x - s * .22, y, s * .25, s * .3, LIME)
+
+
+def person(x, y, s, rgb, dress=False):
+    p_circle(x, y + s * .38, s * .1, rgb)
+    if dress: p_poly([(x - s * .2, y - s * .1), (x + s * .2, y - s * .1), (x + s * .1, y + s * .25), (x - s * .1, y + s * .25)], rgb)
+    else: p_rect(x, y + s * .08, s * .22, s * .32, rgb)
+    for dx in (-.055, .055): p_rect(x + dx * s, y - s * .3, s * .075, s * .4, rgb)
+    for dx in (-.15, .15): p_rect(x + dx * s, y + s * .1, s * .06, s * .3, rgb)
+
+
+def i_wc(x, y, s, c):
+    person(x - s * .22, y, s * .9, c); person(x + s * .22, y, s * .9, c, dress=True); p_rect(x, y, s * .03, s * .9, c)
+
+
+def runner(x, y, s, rgb):
+    p_circle(x + s * .12, y + s * .36, s * .09, rgb)
+    p_line([(x + s * .06, y + s * .22), (x - s * .06, y - s * .02)], s * .14, rgb)
+    p_line([(x - s * .06, y - s * .02), (x + s * .1, y - s * .2), (x + s * .04, y - s * .42)], s * .08, rgb)
+    p_line([(x - s * .06, y - s * .02), (x - s * .2, y - s * .2), (x - s * .36, y - s * .26)], s * .08, rgb)
+    p_line([(x + s * .04, y + s * .18), (x + s * .2, y + s * .08), (x + s * .3, y + s * .16)], s * .065, rgb)
+    p_line([(x + s * .02, y + s * .16), (x - s * .14, y + s * .1), (x - s * .24, y + s * .2)], s * .065, rgb)
+
+
+def arrow(x, y, s, rgb, d='right'):
+    c, sn = {'right': (1, 0), 'left': (-1, 0), 'up': (0, 1), 'down': (0, -1)}[d]
+    pts = [(-.5, .12), (.1, .12), (.1, .4), (.5, 0), (.1, -.4), (.1, -.12), (-.5, -.12)]
+    p_poly([(x + (a * c - b * sn) * s, y + (a * sn + b * c) * s) for a, b in pts], rgb)
+
+
+def i_class(x, y, s, c):
+    p_rect(x, y + s * .25, s * .8, s * .36, c); p_rect(x, y + s * .25, s * .68, s * .26, WHITE)
+    for k in range(3): p_rect(x + (k - 1) * s * .3, y - s * .3, s * .2, s * .12, c); p_rect(x + (k - 1) * s * .3, y - s * .4, s * .04, s * .1, c)
+
+
+def i_meeting(x, y, s, c):
+    p_ellipse(x, y - s * .05, s * .32, s * .14, c)
+    for a in range(6): t = 2 * math.pi * a / 6; p_circle(x + s * .44 * math.cos(t), y - s * .05 + s * .3 * math.sin(t), s * .07, c)
+
+
+def i_docs(x, y, s, c, bg=WHITE):
+    p_rect(x + s * .08, y + s * .06, s * .5, s * .66, c); p_rect(x - s * .06, y - s * .06, s * .5, s * .66, bg); p_box(x - s * .06, y - s * .06, s * .5, s * .66, s * .05, c)
+    for k in range(4): p_rect(x - s * .06, y + s * (.14 - k * .1), s * .3, s * .03, c)
+
+
+def i_desk(x, y, s, c):
+    p_rect(x, y - s * .05, s * .9, s * .07, c); p_rect(x - s * .38, y - s * .28, s * .06, s * .4, c); p_rect(x + s * .38, y - s * .28, s * .06, s * .4, c)
+    i_user(x, y + s * .25, s * .45, c)
+
+
+def i_bolt_off(x, y, s, c): bolt(x, y, s, c); i_prohibit(x, y, s * .45)
+
+
+def stamp(body, x, y, s, angle, rgb=RED):
+    """Rubber stamp: double frame and lettering, at an angle."""
+    w, h = s * (len(body) * .38 + .6), s * 1.3; ca, sa = math.cos(angle), math.sin(angle)
+    def R(px, py): return (x + px * ca - py * sa, y + px * sa + py * ca)
+    for k, t in ((0, s * .09), (s * .14, s * .04)):
+        hw, hh = w / 2 - k, h / 2 - k
+        p_line([R(-hw, -hh), R(hw, -hh), R(hw, hh), R(-hw, hh), R(-hw, -hh)], t, rgb)
+    o = p_text(body, s * .82, rgb, x, y, w * .86, font=SB); o.rotation_euler.z = angle
+
+
+def signature(x, y, s, seed=0):
+    """A pen scrawl (not anyone's real signature)."""
+    rng = random.Random(seed); pts = []
+    for i in range(34):
+        t = i / 33
+        pts.append((x - s * .5 + s * t + s * .06 * math.sin(t * 25 + rng.random()), y + s * .12 * math.sin(t * 17) * (1 - t * .6) + s * .05 * rng.uniform(-1, 1)))
+    p_hline(pts, s * .018, PEN, seed, 0)
+    p_hline([(x - s * .45, y - s * .16), (x + s * .3, y - s * .12)], s * .014, PEN, seed + 1, .002)
+
+
+def tear_strips(w, h, label, n=8, rgb=INK):
+    """Tear-off phone strips along the bottom of a flyer; some already taken (cork shows through)."""
+    sw = w / n; rng = random.Random(len(label) * 7 + n)
+    for k in range(n):
+        x = -w / 2 + sw * (k + .5)
+        if rng.random() < .3: p_rect(x, -h / 2 + .03, sw - .001, .062, (.55, .45, .34)); continue
+        p_rect(x, -h / 2 + .031, sw - .0008, .062, WHITE)
+        p_line([(x - sw / 2, -h / 2), (x - sw / 2, -h / 2 + .06)], .0006, GREY)
+        o = p_text(label, .0075, rgb, x, -h / 2 + .03, .055, font=SR); o.rotation_euler.z = math.pi / 2
+    p_line([(-w / 2, -h / 2 + .062), (w / 2, -h / 2 + .062)], .0007, GREY)
+
+
+def faculty_header(w, top, h, title, sub, bg=MAROON):
+    p_rect(0, top - h / 2, w, h, bg); emblem(-w / 2 + h * .62, top - h / 2, h * .38)
+    p_text(title, h * .34, WHITE, -w / 2 + h * 1.15, top - h * .36, w - h * 1.4, 'LEFT', font=SB)
+    p_text(sub, h * .22, GOLD, -w / 2 + h * 1.15, top - h * .72, w - h * 1.4, 'LEFT', font=SR)
+
+
+def facts(rows, x, y, pitch, s, size, icol, tcol, width):
+    for k, (icon, text) in enumerate(rows):
+        icon(x, y - k * pitch, s, icol); p_text(text, size, tcol, x + s * .9, y - k * pitch, width, 'LEFT', font=SB)
+
+
+def hazard_band(w, y, hh=.018):
+    p_rect(0, y, w, hh, YELLOW)
+    for k in range(int(w / .022) + 2):
+        x = -w / 2 + k * .022 - .011
+        p_poly([(x, y + hh / 2), (x + .011, y + hh / 2), (x + .011 + hh * .6, y - hh / 2), (x + hh * .6, y - hh / 2)], INK)
+
+
+# ================================================================== content
+make_print('Blank', .2, .2, WHITE, lambda w, h: None, ppm=80)
+
+ROOM_INFO = {}
+for f in (2, 3, 5):
+    for i, c in enumerate('abc' if f == 3 else 'abcdef'):
+        ROOM_INFO[(f, 'class_' + c)] = ('ห้องเรียน', 'CLASSROOM', f'EE-{f}0{i + 1}', i_class)
+    if f == 3:
+        ROOM_INFO[(3, 'computer')] = ('ห้องปฏิบัติการคอมพิวเตอร์', 'COMPUTER LABORATORY', 'EE-304', i_monitor)
+        ROOM_INFO[(3, 'server')] = ('ห้องควบคุมระบบเครือข่าย', 'NETWORK CONTROL ROOM', 'EE-305', i_rack)
+    ROOM_INFO[(f, 'east_hall')] = {2: ('ห้องเรียนรวม', 'LECTURE HALL', 'EE-207', i_class), 3: ('ห้องปฏิบัติการคอมพิวเตอร์ 2', 'COMPUTER LAB 2', 'EE-306', i_monitor),
+                                   5: ('ห้องประชุมภาควิชา', 'MEETING ROOM', 'EE-507', i_meeting)}[f]
+    ROOM_INFO[(f, 'women')] = ('ห้องน้ำหญิง', 'LADIES', None, 'women')
+    ROOM_INFO[(f, 'men')] = ('ห้องน้ำชาย', 'GENTS', None, 'men')
+    ROOM_INFO[(f, 'small_office')] = ('ห้องธุรการ', 'ADMINISTRATION', f'EE-{f}08', i_docs)
+    ROOM_INFO[(f, 'large_office')] = ('ห้องพักอาจารย์' if f != 5 else 'ห้องพักอาจารย์ภาควิชาฯ', "LECTURERS' OFFICE" if f != 5 else 'ELECTRICAL ENGINEERING STAFF', f'EE-{f}09', i_desk)
+
+# ------------------------------------------------------------------ door plates: brushed acrylic, maroon floor strip, room pictogram
+for n_, ((f, rid), (thai, english, number, icon)) in enumerate(ROOM_INFO.items()):
+    def draw(w, h, f=f, thai=thai, english=english, number=number, icon=icon):
+        p_rect(-w / 2 + .025, 0, .05, h, MAROON); emblem(-w / 2 + .025, h / 2 - .028, .017)
+        p_text(str(f), .034, GOLD, -w / 2 + .025, -h / 2 + .05, font=K); p_text('ชั้น', .0095, WHITE, -w / 2 + .025, -h / 2 + .02, font=SB)
+        if icon in ('women', 'men'):
+            p_circle(w / 2 - .055, 0, .048, MAROON if icon == 'men' else (.72, .12, .32))
+            person(w / 2 - .055, -.004, .075, WHITE, dress=icon == 'women')
+            p_text(thai, .03, INK, -.035, .015, .2, font=SB); p_text(english, .014, GREY, -.035, -.025, .2, font=SR)
+        else:
+            p_round(w / 2 - .045, 0, .064, .064, .008, MAROON); icon(w / 2 - .045, 0, .046, WHITE)
+            p_text(number, .044, INK, -w / 2 + .065, .03, .2, 'LEFT', font=K)
+            p_rect(-w / 2 + .165, .0, .2, .0018, GOLD)
+            p_text(thai, .018, INK, -w / 2 + .065, -.022, .21, 'LEFT', font=SB)
+            p_text(english, .0095, GREY, -w / 2 + .065, -.048, .21, 'LEFT', font=SR)
+    make_print(f'Plate_{f}_{rid}', .36, .15, WHITE, draw, rough=.25, post=acrylic(n_))
+
+# ------------------------------------------------------------------ floor signs: big floor number and a you-are-here plan
+# The sign hangs on the lobby's south side facing north, so the reader faces -Z: up on the plan is -Z, right is -X.
+WING = {2: [('women', -51, -45), ('class_a', -45, -35.4), ('class_b', -35.4, -25.8), ('class_c', -25.8, -16.2), ('class_d', -16.2, -6.6),
+            ('class_e', -6.6, 3), ('class_f', 3, 12.6), ('men', 12.6, 18.6), ('east_hall', 18.6, 51)]}
+WING[5] = WING[2]; WING[3] = WING[2][:4] + [('computer', -16.2, 3), ('server', 3, 12.6)] + WING[2][7:]
+
+
+def floor_map(f, cx, cy, w, h):
+    s = min(w / 104, h / 45)
+    def P(x, z): return (cx - x * s, cy - (z + 8.5) * s)
+    def box(x0, x1, z0, z1, col):
+        (a, b), (c, d) = P(x0, z0), P(x1, z1); p_rect((a + c) / 2, (b + d) / 2, abs(a - c), abs(b - d), col)
+    def lab(x, z, text, size, col=INK): px, py = P(x, z); p_text(text, size, col, px, py, .06, font=K)
+    wall = (.30, .30, .32)
+    box(-51.4, 51.4, -.4, 13.4, wall); box(-28.1, -17.1, -16.8, 0, wall); box(-41.4, -14.1, -22.4, -15, wall); box(-33.4, -27, -25.7, -20.7, wall)
+    box(-20.9 if f != 5 else -14.7, -4.8 if f != 5 else 16.2, -25.7 if f != 5 else -30.2, -18.8 if f != 5 else -16.2, wall)
+    box(-51, 51, 0, 3.6, (.97, .96, .9)); box(-27.7, -17.5, -16.4, 0, (.97, .96, .9)); box(-34, -14.5, -22, -16.4, (.97, .96, .9))
+    box(-41, -34, -22, -15.4, (.9, .9, .88)); i_stairs(*P(-37.5, -18.7), .02, GREY)
+    for rid, x0, x1 in WING[f]:
+        thai, eng, num, icon = ROOM_INFO[(f, rid)]
+        col = (.80, .88, .96) if rid.startswith('class') or rid == 'east_hall' else (.78, .92, .90) if icon in ('women', 'men') else (.95, .90, .80)
+        box(x0 + .25, x1 - .25, 3.85, 12.75, col)
+        if icon in ('women', 'men'): person(*P((x0 + x1) / 2, 8.3), .022, NAVY if icon == 'men' else (.72, .12, .32), dress=icon == 'women')
+        else: lab((x0 + x1) / 2, 8.3, num[3:], .011)
+    box(-33, -27.4, -25.3, -21.1, (.95, .90, .80)); lab(-30.2, -23.2, f'{f}08', .009)
+    if f == 5: box(-14.3, 15.8, -29.8, -16.6, (.98, .86, .78)); lab(.75, -23.2, '509', .013, MAROON)
+    else: box(-20.5, -5.2, -25.3, -19.2, (.95, .90, .80)); lab(-12.8, -22.2, f'{f}09', .011)
+    runner(*P(49.5, 1.8), .02, GREEN)
+    px, py = P(-24.5, -20.6); p_circle(px, py, .009, RED); p_circle(px, py, .016, RED, 32, .013)
+    p_round(px + .055, py, .075, .02, .004, RED); p_text('คุณอยู่ที่นี่', .0105, WHITE, px + .055, py, .07, font=SB)
+
+
+for f in (2, 3, 5):
+    def draw(w, h, f=f):
+        p_rect(0, h / 2 - .06, w, .12, MAROON); emblem(-w / 2 + .06, h / 2 - .06, .042)
+        p_text('ชั้น ' + str(f), .062, WHITE, -w / 2 + .115, h / 2 - .042, .2, 'LEFT', font=K)
+        p_text({2: '2ND FLOOR', 3: '3RD FLOOR', 5: '5TH FLOOR'}[f] + '  ·  อาคารวิศวกรรมไฟฟ้า', .016, GOLD, -w / 2 + .117, h / 2 - .095, .32, 'LEFT', font=SB)
+        p_circle(w / 2 - .065, h / 2 - .06, .048, GOLD); p_text(str(f), .07, MAROON, w / 2 - .065, h / 2 - .063, font=K)
+        floor_map(f, 0, -.012, w - .04, .25)
+        y = -h / 2 + .025
+        for k, (icon, label, col) in enumerate(((i_class, 'ห้องเรียน', MAROON), (i_monitor, 'ปฏิบัติการ', MAROON), (i_wc, 'ห้องน้ำ', MAROON), (i_stairs, 'บันได', MAROON), (runner, 'ทางหนีไฟ', GREEN))):
+            x = -w / 2 + .035 + k * .115; icon(x, y, .022, col); p_text(label, .0115, INK, x + .02, y, .085, 'LEFT', font=SR)
+    make_print(f'Level_{f}', .6, .45, WHITE, draw, rough=.3, post=acrylic(f))
+
+
+def directory(w, h):
+    faculty_header(w, h / 2, .12, 'สารบัญอาคาร  อาคารวิศวกรรมไฟฟ้า', 'BUILDING DIRECTORY  ·  คณะวิศวกรรมศาสตร์')
+    rows = [(5, 'ภาควิชาวิศวกรรมไฟฟ้า', 'ห้องพักอาจารย์ EE-509  ·  ห้องประชุม EE-507  ·  ห้องเรียน EE-501–506', (i_desk, i_meeting, i_class), MAROON),
+            (4, 'ปิดปรับปรุง  งดใช้พื้นที่ทั้งชั้น', 'CLOSED FOR RENOVATION  ·  ห้ามบุคคลภายนอกเข้า', (i_tools, i_warn), RED),
+            (3, 'ห้องปฏิบัติการคอมพิวเตอร์', 'EE-304  ·  ห้องควบคุมระบบเครือข่าย EE-305  ·  ห้องเรียน EE-301–303', (i_monitor, i_rack, i_class), NAVY),
+            (2, 'ห้องเรียนและห้องเรียนรวม', 'ห้องเรียน EE-201–206  ·  ห้องเรียนรวม EE-207  ·  ห้องธุรการ EE-208', (i_class, i_docs), NAVY),
+            (1, 'สำนักงานคณะ  ·  โรงอาหาร', 'งานทะเบียน  ·  ประชาสัมพันธ์  ·  ทางออกหลัก', (i_users, i_cup, runner), NAVY)]
+    top = h / 2 - .15
+    for k, (n, title, sub, icons, col) in enumerate(rows):
+        y = top - k * .092
+        p_round(0, y - .035, w - .05, .082, .012, (.99, .92, .92) if n == 4 else (.94, .94, .93))
+        p_circle(-w / 2 + .07, y - .035, .03, col); p_text(str(n), .038, WHITE, -w / 2 + .07, y - .037, font=K)
+        p_text(title, .025, col if n == 4 else INK, -w / 2 + .12, y - .018, .5, 'LEFT', font=SB)
+        p_text(sub, .014, GREY, -w / 2 + .12, y - .052, .52, 'LEFT', font=SR)
+        for j, icon in enumerate(icons): icon(w / 2 - .06 - j * .065, y - .035, .045, col)
+    y = -h / 2 + .045
+    p_rect(0, y, w, .09, (.93, .93, .92)); i_phone(-w / 2 + .05, y, .05, RED)
+    p_text('เหตุฉุกเฉิน 1669   ·   รปภ. อาคาร โทร 2222', .02, INK, -w / 2 + .085, y + .012, .5, 'LEFT', font=SB)
+    p_text('ลิฟต์งดให้บริการ กรุณาใช้บันได', .015, RED, -w / 2 + .085, y - .02, .4, 'LEFT', font=SR)
+    i_stairs(w / 2 - .06, y, .05, MAROON)
+make_print('Directory', .9, .7, WHITE, directory, rough=.3, post=acrylic(11))
+
+
+def dept(w, h):
+    p_grad(0, 0, w, h, MAROON_D, MAROON)
+    emblem(-w / 2 + .18, 0, .13)
+    p_text('ภาควิชาวิศวกรรมไฟฟ้า', .115, WHITE, .1, .04, w - .45, font=SB)
+    p_rect(.1, -.035, w - .46, .005, GOLD)
+    p_text('DEPARTMENT OF ELECTRICAL ENGINEERING  ·  FACULTY OF ENGINEERING', .036, GOLD, .1, -.09, w - .5, font=SB)
+    for x in (-w / 2 + .02, w / 2 - .02):
+        for y in (-h / 2 + .02, h / 2 - .02): p_circle(x, y, .008, (.75, .72, .65))
+make_print('Dept', 1.5, .36, MAROON, dept, ppm=1200, rough=.35)
+
+
+def nameplate(w, h):
+    p_rect(-w / 2 + .01, 0, .02, h, MAROON)
+    p_text('หัวหน้าภาควิชาวิศวกรรมไฟฟ้า', .016, INK, .01, .012, w - .04, font=SB)
+    p_rect(.01, -.006, w - .06, .0015, GOLD)
+    p_text('HEAD OF DEPARTMENT', .008, GREY, .01, -.019, w - .05, font=SR)
+make_print('Nameplate', .24, .07, WHITE, nameplate, ppm=2400, rough=.2, post=acrylic(3))
+
+
+def patch_chart(w, h):
+    """The R17 / D12 / S04 clue as a wiring diagram: each patch port runs to what it feeds."""
+    p_rect(0, h / 2 - .035, w, .07, RED); i_warn(-w / 2 + .04, h / 2 - .035, .045)
+    p_text('ผังสายสัญญาณ  PATCH SCHEDULE', .026, WHITE, .02, h / 2 - .035, w - .14, font=SB)
+    p_round(-w / 2 + .1, -.02, .12, .25, .01, (.2, .2, .22)); p_text('PATCH', .012, WHITE, -w / 2 + .1, .09, font=SB)
+    rows = [('R17', 'perimeter feed', 'กล้องวงจรปิดรอบอาคาร', i_cctv), ('D12', 'workstation bank', 'เครื่องในห้องปฏิบัติการ', i_monitor), ('S04', 'archive vault', 'คลังข้อมูลนักศึกษา', i_db)]
+    for k, ((port, eng, thai, icon), col) in enumerate(zip(rows, (ORANGE, BLUE, GREEN))):
+        y = .045 - k * .075
+        p_rect(-w / 2 + .08, y, .035, .028, col); p_text(port, .02, WHITE, -w / 2 + .135, y, .06, font=K)
+        p_line([(-w / 2 + .16, y), (.02, y)], .006, col); p_circle(.02, y, .008, col)
+        p_round(.15, y, .25, .062, .01, (.95, .95, .95)); icon(.06, y, .045, col)
+        p_text(eng, .019, INK, .09, y + .01, .17, 'LEFT', font=SB); p_text(thai, .012, GREY, .09, y - .015, .17, 'LEFT', font=SR)
+    i_battery(-w / 2 + .05, -h / 2 + .05, .05, GREEN)
+    p_text('ไฟสำรองจ่ายเฉพาะเครือข่ายภายในเท่านั้น', .014, INK, -w / 2 + .09, -h / 2 + .06, .4, 'LEFT', font=SB)
+    p_text('ต่อสายแต่ละเส้นได้ครั้งเดียว  ห้ามถอดโดยไม่ได้รับอนุญาต', .011, RED, -w / 2 + .09, -h / 2 + .035, .4, 'LEFT', font=SR)
+    p_hand('D12 ห้ามสลับ!!', .024, PEN, .2, -h / 2 + .045, .14, 'CENTER', font=M, seed=4)
+make_print('PatchChart', .6, .42, WHITE, patch_chart, rough=.25, post=paper(.25, 8))
+
+# ------------------------------------------------------------------ safety signs (ISO-style pictograms)
+def exit_sign(w, h):
+    p_round(-w / 2 + .07, 0, .12, .125, .01, WHITE); runner(-w / 2 + .07, -.004, .11, GREEN)
+    p_text('ทางออก', .046, WHITE, .045, .022, .16, font=K); p_text('EXIT', .03, WHITE, .045, -.035, .16, font=SB)
+    arrow(w / 2 - .045, 0, .06, WHITE)
+make_print('Exit', .36, .15, GREEN, exit_sign, rough=.3, emission=1.6)
+
+
+def fire_sign(w, h):
+    p_rect(0, .055, .17, .17, RED)
+    p_round(-.03, .035, .045, .095, .018, WHITE); p_rect(-.03, .095, .016, .02, WHITE); p_line([(-.02, .1), (.015, .1), (.02, .065)], .006, WHITE)
+    i_fire(.04, .02, .055, WHITE, RED)
+    p_text('ถังดับเพลิง', .026, RED, 0, -.06, w - .02, font=K); p_text('FIRE EXTINGUISHER', .0105, INK, 0, -.09, w - .02, font=SB)
+    p_text('ดึงสลัก · ปลดสาย · บีบ · ส่าย', .0085, GREY, 0, -.115, w - .02, font=SR)
+make_print('FireSign', .2, .28, WHITE, fire_sign, rough=.3, post=acrylic(5))
+
+
+def no_smoking(w, h):
+    p_rect(-.005, .055, .1, .02, INK); p_rect(.05, .055, .012, .02, ORANGE); p_line([(.058, .068), (.07, .09), (.06, .115)], .004, GREY)
+    i_prohibit(0, .055, .08)
+    p_text('ห้ามสูบบุหรี่', .026, RED, 0, -.06, w - .02, font=K); p_text('NO SMOKING', .013, INK, 0, -.09, w - .02, font=SB)
+    p_text('เขตปลอดบุหรี่ ฝ่าฝืนปรับไม่เกิน 5,000 บาท', .0078, GREY, 0, -.115, w - .02, font=SR)
+make_print('NoSmoking', .2, .28, WHITE, no_smoking, rough=.3, post=acrylic(6))
+
+
+def wet_floor(w, h):
+    i_warn(0, .19, .2, mark=False)
+    P = _rot(-.005, .17, .07, -25); person(*P(0, 0), .07, INK); p_line([(-.06, .118), (.06, .118)], .006, INK)
+    p_text('ระวัง', .075, INK, 0, .02, w - .03, font=K); p_text('พื้นลื่น', .06, INK, 0, -.07, w - .03, font=K)
+    p_rect(0, -.13, w - .05, .004, INK)
+    p_text('CAUTION', .034, INK, 0, -.175, w - .05, font=SB); p_text('WET FLOOR', .028, INK, 0, -.22, w - .05, font=SB)
+make_print('WetFloor', .3, .62, YELLOW, wet_floor, rough=.35)
+
+# ------------------------------------------------------------------ laminated A4 notices: big pictures, few words
+def notice_lights(w, h):
+    p_grad(0, h / 2 - .045, w, .09, (.0, .45, .25), (.35, .7, .3))
+    p_text('ช่วยกันประหยัดพลังงาน', .02, WHITE, 0, h / 2 - .035, w - .02, font=K); p_text('SAVE ENERGY', .011, (.9, 1, .85), 0, h / 2 - .062, w - .02, font=SB)
+    i_bulb(-.045, .008, .07, ORANGE); i_ac(.05, .012, .065, NAVY)
+    p_round(0, -.055, w - .03, .065, .01, (.92, .97, .9))
+    p_text('ออกจากห้องเป็นคนสุดท้าย', .014, INK, 0, -.04, w - .05, font=SB); p_text('ปิดไฟ ปิดแอร์ ปิดพัดลม', .017, GREEN, 0, -.068, w - .05, font=K)
+    for k, (icon, col) in enumerate(((i_bulb, ORANGE), (i_snow, BLUE), (i_check, GREEN))): icon(-.06 + k * .06, -.115, .035, col)
+    p_text('งานอาคารสถานที่ คณะวิศวกรรมศาสตร์', .0075, GREY, 0, -h / 2 + .012, w, font=SR)
+make_print('Notice_Lights', .21, .297, WHITE, notice_lights, post=paper(.15, 21))
+
+
+def notice_food(w, h):
+    p_rect(0, h / 2 - .045, w, .09, RED)
+    p_text('ห้ามนำอาหารและเครื่องดื่ม', .016, WHITE, 0, h / 2 - .032, w - .02, font=K); p_text('เข้าห้องปฏิบัติการ', .015, WHITE, 0, h / 2 - .062, w - .02, font=K)
+    for k, icon in enumerate((i_burger, i_cup)):
+        x = -.045 + k * .09; icon(x, .005, .05, (.35, .3, .28)); i_prohibit(x, .005, .035)
+    p_round(0, -.06, w - .03, .07, .01, (.99, .93, .9))
+    p_text('NO FOOD OR DRINK', .014, RED, 0, -.04, w - .05, font=SB)
+    p_text('ฝ่าฝืนหักคะแนนจิตพิสัย 5 คะแนน', .011, INK, 0, -.065, w - .05, font=SB); p_text('ยกเว้นน้ำดื่มขวดมีฝาปิด', .009, GREY, 0, -.084, w - .05, font=SR)
+    i_monitor(-.055, -.12, .035, NAVY); i_check(-.015, -.12, .03, GREEN); p_text('ช่วยกันรักษาเครื่อง', .009, INK, .045, -.12, .1, font=SR)
+make_print('Notice_NoFood', .21, .297, WHITE, notice_food, post=paper(.2, 22))
+
+
+def notice_door(w, h):
+    p_grad(0, 0, w, h, WHITE, (.85, .93, 1))
+    i_snow(0, .085, .065, BLUE); i_door(-.04, .005, .07, NAVY, (.9, .95, 1)); arrow(.035, .005, .045, NAVY, 'left')
+    p_text('ห้องนี้ติดเครื่องปรับอากาศ', .016, NAVY, 0, -.055, w - .02, font=K)
+    p_text('กรุณาปิดประตูทุกครั้ง', .02, BLUE, 0, -.085, w - .02, font=K)
+    p_text('PLEASE KEEP THE DOOR CLOSED', .0085, GREY, 0, -.108, w - .02, font=SB)
+    p_hand('ขอบคุณค่ะ :)', .013, PEN, 0, -.13, .1, 'CENTER', font=M, seed=7)
+make_print('Notice_Door', .21, .297, WHITE, notice_door, post=paper(.1, 23))
+
+# ------------------------------------------------------------------ notice board sheets
+OFFICIAL_BODY = ['ตามที่คณะฯ ได้เปิดให้นักศึกษาใช้อาคารเรียนเพื่อศึกษาค้นคว้า', 'นอกเวลาราชการ นั้น เพื่อความปลอดภัยของนักศึกษา',
+                 'และทรัพย์สินของทางราชการ จึงกำหนดแนวปฏิบัติ ดังนี้']
+OFFICIAL_ITEMS = ['๑. อาคารเปิดให้ใช้ถึงเวลา ๒๐.๐๐ น. เท่านั้น', '๒. ห้ามนักศึกษาอยู่ในอาคารหลังเวลาดังกล่าวโดยเด็ดขาด',
+                  '๓. ชั้น ๔ ปิดปรับปรุง ห้ามผู้ไม่เกี่ยวข้องเข้าพื้นที่', '๔. หากพบเหตุผิดปกติ ให้แจ้งเจ้าหน้าที่รักษาความปลอดภัย']
+
+
+def official(w, h, title, body, items, date, seed):
+    """Faculty announcement on letterhead: emblem, title, Sarabun body with Thai numerals, signature, stamp."""
+    top = h / 2; emblem(0, top - .028, .018)
+    p_text('ประกาศคณะวิศวกรรมศาสตร์', .0125, INK, 0, top - .058, w, font=SB)
+    p_text(title, .0105, INK, 0, top - .074, w - .03, font=SB)
+    p_line([(-.035, top - .084), (.035, top - .084)], .0006, INK)
+    p_para(body, .0078, INK, -w / 2 + .02, top - .098, w - .04, .0128, font=SR)
+    y = top - .098 - len(body) * .0128 - .004
+    p_para(items, .0078, INK, -w / 2 + .03, y, w - .05, .0128, font=SR)
+    y -= len(items) * .0128 + .008
+    p_text('ทั้งนี้ ตั้งแต่บัดนี้เป็นต้นไป', .0078, INK, -w / 2 + .035, y, w, 'LEFT', font=SR)
+    p_text(date, .0078, INK, .02, y - .02, w, font=SR)
+    signature(.02, y - .045, .07, seed)
+    p_text('(รองศาสตราจารย์ ดร.กิตติพัฒน์ อรุณรังสี)', .0072, INK, .02, y - .066, w, font=SR)
+    p_text('คณบดีคณะวิศวกรรมศาสตร์', .0072, INK, .02, y - .079, w, font=SR)
+    stamp('ด่วนที่สุด', w / 2 - .042, top - .024, .016, .12)
+
+
+def board(i, w, h):
+    rng = random.Random(40 + i); top = h / 2
+    if i == 0:
+        official(w, h, 'เรื่อง แนวปฏิบัติการใช้อาคารเรียนนอกเวลาราชการ', OFFICIAL_BODY, OFFICIAL_ITEMS, 'ประกาศ ณ วันที่ ๑ ธันวาคม พ.ศ. ๒๕๖๙', 3)
+        for k, s in enumerate(('ใครอยู่ชั้น 4', 'ตอนกลางคืน??')):
+            o = p_hand(s, .0105, (.75, .08, .08), -w / 2 + .012, -.1 - k * .014, .07, font=M, seed=31 + k); o.rotation_euler.z = .1
+    elif i == 1:
+        p_rect(0, top - .022, w, .044, MAROON); p_text('ตารางสอบปลายภาค  ภาคการศึกษาที่ 2/2569', .012, WHITE, 0, top - .016, w - .02, font=SB)
+        p_text('ภาควิชาวิศวกรรมไฟฟ้า', .008, GOLD, 0, top - .034, w, font=SR)
+        cols = (-w / 2 + .012, -.045, .02, .068); y = top - .06
+        p_rect(0, y, w - .016, .014, (.92, .88, .88))
+        for x, t in zip(cols, ('รหัสวิชา', 'วันสอบ', 'เวลา', 'ห้อง')): p_text(t, .0075, MAROON, x, y, .06, 'LEFT', font=SB)
+        for r in range(9):
+            yy = y - .017 - r * .0145
+            if r % 2: p_rect(0, yy, w - .016, .0145, (.94, .94, .94))
+            for x, t in zip(cols, (f'EE{rng.randint(201, 499)}', f'{rng.randint(15, 26)} ธ.ค. 69', rng.choice(('09.00–12.00', '13.00–16.00')), f'EE-{rng.choice((201, 202, 203, 207, 304))}')):
+                p_text(t, .0072, INK, x, yy, .06, 'LEFT', font=SR)
+        y = -h / 2 + .04; p_text('สิ่งที่ต้องรู้ก่อนเข้าห้องสอบ', .0085, MAROON, 0, y + .026, w, font=SB)
+        for k, (icon, label, bad) in enumerate(((i_idcard, 'บัตรนักศึกษา', False), (i_pencil, 'ดินสอ 2B', False), (i_phone, 'โทรศัพท์', True), (i_clock, 'มาก่อน 15 นาที', False))):
+            x = -w / 2 + .03 + k * .05; icon(x, y, .022, NAVY)
+            if bad: i_prohibit(x, y, .015)
+            p_text(label, .0055, INK, x, y - .02, .048, font=SR)
+    elif i == 2:
+        p_grad(0, 0, w, h, (.05, .25, .6), (.2, .6, .9))
+        p_text('รับสมัคร', .022, WHITE, -w / 2 + .015, top - .03, .12, 'LEFT', font=K); p_text('ผู้ช่วยสอน (TA)', .02, YELLOW, -w / 2 + .015, top - .058, .15, 'LEFT', font=K)
+        p_text('วิชาปฏิบัติการวงจรไฟฟ้า ภาคเรียนที่ 2/2569', .0068, WHITE, -w / 2 + .015, top - .078, .17, 'LEFT', font=SR)
+        p_circle(.06, top - .055, .04, (.3, .7, 1)); i_monitor(.06, top - .06, .045, WHITE, (.05, .25, .6)); i_user(.078, top - .04, .025, YELLOW)
+        p_round(0, .0, w - .025, .085, .01, WHITE)
+        for k, t in enumerate(('ค่าตอบแทน 150 บาท/ชั่วโมง', 'เกรดวิชาวงจร B+ ขึ้นไป', 'ว่างวันอังคารหรือพฤหัส บ่าย', 'ได้ชั่วโมงกิจกรรม')):
+            i_check(-w / 2 + .025, .028 - k * .018, .012, GREEN); p_text(t, .0078, INK, -w / 2 + .037, .028 - k * .018, .15, 'LEFT', font=SB)
+        p_round(-.04, -.058, .11, .028, .014, YELLOW); p_text('ปิดรับ 18 ธ.ค. 69', .0085, NAVY, -.04, -.058, .1, font=K)
+        p_rect(.065, -.052, .05, .05, WHITE); p_qr(.065, -.052, .042, 2); p_text('สแกนสมัคร', .006, WHITE, .065, -.082, font=SB)
+        tear_strips(w, h, 'TA EE 08x-xxx-xxxx', 8, NAVY)
+    elif i == 3:
+        hazard_band(w, top - .009)
+        i_warn(-w / 2 + .05, .02, .08, mark=False); bolt(-w / 2 + .05, .01, .035, INK)
+        p_text('งดใช้ห้อง EE-306', .026, RED, .035, .058, .19, font=K)
+        p_text('ปรับปรุงระบบไฟฟ้าและเครือข่าย', .011, INK, .035, .033, .19, font=SB)
+        facts(((lambda x, y, s, c: i_cal(x, y, s, c), '1 – 31 ธันวาคม 2569'), (i_pin, 'ย้ายไปเรียนที่ห้อง EE-207 ชั้น 2'), (i_tools, 'ขออภัยในความไม่สะดวก')),
+              -.03, .005, .026, .02, .0095, MAROON, INK, .14)
+        hazard_band(w, -h / 2 + .009)
+        p_text('งานอาคารสถานที่', .0075, GREY, w / 2 - .015, -h / 2 + .03, .1, 'RIGHT', font=SR)
+    elif i == 4:
+        p_grad(0, 0, w, h, WHITE, (.98, .93, .7)); p_rect(0, top - .045, w, .09, GREEN)
+        p_text('ทุนการศึกษา', .026, WHITE, -.02, top - .035, .14, font=K); p_text('ประจำปีการศึกษา 2569', .0095, YELLOW, -.02, top - .065, .14, font=SB)
+        i_cap(.07, top - .045, .06, YELLOW)
+        p_text('ทุนละ', .012, INK, -.07, .045, .05, font=SB); p_text('20,000', .04, GREEN, .01, .05, .12, font=K); p_text('บาท', .012, INK, .08, .045, .03, font=SB)
+        p_line([(-.065, -.03), (.065, -.03)], .003, GREEN)
+        for k, (n, label, date) in enumerate((('1', 'ยื่นใบสมัคร', '1–15 ธ.ค.'), ('2', 'สัมภาษณ์', '20 ธ.ค.'), ('3', 'ประกาศผล', '27 ธ.ค.'))):
+            x = -.065 + k * .065; p_circle(x, -.03, .014, GREEN); p_text(n, .012, WHITE, x, -.031, font=K)
+            p_text(label, .0075, INK, x, -.055, .06, font=SB); p_text(date, .0068, GREY, x, -.068, .06, font=SR)
+        p_rect(-.06, -.11, .045, .045, WHITE); p_qr(-.06, -.11, .04, 4)
+        p_para(['เอกสาร: ใบสมัคร ทรานสคริปต์', 'หนังสือรับรองรายได้ผู้ปกครอง'], .0068, INK, -.03, -.1, .13, .012, font=SR)
+    elif i == 5:
+        emblem(0, top - .02, .012); p_text('ประกาศผลสอบกลางภาค', .012, INK, 0, top - .042, w, font=SB)
+        p_text('วิชา EE301 วงจรไฟฟ้า 2  ตอนเรียน 01', .008, INK, 0, top - .057, w, font=SR)
+        p_rect(0, top - .072, w - .02, .012, (.9, .9, .9))
+        for c in range(2):
+            for k, t in enumerate(('ที่', 'รหัสนักศึกษา', 'คะแนน')): p_text(t, .0058, INK, -w / 2 + .015 + c * .1 + (0, .014, .07)[k], top - .072, .05, 'LEFT', font=SB)
+        for r in range(15):
+            for c in range(2):
+                x = -w / 2 + .015 + c * .1; y = top - .087 - r * .0105
+                p_text(str(r + 1 + c * 15), .0058, INK, x, y, .02, 'LEFT', font=SR)
+                p_text(f'6501{rng.randint(1000, 9999)}xx', .0058, INK, x + .014, y, .05, 'LEFT', font=SR)
+                p_text(str(rng.randint(8, 48)), .0058, RED if rng.random() < .15 else INK, x + .07, y, .02, 'LEFT', font=SR)
+        p_text('คะแนนเต็ม 50  ·  ขอดูกระดาษคำตอบได้ที่ห้อง EE-509', .0058, GREY, 0, -h / 2 + .03, w - .02, font=SR)
+        signature(.06, -h / 2 + .045, .04, 9)
+    elif i == 6:
+        p_grad(0, 0, w, h, (.98, .5, .15), (.15, .1, .35))
+        for k in range(18): p_circle(rng.uniform(-w / 2, w / 2), rng.uniform(.03, h / 2), rng.uniform(.0008, .0018), WHITE)
+        p_poly([(-w / 2, -h / 2), (-w / 2, -.03), (-.08, .0), (.03, -.04), (w / 2, -.01), (w / 2, -h / 2)], (.08, .2, .12))
+        i_tent(-.09, -.045, .06, ORANGE, (.1, .1, .1)); i_tent(-.035, -.05, .045, YELLOW, (.1, .1, .1)); i_fire(.02, -.055, .035, ORANGE)
+        p_text('EE CAMP 2569', .03, YELLOW, .055, .065, .16, font=K); p_text('ค่ายวิศวกรรมไฟฟ้าสัญจร', .012, WHITE, .055, .038, .16, font=SB)
+        i_cal(-.005, .008, .016, WHITE, ORANGE); p_text('20–21 ธ.ค. 69', .0085, WHITE, .008, .008, .06, 'LEFT', font=SB)
+        i_pin(.075, .008, .016, WHITE, ORANGE); p_text('ค่ายลูกเสือ เขาใหญ่', .0085, WHITE, .087, .008, .06, 'LEFT', font=SB)
+        p_round(.05, -.07, .09, .028, .014, YELLOW); p_text('ค่าสมัคร 450 บาท', .0085, (.3, .1, .1), .05, -.07, .08, font=K)
+        p_rect(w / 2 - .028, -h / 2 + .028, .042, .042, WHITE); p_qr(w / 2 - .028, -h / 2 + .028, .036, 6)
+    elif i == 7:
+        p_text('ประกาศตามหา', .026, RED, 0, top - .028, w - .02, font=K)
+        p_image(0, .058, .072, .085, portrait(17)); p_box(0, .058, .072, .085, .0015, INK)
+        p_para(['นาย ภูริ (ไม่ทราบนามสกุล)', 'นักศึกษาชั้นปีที่ 3 วิศวกรรมไฟฟ้า', 'สวมชุดนักศึกษา เสื้อเชิ้ตขาว', 'พบเห็นครั้งสุดท้าย ชั้น 5 หลัง 18.00 น.'], .0082, INK, 0, .002, w - .03, .0145, 'CENTER', font=SB)
+        p_round(0, -.066, w - .04, .02, .006, RED); p_text('หากพบเห็นโปรดแจ้ง รปภ. โทร 2222', .0082, WHITE, 0, -.066, w - .05, font=SB)
+        o = p_hand('เขายังอยู่ในตึก', .011, (.12, .12, .14), .068, .03, .07, 'CENTER', font=M, seed=13); o.rotation_euler.z = .25
+        tear_strips(w, h, 'แจ้ง รปภ. 2222', 7, RED)
+    elif i == 8:
+        for k in range(22): p_rect(0, top - .03 - k * .0115, w, .0006, (.62, .75, .9))
+        p_rect(-w / 2 + .025, 0, .0008, h, (.9, .5, .5))
+        p_hand('ของหาย!!', .02, RED, -w / 2 + .035, top - .02, .1, font=M, seed=21, slant=.05)
+        lines = ['พบกุญแจรถมอเตอร์ไซค์ 1 ดอก', 'พวงกุญแจรูปหมีสีชมพู', 'ตกอยู่หน้าห้อง EE-204', 'วันพฤหัสที่ 10 ธ.ค. ตอนเย็นๆ', '', 'มารับได้ที่ห้องธุรการ ชั้น 2', 'หรือทักเพจภาควิชาฯ นะคะ']
+        for k, line in enumerate(lines):
+            if line: p_hand(line, .0095, PEN, -w / 2 + .032, top - .0465 - k * .0115, w - .05, font=M, seed=60 + k, slant=.05, wobble=.6)
+        p_hand('- พี่ฝน ธุรการ', .009, PEN, .0, -.07, .1, font=M, seed=88, slant=.05, wobble=.6)
+
+
+for i in range(9):
+    W, H = (.297, .21) if i in (3, 6) else (.21, .297)
+    make_print(f'Board_{i}', W, H, PAPER, lambda w, h, i=i: board(i, w, h), ppm=2400,
+               post=paper((.15, .3, .05, .2, .1, .35, .05, .45, .1)[i], 70 + i))
+
+
+def calendar(w, h):
+    top = h / 2
+    p_grad(0, top - .085, w, .17, (.95, .7, .45), (.45, .7, .95))
+    p_rect(0, top - .16, w, .02, (.24, .44, .2))
+    for x, r in ((-.11, .028), (-.085, .02), (.11, .024), (.125, .018)): p_circle(x, top - .148 + r * .4, r, (.16, .36, .14))
+    p_poly([(-.035, top - .15), (.035, top - .15), (.02, top - .125), (-.02, top - .125)], (.85, .6, .15))
+    p_poly([(-.014, top - .125), (.014, top - .125), (0, top - .045)], GOLD)
+    for dx in (-.03, .03): p_poly([(dx - .008, top - .15), (dx + .008, top - .15), (dx, top - .1)], GOLD)
+    p_rect(0, top - .195, w, .05, RED); p_text('ธันวาคม 2569', .028, WHITE, -.03, top - .195, .16, font=K); p_text('DECEMBER', .012, WHITE, .1, top - .195, .08, font=SB)
+    cw = (w - .02) / 7; row = top - .237
+    for k, d in enumerate(('อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส')): p_text(d, .012, RED if k == 0 else INK, -w / 2 + .01 + cw * (k + .5), row, cw, font=SB)
+    holiday = {5: 'วันพ่อ', 10: 'รัฐธรรมนูญ', 31: 'สิ้นปี'}
+    for day in range(1, 32):  # 1 December 2026 is a Tuesday
+        r, c = divmod(day + 1, 7); x, y = -w / 2 + .01 + cw * (c + .5), row - .034 - r * .032
+        p_text(str(day), .016, RED if c == 0 or day in holiday else INK, x, y, cw, font=K)
+        if day in holiday: p_text(holiday[day], .0055, RED, x, y - .012, cw, font=SR)
+    for day in range(1, 14): r, c = divmod(day + 1, 7); x, y = -w / 2 + .01 + cw * (c + .5), row - .034 - r * .032; p_line([(x - .012, y - .008), (x + .012, y + .008)], .0016, (.75, .1, .1))
+    p_rect(0, -h / 2 + .025, w, .05, (.95, .92, .85))
+    p_text('ร้านถ่ายเอกสาร ส.การพิมพ์  หน้ามหาวิทยาลัย', .011, MAROON, 0, -h / 2 + .033, w - .02, font=SB)
+    p_text('ถ่ายเอกสาร · เข้าเล่มรายงาน · ปริ้นสี · เคลือบบัตร', .0075, INK, 0, -h / 2 + .015, w - .02, font=SR)
+make_print('Calendar', .3, .46, WHITE, calendar, post=paper(.1, 30))
+
+# ------------------------------------------------------------------ posters (campus PR style)
+def eng_day(w, h):
+    p_grad(0, 0, w, h, MAROON_D, (.7, .12, .16))
+    gear(.11, .15, .07, (.6, .1, .14), 12, (.62, .12, .15)); gear(.05, .1, .04, (.6, .1, .14), 9, (.62, .12, .15))
+    for k in range(7): y = -.06 + k * .03; p_line([(-w / 2, y), (-.05, y), (-.02, y + .02), (.04, y + .02)], .0015, (.75, .3, .3)); p_circle(.04, y + .02, .003, GOLD)
+    p_text('งานวันวิศวะ', .042, WHITE, -.02, .13, .25, font=K); p_text('ENGINEERING DAY 2026', .014, GOLD, -.02, .095, .25, font=SB)
+    p_rect(0, .045, w, .04, GOLD); p_text('นิทรรศการ · แข่งหุ่นยนต์ · Open Lab · ดนตรี', .011, MAROON_D, 0, .045, w - .02, font=K)
+    facts(((i_cal, '15–16 ธันวาคม 2569'), (i_clock, '09.00 – 20.00 น.'), (i_pin, 'ลานกิจกรรม อาคารวิศวกรรมไฟฟ้า')), -w / 2 + .03, -.01, .03, .02, .0115, GOLD, WHITE, .2)
+    p_rect(0, -h / 2 + .045, w, .09, WHITE)
+    for k in range(4): x = -w / 2 + .035 + k * .045; p_round(x, -h / 2 + .06, .038, .018, .004, (.84, .84, .84)); p_text('SPONSOR', .0045, GREY, x, -h / 2 + .06, .03, font=SB)
+    p_text('ลงทะเบียนเข้าชมฟรี', .0075, INK, -.04, -h / 2 + .025, .15, font=SB)
+    p_qr(w / 2 - .04, -h / 2 + .045, .06, 12)
+make_print('Poster_EngDay', .297, .42, MAROON, eng_day, post=paper(.2, 41))
+
+
+def seminar(w, h):
+    p_grad(0, h / 4, w, h / 2, WHITE, (.85, .93, 1)); p_rect(0, h / 2 - .02, w, .04, BLUE)
+    p_text('สัมมนาวิชาการ  ภาควิชาวิศวกรรมไฟฟ้า', .011, WHITE, 0, h / 2 - .02, w - .02, font=SB)
+    p_text('พลังงานทดแทน', .034, NAVY, -.035, .135, .2, font=K); p_text('กับระบบไฟฟ้ากำลังไทย', .019, BLUE, -.035, .1, .2, font=K)
+    i_solar(.09, .085, .07, BLUE); i_turbine(.11, .15, .06, NAVY)
+    p_image(-.075, .0, .08, .09, portrait(5, shirt=(.15, .17, .22))); p_box(-.075, .0, .08, .09, .002, BLUE)
+    p_text('วิทยากรรับเชิญ', .009, BLUE, .045, .03, .14, font=SB); p_text('ดร.ณัฐวุฒิ แสงทอง', .013, INK, .045, .01, .14, font=SB)
+    p_text('ผู้เชี่ยวชาญระบบโซลาร์ฟาร์ม', .0085, GREY, .045, -.008, .14, font=SR)
+    facts(((i_cal, 'วันพุธที่ 17 ธันวาคม 2569'), (i_clock, '13.00 – 16.00 น.'), (i_pin, 'ห้องประชุม EE-507 ชั้น 5')), -w / 2 + .03, -.065, .028, .019, .011, BLUE, INK, .16)
+    p_rect(w / 2 - .045, -.095, .065, .065, WHITE); p_qr(w / 2 - .045, -.095, .058, 9); p_text('สแกนลงทะเบียน', .0065, BLUE, w / 2 - .045, -.135, font=SB)
+    p_rect(0, -h / 2 + .022, w, .044, NAVY); p_text('ฟรี!  นับชั่วโมงกิจกรรมได้ 3 ชั่วโมง', .012, YELLOW, 0, -h / 2 + .022, w - .03, font=K)
+make_print('Poster_Seminar', .297, .42, WHITE, seminar, post=paper(.15, 42))
+
+
+def safety(w, h):
+    p_rect(0, h / 2 - .04, w, .08, YELLOW); hazard_band(w, h / 2 - .088, .016)
+    i_warn(-w / 2 + .04, h / 2 - .04, .06, mark=False); bolt(-w / 2 + .04, h / 2 - .046, .026, INK)
+    p_text('ความปลอดภัยทางไฟฟ้า', .022, INK, .025, h / 2 - .03, .22, font=K); p_text('4 ข้อที่ต้องจำในห้องปฏิบัติการ', .011, INK, .025, h / 2 - .058, .22, font=SB)
+    steps = ((i_snow, 'ห้ามจับอุปกรณ์ขณะมือเปียก', BLUE), (i_bolt_off, 'ตัดไฟก่อนต่อวงจรทุกครั้ง', RED), (i_battery, 'ห้ามต่อปลั๊กพ่วงซ้อนกัน', ORANGE), (i_tools, 'สายชำรุด แจ้งช่างทันที', GREEN))
+    for k, (icon, text, col) in enumerate(steps):
+        y = .065 - k * .065; p_round(0, y, w - .03, .056, .01, (.95, .95, .93))
+        p_circle(-w / 2 + .035, y, .02, col); p_text(str(k + 1), .02, WHITE, -w / 2 + .035, y - .001, font=K)
+        icon(-w / 2 + .085, y, .04, col); p_text(text, .0125, INK, -w / 2 + .115, y, .16, 'LEFT', font=SB)
+    p_rect(0, -h / 2 + .03, w, .06, INK); i_phone(-w / 2 + .03, -h / 2 + .03, .035, YELLOW, INK)
+    p_text('ไฟดูด / ไฟช็อต  โทร 1669 และ รปภ. 2222', .0115, YELLOW, .02, -h / 2 + .03, .22, font=K)
+make_print('Poster_Safety', .297, .42, WHITE, safety, post=paper(.3, 43))
+
+
+def missing(w, h):
+    p_text('ประกาศตามหา', .042, RED, 0, h / 2 - .035, w - .02, font=K); p_text('MISSING', .016, INK, 0, h / 2 - .066, w, font=SB)
+    p_image(0, .065, .11, .13, portrait(23)); p_box(0, .065, .11, .13, .002, INK)
+    p_para(['นาย ภูริ (ไม่ทราบนามสกุล)  อายุ 21 ปี', 'นักศึกษาชั้นปีที่ 3 สาขาวิศวกรรมไฟฟ้า', 'สูงประมาณ 172 ซม. สวมชุดนักศึกษา', 'พบเห็นครั้งสุดท้าย ชั้น 5 วันที่ 12 พ.ย. 2569'], .0112, INK, 0, -.02, w - .03, .018, 'CENTER', font=SB)
+    p_round(0, -.1, w - .04, .03, .008, RED); p_text('หากพบเห็น โปรดแจ้ง รปภ. 2222 ทันที', .0115, WHITE, 0, -.1, w - .05, font=K)
+    p_hand('อย่าอยู่หลัง 2 ทุ่ม', .016, (.1, .1, .12), .02, -.128, .2, 'CENTER', font=M, seed=19)
+    tear_strips(w, h, 'แจ้ง รปภ. 2222', 9, RED)
+make_print('Poster_Missing', .297, .42, WHITE, missing, post=paper(.5, 44))
+
+
+def club(w, h):
+    p_grad(0, 0, w, h, (.15, .05, .3), (.6, .2, .55))
+    for k in range(9): r = random.Random(k); p_circle(r.uniform(-w / 2, w / 2), r.uniform(-h / 2, h / 2), r.uniform(.01, .05), (.45, .2, .55))
+    i_guitar(-.05, .08, .17, (.98, .75, .3), (.3, .1, .35)); i_note(.08, .13, .06, WHITE); i_note(.11, .07, .04, PINK)
+    p_text('ชมรมดนตรีสากล', .03, WHITE, 0, -.03, w - .03, font=K); p_text('รับสมัครสมาชิกใหม่ ทุกชั้นปี', .015, YELLOW, 0, -.06, w - .03, font=SB)
+    facts(((i_cal, 'ซ้อมทุกวันพุธ 17.00 น.'), (i_pin, 'ห้องเรียนรวม EE-207'), (i_users, 'ไม่ต้องมีพื้นฐาน มีเครื่องให้ยืม')), -w / 2 + .04, -.1, .028, .02, .011, PINK, WHITE, .17)
+    p_rect(w / 2 - .04, -h / 2 + .04, .055, .055, WHITE); p_qr(w / 2 - .04, -h / 2 + .04, .048, 15)
+make_print('Poster_Club', .297, .42, PURPLE, club, post=paper(.2, 45))
+
+
+def timetable(w, h):
+    faculty_header(w, h / 2, .045, 'ตารางการใช้ห้องเรียน  ภาคการศึกษาที่ 2/2569', 'งานบริการการศึกษา  ·  คณะวิศวกรรมศาสตร์')
+    rng = random.Random(77); x0, y0 = -w / 2 + .05, h / 2 - .062; cw, rh = (w - .07) / 9, .036
+    for c in range(9): p_text(f'{8 + c:02d}.00', .0075, INK, x0 + cw * (c + .5), y0, cw, font=SB)
+    colours = ((.75, .85, .97), (.98, .86, .7), (.82, .94, .8), (.94, .8, .9))
+    for r, d in enumerate(('จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์')):
+        y = y0 - .028 - r * rh; p_rect(-w / 2 + .026, y, .045, rh - .004, MAROON); p_text(d, .0085, WHITE, -w / 2 + .026, y, .04, font=SB)
+        c = 0
+        while c < 9:
+            if c == 4: c += 1; continue
+            span = rng.choice((2, 3, 3))
+            if rng.random() < .7 and c + span <= 9 and not (c < 4 < c + span):
+                p_round(x0 + cw * (c + span / 2), y, cw * span - .004, rh - .006, .004, rng.choice(colours))
+                p_text(f'EE{rng.randint(201, 499)}', .0085, INK, x0 + cw * (c + span / 2), y + .006, cw * span, font=SB)
+                p_text(rng.choice(('อ.สมพร', 'อ.ธนา', 'ผศ.ปิยะ', 'อ.วรรณ')), .0065, GREY, x0 + cw * (c + span / 2), y - .008, cw * span, font=SR)
+            c += span
+        p_text('พักเที่ยง', .006, GREY, x0 + cw * 4.5, y, cw, font=SR)
+    p_hand('ศุกร์ 18 ธ.ค. งดเรียน (สอบ)', .011, RED, -w / 2 + .05, -h / 2 + .018, .25, font=M, seed=5)
+make_print('Timetable', .42, .297, WHITE, timetable, post=paper(.15, 46))
+
+# ------------------------------------------------------------------ board writing: real handwriting, hand-drawn diagrams, chalk dust
+def hw(s, size, col, x, y, seed, width=None, align='LEFT', slant=.1):
+    return p_hand(s, size, col, x, y, width, align, FONT_H, seed, slant)
+
+
+def chalk_board(n):
+    def draw(w, h):
+        L = -w / 2 + .2
+        hw('วันที่ 11 ธ.ค. 69', .12, CHALK, w / 2 - .95, .45, 3, .8)
+        if n == 1:
+            hw('บทที่ 4  วงจรไฟฟ้ากระแสสลับ', .2, CHALK, L, .36, 11, 2.2)
+            p_hline([(L, .23), (L + 2.1, .22)], .016, CHALK, 1, .008)
+            for k, s in enumerate(('V = I × R', 'P = V × I × PF', 'Z = R + jX')): hw(s, .15, CHALK, L + .05, .06 - k * .2, 20 + k, 1.2)
+            src = [(-.32, -.12), (-.2, -.12), (-.17, -.04), (-.11, -.2), (-.05, -.04), (.01, -.2), (.07, -.04), (.1, -.12), (.32, -.12), (.32, -.34), (-.32, -.34), (-.32, -.12)]
+            p_hline([(x * 1.6, (y + .23) * 1.6 - .16) for x, y in src], .018, CHALK, 5, .008)
+            p_circle(-.512, -.16, .09, SLATE); p_circle(-.512, -.16, .09, CHALK, 32, .074); hw('~', .13, CHALK, -.512, -.18, 8, None, 'CENTER')
+            hw('R = 10 โอห์ม', .1, CHALK_Y, -.22, -.47, 9); hw('I = ?', .12, CHALK_P, .6, -.08, 10)
+            p_hline([(1.0, .3), (2.25, .29), (2.26, -.36), (1.0, -.35), (1.0, .3)], .018, CHALK_Y, 6, .01)
+            hw('สอบกลางภาค!!', .17, CHALK_Y, 1.63, .06, 12, 1.1, 'CENTER'); hw('20 ธ.ค. 9 โมง', .13, CHALK_Y, 1.63, -.2, 13, 1.0, 'CENTER')
+        else:
+            hw('การบ้าน  ส่งวันศุกร์', .2, CHALK, L, .36, 31, 2)
+            p_hline([(L, .23), (L + 1.6, .23)], .016, CHALK, 2, .008)
+            for k, s in enumerate(('1. หาค่ากระแสในวงจร รูปที่ 3.12', '2. คำนวณกำลังไฟฟ้าที่ R2', '3. วาดเฟสเซอร์ไดอะแกรม')):
+                hw(s, .13, CHALK, L + .05, .06 - k * .2, 40 + k, 2.1)
+            hw('เวรทำความสะอาด', .13, CHALK_P, .5, .3, 50, 1.1)
+            for k, s in enumerate(('จ.  ต้น  ฝน', 'อ.  บอส  มายด์', 'พ.  เจมส์  แพรว')): hw(s, .11, CHALK_P, .55, .1 - k * .17, 51 + k, 1.0)
+            p_hline([(1.68, -.08), (2.3, -.09), (2.31, -.45), (1.67, -.44), (1.68, -.08)], .016, CHALK, 7, .01)
+            hw('ห้ามลบ!!', .15, CHALK, 1.99, -.27, 55, .55, 'CENTER')
+            hw('ลบไม่ออก...', .08, (.45, .55, .48), L, -.5, 56)
+    make_print(f'Chalk_{n}', 4.8, 1.2, SLATE, draw, rough=.9, post=chalk_fx(SLATE, 200 + n))
+
+
+def marker_board(n):
+    def draw(w, h):
+        L = -w / 2 + .1
+        if n == 1:
+            hw('Lab 3 : Op-Amp', .18, BLUE, L, .32, 61, 1.4, slant=.08)
+            hw('Vout = -(Rf / Rin) × Vin', .13, BLUE, L, .08, 62, 1.5, slant=.08)
+            p_hline([(.5, .3), (.5, -.2), (1.0, .05), (.5, .3)], .014, BLUE, 3, .005)
+            p_hline([(.25, .17), (.5, .17)], .012, BLUE, 4); p_hline([(.25, -.07), (.5, -.07)], .012, BLUE, 5); p_hline([(1.0, .05), (1.3, .05)], .012, BLUE, 6)
+            hw('−', .12, BLUE, .54, .15, 63); hw('+', .12, BLUE, .54, -.09, 64)
+            hw('ส่งรายงานภายในวันศุกร์!!', .14, RED, L, -.28, 65, 1.6, slant=.08)
+            p_hline([(L, -.4), (L + 1.5, -.41)], .012, RED, 7)
+        else:
+            faded, ghost = (.55, .62, .78), (.8, .82, .86)
+            hw('ทบทวนก่อนสอบ', .16, faded, L, .3, 71, 1.3, slant=.08); hw('บทที่ 1 - 5', .13, faded, L, .08, 72, 1.0, slant=.08)
+            hw('Q = C × V', .12, ghost, -.1, .25, 74, .9, slant=.08); hw('Xc = 1 / (2 pi f C)', .11, ghost, -.15, .02, 75, 1.0, slant=.08)
+            p_hline([(.65, -.08), (1.33, -.07), (1.32, -.43), (.64, -.42), (.65, -.08)], .014, RED, 8, .006)
+            hw('ห้ามลบ!!', .16, RED, .98, -.25, 73, .55, 'CENTER', slant=.08)
+    make_print(f'Marker_{n}', 3.0, 1.0, None, draw, rough=.2, transparent=True, post=marker_ink(1 if n == 1 else .75, 300 + n))
+
+for n in (1, 2): chalk_board(n); marker_board(n)
+
+# ------------------------------------------------------------------ taped-up A4 sheets (printed or written in a hurry)
+def taped_lift(w, h):
+    o = p_hand('ลิฟต์เสีย', .05, RED, 0, .07, w - .02, 'CENTER', font=M, seed=401, slant=.06); o.rotation_euler.z = -.03
+    o = p_hand('ห้ามใช้!!', .045, RED, 0, -.005, w - .02, 'CENTER', font=M, seed=402, slant=.06); o.rotation_euler.z = .02
+    p_hline([(-.07, -.035), (.07, -.04)], .004, RED, 403)
+    p_hand('ใช้บันไดหนีไฟแทน', .016, PEN, 0, -.075, w - .03, 'CENTER', font=M, seed=404)
+    p_hand('- งานอาคารฯ', .012, PEN, .03, -.11, .1, 'LEFT', font=M, seed=405)
+make_print('Taped_Lift', .21, .297, PAPER, taped_lift, post=paper(.45, 410))
+
+
+def taped_toilet(w, h):
+    p_rect(0, h / 2 - .04, w, .08, NAVY)
+    p_text('ห้องน้ำปิดปรับปรุง', .019, WHITE, 0, h / 2 - .035, w - .02, font=K)
+    p_text('TOILET CLOSED', .01, (.8, .85, .95), 0, h / 2 - .062, w - .02, font=SB)
+    i_wc(0, .02, .07, NAVY); i_prohibit(0, .02, .05)
+    p_text('กรุณาใช้ห้องน้ำ ชั้น 3', .015, INK, 0, -.05, w - .03, font=SB); arrow(0, -.08, .04, NAVY, 'right')
+    p_text('ขออภัยในความไม่สะดวก', .009, GREY, 0, -.115, w - .03, font=SR)
+make_print('Taped_Toilet', .21, .297, WHITE, taped_toilet, post=paper(.35, 411))
+
+
+def taped_lost(w, h):
+    p_text('ประกาศ ของหาย', .022, RED, 0, h / 2 - .035, w - .02, font=K)
+    i_idcard(0, .055, .07, NAVY)
+    p_text('บัตรนักศึกษา + กุญแจห้อง', .013, INK, 0, .0, w - .03, font=SB)
+    p_text('หายแถวชั้น 4 หลังสองทุ่ม', .011, INK, 0, -.02, w - .03, font=SR)
+    p_text('ใครเจอ ฝากไว้ห้อง EE-207 ครับ', .011, INK, 0, -.038, w - .03, font=SR)
+    p_hand('ขอบคุณมากครับ', .012, PEN, 0, -.062, w - .03, 'CENTER', font=M, seed=412)
+    for k in range(7):
+        x = -w / 2 + .015 + k * (w - .03) / 6
+        p_line([(x, -h / 2), (x, -h / 2 + .055)], .0006, GREY)
+        o = p_text('EE-207', .007, INK, x + (w - .03) / 12, -h / 2 + .028, .05, font=SR); o.rotation_euler.z = math.pi / 2
+make_print('Taped_Lost', .21, .297, WHITE, taped_lost, post=paper(.5, 413))
+
+
+def taped_quiet(w, h):
+    p_rect(0, 0, w - .012, h - .012, (.99, .93, .2)); p_rect(0, 0, w - .03, h - .03, WHITE)
+    p_text('เงียบ', .05, INK, 0, .07, w - .04, font=K)
+    p_text('กำลังสอบ', .03, RED, 0, .015, w - .04, font=K)
+    p_text('กรุณางดใช้เสียงบริเวณนี้', .012, INK, 0, -.035, w - .04, font=SB)
+    p_text('QUIET PLEASE - EXAM IN PROGRESS', .0075, GREY, 0, -.055, w - .04, font=SB)
+make_print('Taped_Quiet', .21, .297, None, taped_quiet, post=paper(.3, 414))
+
+
+def taped_night(w, h):
+    # Someone's warning in ballpoint, pressed hard, written twice where the pen skipped.
+    o = p_hand('อย่าอยู่เกินสองทุ่ม', .024, INK, 0, .06, w - .02, 'CENTER', font=FONT_H, seed=420, slant=.18, wobble=2.2); o.rotation_euler.z = -.06
+    o = p_hand('เขายังสอนอยู่', .022, INK, 0, .01, w - .02, 'CENTER', font=FONT_H, seed=421, slant=.18, wobble=2.4); o.rotation_euler.z = .04
+    o = p_hand('อย่าตอบถ้าเขาเรียกชื่อ', .016, (.45, .05, .05), 0, -.045, w - .03, 'CENTER', font=FONT_H, seed=422, slant=.2, wobble=2.6); o.rotation_euler.z = -.02
+make_print('Taped_Night', .21, .297, PAPER, taped_night, post=paper(.75, 415))
+
+# ------------------------------------------------------------------ the player's phone: lock screen, cracked glass
+def phone_lock(w, h):
+    p_grad(0, 0, w, h, (.02, .03, .07), (.10, .12, .22))
+    for k in range(40):  # a night-sky wallpaper the owner picked
+        rr = random.Random(500 + k); p_circle(rr.uniform(-w / 2, w / 2), rr.uniform(-.01, h / 2), rr.uniform(.0003, .0007), (.8, .82, .9), 8)
+    p_text('ไม่มีบริการ', .0032, (.85, .85, .88), -w / 2 + .012, h / 2 - .006, .03, 'LEFT', font=SR)
+    p_text('9%', .0034, RED, w / 2 - .015, h / 2 - .006, .01, font=SB)
+    p_round(w / 2 - .007, h / 2 - .006, .006, .003, .0008, RED)
+    p_text('อังคาร 15 ธันวาคม', .0048, (.9, .9, .93), 0, .045, w, font=SR)
+    p_text('02:47', .019, (.96, .96, .98), 0, .03, w, font=K)
+    for k, (who, what) in enumerate((('แม่', 'สายที่ไม่ได้รับ (3)'), ('แม่', 'ทำไมยังไม่กลับบ้าน ตอบแม่ด้วย'), ('ไม่ทราบชื่อ', 'ยังอยู่ที่ตึกใช่ไหม'))):
+        y = -.004 - k * .016
+        p_round(0, y, w - .008, .013, .003, (.22, .24, .3))
+        p_text(who, .0034, WHITE, -w / 2 + .01, y + .003, .04, 'LEFT', font=SB)
+        p_text(what, .0031, (.8, .82, .86), -w / 2 + .01, y - .0025, .055, 'LEFT', font=SR)
+    p_circle(-w / 2 + .012, -h / 2 + .012, .005, (.95, .95, .9)); p_circle(w / 2 - .012, -h / 2 + .012, .005, (.35, .36, .4))
+    p_round(0, -h / 2 + .004, .025, .0012, .0006, (.85, .85, .88))
+    # Cracked glass from a drop on the lower-left corner.
+    rr = random.Random(77); ox, oy = -w / 2 + .006, -h / 2 + .03
+    for k in range(7):
+        pts = [(ox, oy)]; a = rr.uniform(-.9, 1.3); x, y = ox, oy
+        for s in range(rr.randint(4, 9)):
+            a += rr.uniform(-.35, .35); x += math.cos(a) * .008; y += math.sin(a) * .008; pts.append((x, y))
+        p_line(pts, .00025, (.9, .92, .95))
+make_print('Phone_Lock', .068, .146, (0, 0, 0), phone_lock, ppm=12000, rough=.1, emission=1.1)

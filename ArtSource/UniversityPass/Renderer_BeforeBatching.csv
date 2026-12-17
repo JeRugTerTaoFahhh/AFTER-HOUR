@@ -1,0 +1,4 @@
+floor,width,height,frames,median_camera_render_sync_ms,p95_camera_render_sync_ms,median_draw_calls,peak_draw_calls
+2,1920,1080,90,4.50,6.26,3563,3563
+3,1920,1080,90,4.58,6.33,3675,3675
+5,1920,1080,90,5.02,6.84,3543,3543

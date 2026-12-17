@@ -1,0 +1,27 @@
+{
+    "scene": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
+    "timeUtc": "2026-12-16T05:56:31.9148724Z",
+    "phase": "Validation complete; results are geometry/navigation checks, not Play Mode acceptance",
+    "backup": "Backups/BeforeTechnicalRepair_20261216_055630149.unity",
+    "sceneSaved": true,
+    "navMeshRebuilt": true,
+    "playModeTested": false,
+    "repairedSteps": 0,
+    "missingColliders": 0,
+    "duplicatePanels": 0,
+    "enabledLights": 28,
+    "totalLights": 80,
+    "supportSamples": 12557,
+    "headroomSamples": 402,
+    "changes": [
+        "Stair treads keep their original top elevations; underside thickness is one riser. Added bottom/roof closure, inner rails and landing edge guards. No floor/ceiling collision disabled; no teleport added.",
+        "Office key stays beneath the existing shelf outside F5 electrical office; matte material, no marker/glow/pop-in. Research note describes looking underneath the front shelf edge; prompt/use require the note ledger flag.",
+        "Closed the solid west lobby/small-office envelope seam on F2/F3/F5. Split overlapping lobby floor/ceiling around the existing small-office slabs, preserving support and original object references. Exact duplicate structural cubes and missing cube colliders repaired where found.",
+        "Night: 28/80 ceiling fixtures enabled; no directional daylight, low flat ambient/reflections. Story-bound lamps and office/server anchors retained. At most four selected shadow lights; one local failure at a time with Reduced Flashing support."
+    ],
+    "errors": [],
+    "review": [
+        "Geometry changed: run step 2 to rebuild navigation, then step 3 to validate it. WASD/Shift, AI, saves, visuals and performance still require Play Mode.",
+        "Review required: narrow junction by closed small-office east door and lobby south wall; do not blanket-fill that doorway. Geometry probes do not prove all visual seams or runtime movement."
+    ]
+}

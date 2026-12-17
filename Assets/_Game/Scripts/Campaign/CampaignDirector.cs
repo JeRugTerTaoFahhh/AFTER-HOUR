@@ -1,0 +1,373 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace AfterHours
+{
+    [DefaultExecutionOrder(-100)]
+    public class CampaignDirector : MonoBehaviour
+    {
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits }
+        public static CampaignDirector Instance { get; private set; }
+        public SlicePlayer player;
+        public SliceGhost ghost;
+        public SliceMicrophone microphone;
+        public CampaignAudio audioDirector;
+        public HorrorEventManager horror;
+        public ServerPuzzle puzzle;
+        public CampaignHUD hud;
+        public CampaignDocument[] documents;
+        public Transform initialSpawn, officeGhostSpawn, officeInspection, officeDeparture;
+        public Transform chaseSpawn, chaseInspection, chaseDeparture, courtyardSpawn;
+        public Transform[] officePatrol, chasePatrol;
+        public GameObject endingGhost;
+        public CampaignStage Stage { get; private set; }
+        public Screen CurrentScreen { get; private set; } = Screen.Title;
+        public int CurrentFloor { get; private set; } = 2;
+        public bool NetworkOnline { get; private set; }
+        public bool ChaseSurvived { get; private set; }
+        public bool InputBlocked => CurrentScreen != Screen.Game;
+        public bool WorldFrozen => CurrentScreen != Screen.Game && CurrentScreen != Screen.Ending;
+        public bool GhostActive => ghost != null && ghost.State != SliceGhost.Mode.Dormant;
+        public bool ReducedFlashing { get; private set; }
+        public bool Subtitles { get; private set; } = true;
+        public float MasterVolume { get; private set; } = .7f;
+        public string Notice { get; private set; }
+        public string NoteTitle { get; private set; }
+        public string NoteBody { get; private set; }
+        public string Subtitle { get; private set; }
+        public float Fade { get; private set; }
+        public readonly HashSet<string> Inventory = new HashSet<string>();
+        public readonly HashSet<string> Collected = new HashSet<string>();
+        public readonly HashSet<string> Events = new HashSet<string>();
+        // Existing checkpoint ledger persists these flags without changing the save format.
+        public bool ResearchNoteRead => Collected.Contains("research_notice");
+        public bool ProfessorKeyDiscovered => Collected.Contains("professor_key_discovered") || ProfessorKeyCollected;
+        public bool ProfessorKeyCollected => Collected.Contains("office_key") || Inventory.Contains("office_key");
+        public void DiscoverProfessorKey()
+        {
+            if (CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected) && Collected.Add("professor_key_discovered")) SaveCheckpoint();
+        }
+        public event Action<CampaignStage> StageChanged;
+        public event Action UIChanged;
+        static bool resumeOnLoad, startOnLoad;
+        float noticeUntil, subtitleUntil;
+        bool officePending, finalEncounter;
+        float nextEncounterAttempt;
+        public bool HelpMessageSent => Stage >= CampaignStage.Escape;
+        CampaignRules.MessageGate MessageGate => CampaignRules.HelpMessageGate(Stage, NetworkOnline, ChaseSurvived, GhostActive);
+        public string SendDisabledReason => MessageGate switch {
+            CampaignRules.MessageGate.Offline => "Restore the server network first.",
+            CampaignRules.MessageGate.EscapePending => Objective,
+            CampaignRules.MessageGate.GhostNearby => "Wait until the professor has gone.",
+            CampaignRules.MessageGate.Sent => "Message already sent.",
+            CampaignRules.MessageGate.WrongStage => "Help message is not available at this stage.",
+            _ => ""
+        };
+        public bool CanSendHelp => MessageGate == CampaignRules.MessageGate.Ready;
+        int lastInteriorFloor=2;
+        CampaignInteractable[] interactables;
+        string SavePath => Path.Combine(Application.persistentDataPath,"afterhours-checkpoint-v1.json");
+        public bool HasCheckpoint => TryReadSave(out _);
+        public string Objective
+        {
+            get
+            {
+                switch(Stage)
+                {
+                    case CampaignStage.FindPhone: return "Pick up your phone on the classroom desk.";
+                    case CampaignStage.Explore: return "No signal. Explore the building; check the stairs at the end of the side corridor.";
+                    case CampaignStage.ResearchNotice: return "Search the east end of floor 5 for a research notice.";
+                    case CampaignStage.OfficeKey: return "Find the professor's office key near the Electrical Department.";
+                    case CampaignStage.Records: return "Unlock the large Electrical Department office and inspect the records.";
+                    case CampaignStage.SurviveOffice: return "Hide under a desk. Stay quiet and wait for the professor to leave.";
+                    case CampaignStage.FloorThree: return "Use the floor 3 key at the stairs. Find the computer department.";
+                    case CampaignStage.Network: return "Enter the server room and restore the network using the rack labels.";
+                    case CampaignStage.SendHelp: return ChaseSurvived ? "Open your phone (Q) and send a help message." : finalEncounter ? "Break line of sight. Stay quiet until the professor finishes searching and leaves." : CurrentFloor != 3 ? "Return to the computer department on floor 3." : "Leave the server room and put the phone away.";
+                    case CampaignStage.Escape: return "Help is coming. Return to floor 2 and leave through the east exit.";
+                    default: return "Reach the outside.";
+                }
+            }
+        }
+        void Awake()
+        {
+            Instance = this;
+            ReducedFlashing = PlayerPrefs.GetInt("AH_ReducedFlashing",1) != 0;
+            MasterVolume = PlayerPrefs.GetFloat("AH_Volume",.7f);
+            Subtitles = PlayerPrefs.GetInt("AH_Subtitles",1) != 0;
+            Time.timeScale = 0;
+            if(GetComponent<FloorRegistry>()==null)gameObject.AddComponent<FloorRegistry>();
+            if(GetComponent<GhostEncounterDirector>()==null)gameObject.AddComponent<GhostEncounterDirector>();
+        }
+        void Start()
+        {
+            interactables = FindObjectsByType<CampaignInteractable>(FindObjectsInactive.Include);
+            audioDirector.SetVolume(MasterVolume);
+            player.sensitivity=PlayerPrefs.GetFloat("AH_MouseSensitivity",.1f);
+            microphone.sensitivity=PlayerPrefs.GetFloat("AH_MicSensitivity",1);
+            ghost.EncounterFinished += OnEncounterFinished;
+            if (resumeOnLoad) { resumeOnLoad = false; Continue(); }
+            else if (startOnLoad) { startOnLoad = false; StartNew(); }
+            else SetScreen(Screen.Title);
+        }
+        void Update()
+        {
+            if (Time.unscaledTime > noticeUntil && !string.IsNullOrEmpty(Notice)) { Notice = ""; UIChanged?.Invoke(); }
+            if (Time.unscaledTime > subtitleUntil && !string.IsNullOrEmpty(Subtitle)) { Subtitle = ""; UIChanged?.Invoke(); }
+            if (CurrentScreen == Screen.Game && Stage == CampaignStage.SendHelp && NetworkOnline && !ChaseSurvived &&
+                CurrentFloor == 3 && !GhostActive && Time.time >= nextEncounterAttempt)
+            {
+                // The server's only door leads west into the computer lab.
+                if (player.transform.position.x < BuildingLayout.ServerWest - .35f ||
+                    player.transform.position.z < BuildingLayout.CorridorNorth) StartFinalChase();
+            }
+            var k = Keyboard.current;
+            if (k == null) return;
+            if((CurrentScreen==Screen.Phone&&k.qKey.wasPressedThisFrame)||(CurrentScreen==Screen.Inventory&&k.tabKey.wasPressedThisFrame)) { ClosePanel();return; }
+            if (k.escapeKey.wasPressedThisFrame)
+            {
+                if (CurrentScreen == Screen.Game) SetScreen(Screen.Pause);
+                else if (CurrentScreen != Screen.Title && CurrentScreen != Screen.Dead && CurrentScreen != Screen.Ending && CurrentScreen != Screen.Credits) ClosePanel();
+            }
+            if (CurrentScreen == Screen.Game)
+            {
+                if (k.qKey.wasPressedThisFrame && HasItem("phone")) SetScreen(Screen.Phone);
+                if (k.tabKey.wasPressedThisFrame) SetScreen(Screen.Inventory);
+                if (player.transform.position.y < -8) OnCaught();
+            }
+            if (k.mKey.wasPressedThisFrame && (CurrentScreen == Screen.Game || CurrentScreen == Screen.Pause)) microphone.Toggle();
+            if (k.rKey.wasPressedThisFrame && CurrentScreen == Screen.Dead) RestartCheckpoint();
+        }
+        public void SetScreen(Screen screen)
+        {
+            CurrentScreen = screen; Time.timeScale = WorldFrozen ? 0 : 1;
+            Cursor.lockState = InputBlocked ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = InputBlocked;
+            if (audioDirector != null) audioDirector.SetPaused(WorldFrozen&&screen!=Screen.Puzzle);
+            UIChanged?.Invoke();
+        }
+        public void ClosePanel()
+        {
+            SetScreen(Screen.Game);
+            if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }
+        }
+        public void StartNew()
+        {
+            Stage = CampaignStage.FindPhone; CurrentFloor = 2; Inventory.Clear(); Collected.Clear(); Events.Clear(); NetworkOnline = ChaseSurvived = false;
+            ghost.Dormant(); player.Teleport(initialSpawn.position,initialSpawn.eulerAngles.y); SetScreen(Screen.Game);
+            Notify("It's after midnight. Everyone is gone."); SaveCheckpoint();
+        }
+        public void NewRun() { startOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void RestartCheckpoint() { resumeOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void ToTitle() { resumeOnLoad = startOnLoad = false; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void Continue()
+        {
+            if (!TryReadSave(out var save)) { Notify("No compatible checkpoint found. Start a new game."); SetScreen(Screen.Title); return; }
+            Stage = (CampaignStage)save.stage; CurrentFloor = save.floor; NetworkOnline = save.network; ChaseSurvived = save.chaseSurvived;
+            lastInteriorFloor=save.floor;
+            Inventory.UnionWith(save.items); Collected.UnionWith(save.collected); Events.UnionWith(save.events);
+            if (Stage == CampaignStage.SendHelp && !ChaseSurvived) Events.Remove("H10");
+            horror.Restore(Events);
+            foreach(var item in interactables) item.RestoreCollected(Collected);
+            if (!NetworkOnline && RecoveryRules.Valid(save.recovery) && save.recovery.stage == 3)
+            {
+                // The solved configuration is verifiable evidence of completion in an older save.
+                if (Stage == CampaignStage.Network)
+                {
+                    Debug.LogWarning("Restoring completed server configuration and its missing network milestone.", this);
+                    NetworkOnline = true;
+                    Advance(CampaignStage.SendHelp);
+                }
+                else save.recovery = null;
+            }
+            puzzle.Restore(NetworkOnline,save.recovery); ghost.Dormant(); player.Teleport(new Vector3(save.x,save.y,save.z),save.yaw);
+            SetScreen(Screen.Game); Notify("Checkpoint restored."); StageChanged?.Invoke(Stage);
+        }
+        bool TryReadSave(out CampaignSave save)
+        {
+            save = null;
+            try { if (!File.Exists(SavePath) || new FileInfo(SavePath).Length > 65536) return false; save = JsonUtility.FromJson<CampaignSave>(File.ReadAllText(SavePath)); return CampaignRules.SaveValid(save); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException) { return false; }
+        }
+        public void SaveCheckpoint()
+        {
+            if (GhostActive || Stage == CampaignStage.SurviveOffice || Stage == CampaignStage.Ending) return;
+            Vector3 pos = player.Hidden ? player.HideEntrance : player.transform.position;
+            var save = new CampaignSave { stage=(int)Stage, floor=CurrentFloor,x=pos.x,y=pos.y,z=pos.z,yaw=player.transform.eulerAngles.y, items=Copy(Inventory),collected=Copy(Collected),events=Copy(Events),network=NetworkOnline,chaseSurvived=ChaseSurvived };
+            if (!CampaignRules.SaveValid(save))
+            {
+                // Stairs have intermediate heights that cannot be used as safe spawn points.
+                // Keep the last safe position while persisting the current story milestone.
+                if (Stage < CampaignStage.SendHelp || !TryReadSave(out var previous)) return;
+                save.floor = previous.floor;
+                save.x = previous.x; save.y = previous.y; save.z = previous.z; save.yaw = previous.yaw;
+                if (!CampaignRules.SaveValid(save)) return;
+            }
+            save.recovery=puzzle.Snapshot();
+            try
+            {
+                string temp = SavePath + ".tmp"; File.WriteAllText(temp,JsonUtility.ToJson(save,true));
+                if (File.Exists(SavePath)) File.Replace(temp,SavePath,null); else File.Move(temp,SavePath);
+                Notify("Checkpoint saved.",2);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Notify("Checkpoint could not be written. This run can still continue."); }
+        }
+        static string[] Copy(HashSet<string> set) { var a = new string[set.Count]; set.CopyTo(a); return a; }
+        public bool HasItem(string id) { return Inventory.Contains(id); }
+        void Advance(CampaignStage next)
+        {
+            if (next <= Stage) return; Stage = next; StageChanged?.Invoke(Stage); UIChanged?.Invoke();
+        }
+        public void Notify(string text,float seconds=5) { Notice = text; noticeUntil=Time.unscaledTime+seconds; UIChanged?.Invoke(); }
+        public void Caption(string text,float seconds=4) { Subtitle = text; subtitleUntil=Time.unscaledTime+seconds; UIChanged?.Invoke(); }
+        public void InspectPhone()
+        {
+            Inventory.Add("phone"); Collected.Add("phone"); Advance(CampaignStage.Explore);
+            NoteTitle="No signal"; NoteBody="00:17\nNo cellular network.\nCampus Wi-Fi: unavailable.\n\nThe building is empty. Maybe another department still has power.";
+            SetScreen(Screen.Note); SaveCheckpoint(); audioDirector.PlayUI("pickup");
+        }
+        public bool Pickup(string id,string name)
+        {
+            if (id == "office_key" && !CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected)) return false;
+            if (!Inventory.Add(id)) return false; Collected.Add(id); audioDirector.PlayUI("pickup");
+            if (id == "office_key") Advance(CampaignStage.Records);
+            Notify("Picked up: " + name); SaveCheckpoint(); return true;
+        }
+        public void ReadNote(string id,CampaignDocument doc)
+        {
+            if (doc == null) return;
+            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; SetScreen(Screen.Note);
+            if (id == "research_notice")
+            {
+                Advance(CampaignStage.OfficeKey);
+                if(Events.Add("H05")) horror.Play("H05",player.transform.position);
+                SaveCheckpoint();
+            }
+            UIChanged?.Invoke();
+        }
+        public void OpenJournal(CampaignDocument document)
+        {
+            if(document==null||!Collected.Contains(document.id)) return;
+            NoteTitle=document.title;NoteBody=document.body;SetScreen(Screen.Note);
+        }
+        public void ReadRecords(CampaignDocument doc)
+        {
+            if (!HasItem("office_key")) return;
+            NoteTitle=doc != null ? doc.title : "Missing student records";
+            NoteBody=doc != null ? doc.body : "The witnesses never returned.";
+            if (Stage == CampaignStage.Records)
+            {
+                Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;
+                NoteBody += "\n\nA FLOOR 3 key is clipped to the file. Footsteps are approaching.";
+            }
+            SetScreen(Screen.Note);
+        }
+        IEnumerator OfficeEncounter()
+        {
+            yield return new WaitForSeconds(2);
+            if (Stage != CampaignStage.SurviveOffice) yield break;
+            Events.Add("H07"); Caption("[A key turns outside. Heavy footsteps approach.]");
+            finalEncounter=false;
+            while (!ghost.BeginEncounter(officeGhostSpawn.position,officeInspection,officeDeparture,officePatrol))
+            {
+                Debug.LogWarning("H07 could not bind the ghost to the office approach. Retrying.", this);
+                yield return new WaitForSeconds(3);
+                if (Stage != CampaignStage.SurviveOffice) yield break;
+            }
+            audioDirector.PlayAt("door",officeGhostSpawn.position,.95f);
+        }
+        public void StartFinalChase()
+        {
+            if (Stage != CampaignStage.SendHelp || !NetworkOnline || ChaseSurvived || GhostActive || CurrentFloor != 3 || Time.time < nextEncounterAttempt) return;
+            nextEncounterAttempt = Time.time + 3;
+            if (!ghost.BeginEncounter(chaseSpawn.position,chaseInspection,chaseDeparture,chasePatrol)) return;
+            Events.Add("H10"); finalEncounter=true; Caption("[The professor is in the corridor. Run.]");
+
+            ghost.Investigate(player.transform.position);
+            audioDirector.PlayScare("sting",.85f);
+        }
+        void OnEncounterFinished()
+        {
+            if(ghost.DynamicPatrol) { SaveCheckpoint(); return; }
+            GetComponent<GhostEncounterDirector>()?.ResetQuiet(Stage == CampaignStage.SurviveOffice);
+            if (finalEncounter) { finalEncounter=false; ChaseSurvived=true; Notify("The footsteps have faded. Find a safe place and send the message."); }
+            else if (Stage == CampaignStage.SurviveOffice) { Advance(CampaignStage.FloorThree); Notify("The professor has left. Use the floor 3 key at the stairs."); }
+            SaveCheckpoint();
+        }
+        public void OnCaught()
+        {
+            if (CurrentScreen == Screen.Dead || Stage == CampaignStage.Ending) return;
+            ghost.Dormant(); Caption("[A hand closes around your throat.]"); audioDirector.PlayScare(); SetScreen(Screen.Dead);
+        }
+        public void Travel(int floor,Transform destination)
+        {
+            Notify("Use the physical staircase. Apply the campaign overhaul to remove legacy travel markers.");
+        }
+        public void RegisterFloor(int floor,bool enteredInterior)
+        {
+            CurrentFloor=floor;
+            if(!enteredInterior)return;
+            if (floor == 5 && Stage>=CampaignStage.Explore && Stage < CampaignStage.ResearchNotice) Advance(CampaignStage.ResearchNotice);
+            if (floor == 3 && Stage == CampaignStage.FloorThree) Advance(CampaignStage.Network);
+            if(lastInteriorFloor!=floor){lastInteriorFloor=floor;SaveCheckpoint();}
+        }
+        public void OpenTerminal()
+        {
+            if (Stage < CampaignStage.Network) { Notify("You need access to the computer department first."); return; }
+            SetScreen(Screen.Puzzle);
+            if (Events.Add("H09")) horror.Play("H09",player.transform.position);
+        }
+        public void NetworkRestored()
+        {
+            NetworkOnline=true; Advance(CampaignStage.SendHelp); Caption("[Network relay online. A breath outside the door.]");
+            audioDirector.PlayUI("milestone"); SaveCheckpoint(); UIChanged?.Invoke();
+        }
+        public void SendHelp()
+        {
+            if (!CanSendHelp) { Notify(SendDisabledReason); return; }
+            Advance(CampaignStage.Escape); SaveCheckpoint(); Notify("Message sent. Reply: We're coming. Meet us outside the east exit.",8); audioDirector.PlayUI("milestone"); UIChanged?.Invoke();
+        }
+        public void AttemptExit()
+        {
+            if (Stage != CampaignStage.Escape || GhostActive) { Notify("The exit is secured. You need to contact someone first."); return; }
+            StartCoroutine(FalseEscape());
+        }
+        IEnumerator FalseEscape()
+        {
+            Advance(CampaignStage.Ending); SetScreen(Screen.Ending); ghost.Dormant();
+            player.Teleport(courtyardSpawn.position,courtyardSpawn.eulerAngles.y);
+            Caption("[The door opens. Night air. For a moment, everything feels normal.]",5);
+            yield return new WaitForSeconds(4);
+            audioDirector.DuckAmbience = true; Caption("[The night falls silent.]",3);
+            yield return new WaitForSeconds(2);
+            Vector3 forward=player.transform.forward; endingGhost.transform.position=player.transform.position+forward*7;
+            endingGhost.transform.LookAt(player.transform.position); endingGhost.SetActive(true);
+            audioDirector.PlayAt("breath",endingGhost.transform.position,1); Caption("[A familiar breath.]");
+            yield return new WaitForSeconds(1.8f);
+            Vector3 start=endingGhost.transform.position;
+            for(float t=0;t<.7f;t+=Time.deltaTime) { endingGhost.transform.position=Vector3.Lerp(start,player.transform.position+forward*.6f,t/.7f); yield return null; }
+            audioDirector.PlayScare();
+            for(float t=0;t<1;t+=Time.deltaTime) { Fade=t; player.view.transform.localRotation=Quaternion.Euler(Mathf.Lerp(0,65,t),0,Mathf.Lerp(0,25,t)); yield return null; }
+            Fade=1; endingGhost.SetActive(false); Caption("You were never safe.",6);
+            yield return new WaitForSeconds(4); SetScreen(Screen.Credits);
+        }
+        public void SetAccessibility(bool reduced,bool captions) { ReducedFlashing=reduced; Subtitles=captions; PlayerPrefs.SetInt("AH_ReducedFlashing",reduced?1:0); PlayerPrefs.SetInt("AH_Subtitles",captions?1:0); }
+        public void SetVolume(float value) { MasterVolume=Mathf.Clamp01(value); PlayerPrefs.SetFloat("AH_Volume",MasterVolume); audioDirector.SetVolume(MasterVolume); }
+        public void SetMouseSensitivity(float value) { player.sensitivity=Mathf.Clamp(value,.03f,.3f);PlayerPrefs.SetFloat("AH_MouseSensitivity",player.sensitivity); }
+        public void SetMicSensitivity(float value) { microphone.sensitivity=Mathf.Clamp(value,.25f,4);PlayerPrefs.SetFloat("AH_MicSensitivity",microphone.sensitivity); }
+        public void Quit() { Application.Quit(); }
+        #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        bool showQuestDebug;
+        void LateUpdate() { if (Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame) showQuestDebug = !showQuestDebug; }
+        void OnGUI()
+        {
+            if (!showQuestDebug || ghost == null || puzzle == null) return;
+            GUI.Box(new Rect(12,100,680,185), $"Quest {(int)Stage} / {Stage}\n{Objective}\nGhost {ghost.State}   {ghost.Navigation}\nOffice {(Stage == CampaignStage.SurviveOffice ? (ghost.EnteredOffice ? "inspecting / leaving" : "approaching") : Events.Contains("H07") ? "finished" : "pending")}\nNetworkRestored {NetworkOnline}   ServerPuzzleCompleted {puzzle.Solved}   GhostEscapeCompleted {ChaseSurvived}\nHelpMessageSent {HelpMessageSent}   Button {hud.SendButtonState}\n{SendDisabledReason}");
+        }
+#endif
+        void OnDestroy() { if (ghost != null) ghost.EncounterFinished -= OnEncounterFinished; if (Instance == this) Instance=null; Time.timeScale=1; AudioListener.pause=false; }
+    }
+}

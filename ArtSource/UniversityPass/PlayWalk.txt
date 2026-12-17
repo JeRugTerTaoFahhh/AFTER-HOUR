@@ -1,0 +1,14 @@
+Play Mode, physical CharacterController route
+F2 spawn and phone
+Left start classroom
+Physical landing F3
+Physical landing F4
+Physical landing F5
+Research notice
+Office hide and H07
+Physical landing F4
+Physical landing F3
+Network Recovery
+Physical landing F2
+CREDITS PASS
+Editor frame ms median=0.5671982 p95=0.9125992 draws=0

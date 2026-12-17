@@ -1,0 +1,1677 @@
+"""AFTER HOURS - Thai university furniture and fixtures.
+Run headless from the project root:
+  blender -b --factory-startup --python ArtSource/Blender/build_props.py
+Conventions: metres, Z up, origin on the floor (or on the wall plane for wall items).
+The user / viewer side faces +Y (Blender). The FBX export maps Blender (x,y,z) to Unity (-x,z,-y),
+so +Y here becomes local -Z in Unity, matching the game's prefabs (seated person faces -Z, chair back at +Z).
+Writes Assets/_Game/Art/Props/<Prop>.fbx, PropMaterials.json and review renders in ArtSource/Blender/Props.
+"""
+import bpy, bmesh, math, json, random
+from pathlib import Path
+from mathutils import Vector, Matrix
+
+ROOT = Path.cwd()
+OUT = ROOT / 'Assets/_Game/Art/Props'
+REVIEW = ROOT / 'ArtSource/Blender/Props'
+OUT.mkdir(parents=True, exist_ok=True); REVIEW.mkdir(parents=True, exist_ok=True)
+
+for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
+scene = bpy.context.scene
+
+# ---------------------------------------------------------------- materials
+import sys
+sys.path.insert(0, str(ROOT / 'ArtSource/Blender'))
+import prop_textures as ptex
+import numpy as np
+TEX = OUT / 'Textures'; TEX.mkdir(exist_ok=True)
+FONT = bpy.data.fonts.load('C:/Windows/Fonts/tahomabd.ttf')  # Thai-capable; glyphs are converted to mesh, no font file ships
+PALETTE = {
+    # name: (rgb, metallic, roughness, emission, alpha, texture kind, metres per texture tile, wear)
+    'SteelBlack':   ((.035, .036, .04), .55, .42, 0, 1, 'paint', 1.0, 1),
+    'SteelGrey':    ((.50, .52, .50), .35, .48, 0, 1, 'paint', 1.0, 1),
+    'SteelCream':   ((.74, .72, .64), .25, .5, 0, 1, 'paint', 1.0, 1),
+    'Chrome':       ((.80, .80, .82), 1, .14, 0, 1, 'brushed', .5, 1),
+    'Aluminium':    ((.72, .73, .74), .9, .34, 0, 1, 'brushed', .5, 1),
+    'PlasticBlue':  ((.09, .29, .52), 0, .42, 0, 1, 'plastic', .5, 1),
+    'PlasticBlueB': ((.13, .35, .56), 0, .5, 0, 1, 'plastic', .5, 2.2),
+    'PlasticBlack': ((.018, .018, .02), 0, .5, 0, 1, 'plastic', .5, 1),
+    'PlasticWhite': ((.86, .86, .84), 0, .38, 0, 1, 'plastic', .5, 1),
+    'PlasticGrey':  ((.32, .33, .34), 0, .5, 0, 1, 'plastic', .5, 1),
+    'Laminate':     ((.78, .72, .58), 0, .38, 0, 1, 'laminate', .8, 1),
+    'LaminateB':    ((.74, .68, .55), 0, .42, 0, 1, 'laminate', .8, 2.4),
+    'LaminateWhite':((.88, .88, .86), 0, .34, 0, 1, 'laminate', .8, .8),
+    'WoodLight':    ((.60, .42, .25), 0, .42, 0, 1, 'wood', 1.2, 1),
+    'WoodVeneer':   ((.27, .14, .07), 0, .44, 0, 1, 'wood', 1.2, 1),
+    'EdgeBand':     ((.07, .055, .045), 0, .5, 0, 1, 'plastic', .5, 1),
+    'FabricCharcoal':((.07, .075, .085), 0, .92, 0, 1, 'fabric', .15, 1),
+    'FabricMaroon': ((.30, .045, .07), 0, .9, 0, 1, 'fabric', .15, 1),
+    'FabricPanel':  ((.20, .25, .30), 0, .95, 0, 1, 'fabric', .15, 1),
+    'BagNavy':      ((.03, .05, .12), 0, .8, 0, 1, 'fabric', .12, 1),
+    'BagGrey':      ((.16, .17, .18), 0, .8, 0, 1, 'fabric', .12, 1),
+    'Rubber':       ((.012, .012, .012), 0, .85, 0, 1, 'rubber', .5, 1),
+    'Soil':         ((.06, .04, .025), 0, .95, 0, 1, 'rubber', .3, 1),
+    'LeafGreen':    ((.05, .16, .05), 0, .55, 0, 1, 'rubber', .3, 0),
+    'Ceramic':      ((.85, .84, .8), 0, .2, 0, 1, 'plastic', .3, .6),
+    'Screen':       ((.008, .01, .012), 0, .1, 0, 1, 'screen', .6, 1),
+    'Glass':        ((.62, .72, .74), 0, .04, 0, .22, 'glass', 1.0, 1),
+    'GlassDark':    ((.06, .08, .09), 0, .05, 0, .32, 'glass', 1.0, 1),
+    'BottleBlue':   ((.45, .65, .85), 0, .1, 0, .45, 'glass', .3, 1),
+    'Whiteboard':   ((.93, .94, .93), 0, .12, 0, 1, 'whiteboard', 2.0, 1),
+    'Paper':        ((.92, .90, .84), 0, .8, 0, 1, 'paper', .3, 1),
+    'FeltGreen':    ((.06, .22, .16), 0, .95, 0, 1, 'felt', .8, 1),
+    'BinderBlue':   ((.08, .22, .55), 0, .5, 0, 1, 'plastic', .5, 1),
+    'BinderRed':    ((.55, .07, .07), 0, .5, 0, 1, 'plastic', .5, 1),
+    'BinderGreen':  ((.08, .36, .18), 0, .5, 0, 1, 'plastic', .5, 1),
+    'BinderYellow': ((.85, .62, .08), 0, .5, 0, 1, 'plastic', .5, 1),
+    'StoolPink':    ((.80, .45, .55), 0, .4, 0, 1, 'plastic', .5, 1),
+    'StoolTeal':    ((.15, .48, .45), 0, .4, 0, 1, 'plastic', .5, 1),
+    'StoolYellow':  ((.85, .72, .35), 0, .4, 0, 1, 'plastic', .5, 1),
+    'SignNavy':     ((.02, .05, .16), 0, .35, 0, 1, 'plastic', .5, .5),
+    'SignYellow':   ((.85, .6, .02), 0, .4, 0, 1, 'plastic', .5, 1),
+    'Ink':          ((.02, .02, .025), 0, .5, 0, 1, None, 1, 0),
+    'InkWhite':     ((.9, .9, .88), 0, .4, 0, 1, None, 1, 0),
+    'InkRed':       ((.5, .03, .03), 0, .5, 0, 1, None, 1, 0),
+    'LedGreen':     ((.1, 1, .25), 0, .3, 6, 1, None, 1, 0),
+    'LedAmber':     ((1, .55, .05), 0, .3, 6, 1, None, 1, 0),
+    'CableBlue':    ((.1, .3, .75), 0, .55, 0, 1, None, 1, 0),
+    'CableYellow':  ((.85, .7, .1), 0, .55, 0, 1, None, 1, 0),
+    'CableBlack':   ((.02, .02, .02), 0, .55, 0, 1, None, 1, 0),
+    'PlasticOrange':((.78, .30, .05), 0, .42, 0, 1, 'plastic', .5, 1.4),
+    'PlasticRed':   ((.55, .05, .05), 0, .42, 0, 1, 'plastic', .5, 1.4),
+    'PlasticGreen': ((.10, .40, .20), 0, .42, 0, 1, 'plastic', .5, 1.4),
+    'MopYellow':    ((.85, .62, .05), 0, .45, 0, 1, 'plastic', .5, 1.8),
+    'Stainless':    ((.62, .63, .64), .95, .3, 0, 1, 'brushed', .5, 1.6),
+    'ExtinguisherRed': ((.55, .02, .02), .2, .35, 0, 1, 'paint', 1.0, .8),
+    'DoorGreen':    ((.18, .26, .22), .3, .45, 0, 1, 'paint', 1.0, 1.6),
+    'CurtainBlue':  ((.10, .20, .38), 0, .9, 0, 1, 'fabric', .2, 1.4),
+    'CurtainCream': ((.62, .55, .40), 0, .9, 0, 1, 'fabric', .2, 1.8),
+    'CurtainMaroon':((.30, .05, .06), 0, .9, 0, 1, 'fabric', .2, 1.4),
+    'ScreenWhite':  ((.80, .80, .78), 0, .85, 0, 1, 'rubber', .5, .3),
+    'Cardboard':    ((.42, .27, .13), 0, .9, 0, 1, 'rubber', .4, 1),
+    'PackingTape':  ((.50, .38, .20), 0, .3, 0, 1, None, 1, 0),
+    'ChalkWhite':   ((.85, .85, .80), 0, .9, 0, 1, None, 1, 0),
+    'GlassFrosted': ((.70, .74, .74), 0, .55, 0, 1, None, 1, 0),
+    'Straw':        ((.55, .44, .24), 0, .85, 0, 1, 'fabric', .1, 1.2),
+    'Bamboo':       ((.62, .52, .30), 0, .6, 0, 1, 'wood', .6, 1.4),
+    'PhoneNavy':    ((.035, .045, .07), .6, .3, 0, 1, 'brushed', .2, .6),
+    'CaseClear':    ((.80, .74, .52), 0, .25, 0, .55, None, 1, 0),
+    'Marigold':     ((.95, .45, .03), 0, .7, 0, 1, None, 1, 0),
+    'Jasmine':      ((.93, .92, .86), 0, .6, 0, 1, None, 1, 0),
+    'Gilt':         ((.78, .58, .18), .9, .35, 0, 1, 'brushed', .3, 1.2),
+    'ClothYellow':  ((.85, .62, .10), 0, .9, 0, 1, 'fabric', .15, 1.6),
+    'WoodRed':      ((.32, .08, .05), 0, .4, 0, 1, 'wood', 1.0, 1.4),
+    'IncenseRed':   ((.55, .10, .06), 0, .8, 0, 1, None, 1, 0),
+    'SandalBlue':   ((.10, .20, .45), 0, .75, 0, 1, 'rubber', .3, 1.6),
+    'SandalWhite':  ((.80, .80, .76), 0, .75, 0, 1, 'rubber', .3, 2.0),
+}
+ptex.load_real(bpy, ROOT / 'ArtSource/Downloads/ambientCG')
+TILE = {k: v[6] for k, v in PALETTE.items()}
+VERTICAL_GRAIN = {'WoodVeneer'}
+MATS = {}
+for name, (rgb, metal, rough, emit, alpha, kind, tile, wear) in PALETTE.items():
+    m = bpy.data.materials.new('AHP_' + name); m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    bsdf.inputs['Base Color'].default_value = (*rgb, 1)
+    bsdf.inputs['Metallic'].default_value = metal
+    bsdf.inputs['Roughness'].default_value = rough
+    if kind:
+        seed = sum(ord(c) * (i + 1) for i, c in enumerate(name)) % 9973
+        alb, ms, nrm = ptex.write(bpy, TEX, 'AHP_' + name, ptex.finish(kind, rgb, metal, rough, seed, wear))
+        ta = nt.nodes.new('ShaderNodeTexImage'); ta.image = alb
+        tm = nt.nodes.new('ShaderNodeTexImage'); tm.image = ms
+        tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = nrm
+        nt.links.new(ta.outputs['Color'], bsdf.inputs['Base Color'])
+        sep = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tm.outputs['Color'], sep.inputs['Color'])
+        nt.links.new(sep.outputs[0], bsdf.inputs['Metallic'])
+        inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1
+        nt.links.new(tm.outputs['Alpha'], inv.inputs[1]); nt.links.new(inv.outputs[0], bsdf.inputs['Roughness'])
+        nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
+    if emit:
+        bsdf.inputs['Emission Color'].default_value = (*rgb, 1); bsdf.inputs['Emission Strength'].default_value = emit
+    if alpha < 1:
+        bsdf.inputs['Alpha'].default_value = alpha
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: pass
+    m.diffuse_color = (*rgb, alpha)
+    MATS[name] = m
+print('TEXTURES DONE')
+
+# Alpha grime decals (wall bases, water streaks, ceiling stains, mould, tracked-in dirt): Unity lays them on quads.
+DECALS = OUT / 'Decals'; DECALS.mkdir(exist_ok=True)
+for i, kind in enumerate(ptex.DECALS):
+    ptex.write_decal(bpy, DECALS, kind, ptex.decal(kind, 900 + i * 17))
+print('DECALS DONE')
+
+# ---------------------------------------------------------------- printed graphics
+# Every sign, notice, poster and board drawing is a flat picture rendered here (Workbench, orthographic camera)
+# and mapped onto a quad, so nothing in the game is typed text: lettering only exists inside images.
+PRINTS = OUT / 'Prints'; PRINTS.mkdir(exist_ok=True)
+FONT_R = bpy.data.fonts.load('C:/Windows/Fonts/tahoma.ttf')
+# Thai typefaces (SIL Open Font License, ArtSource/Fonts): Sarabun is the standard face of Thai official documents,
+# Kanit the usual headline face of campus posters, Sriracha and Mali are handwriting (boards, pens, signatures).
+_FD = ROOT / 'ArtSource/Fonts'
+FONT_SR = bpy.data.fonts.load(str(_FD / 'Sarabun-Regular.ttf')); FONT_SB = bpy.data.fonts.load(str(_FD / 'Sarabun-Bold.ttf'))
+FONT_K = bpy.data.fonts.load(str(_FD / 'Kanit-Bold.ttf')); FONT_H = bpy.data.fonts.load(str(_FD / 'Sriracha-Regular.ttf'))
+FONT_M = bpy.data.fonts.load(str(_FD / 'Mali-Regular.ttf'))
+PRINT_SPECS = {}
+PCOL = bpy.data.collections.new('PrintStage'); scene.collection.children.link(PCOL)
+pcam = bpy.data.objects.new('PrintCamera', bpy.data.cameras.new('PrintCamera')); PCOL.objects.link(pcam)
+pcam.data.type = 'ORTHO'; pcam.location = (0, 0, 5); pcam.data.clip_start = .1; pcam.data.clip_end = 20
+scene.render.engine = 'BLENDER_WORKBENCH'; scene.render.resolution_percentage = 100
+_sh = scene.display.shading; _sh.light = 'FLAT'; _sh.color_type = 'TEXTURE'  # flat inks fall back to their colour; picture layers show their image
+for _a in ('show_cavity', 'show_shadows', 'show_object_outline', 'show_specular_highlight', 'show_xray'):
+    try: setattr(_sh, _a, False)
+    except Exception: pass
+for _aa in ('16', '11', '8'):
+    try: scene.display.render_aa = _aa; break
+    except TypeError: pass
+scene.view_settings.view_transform = 'Standard'
+try: scene.view_settings.look = 'None'
+except TypeError: pass
+scene.render.image_settings.file_format = 'PNG'; scene.render.image_settings.color_depth = '8'
+_inks = {}; _layer = [0.0]
+
+
+def _ink(rgb):
+    lin = tuple(c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in rgb)
+    key = tuple(round(c, 4) for c in lin)
+    if key not in _inks:
+        m = bpy.data.materials.new('Ink'); m.diffuse_color = (*lin, 1); _inks[key] = m
+    return _inks[key]
+
+
+def _put(data, rgb):
+    o = bpy.data.objects.new('print', data); PCOL.objects.link(o)
+    data.materials.append(_ink(rgb)); _layer[0] += .0005; o.location.z = _layer[0]
+    return o
+
+
+def p_poly(pts, rgb):
+    me = bpy.data.meshes.new('poly'); me.from_pydata([(x, y, 0) for x, y in pts], [], [list(range(len(pts)))])
+    return _put(me, rgb)
+
+
+def p_rect(x, y, w, h, rgb):
+    return p_poly([(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2)], rgb)
+
+
+def p_circle(x, y, r, rgb, seg=48, r0=0):
+    ring = [(math.cos(2 * math.pi * i / seg), math.sin(2 * math.pi * i / seg)) for i in range(seg)]
+    if not r0: return p_poly([(x + r * c, y + r * s) for c, s in ring], rgb)
+    vs = [(x + rr * c, y + rr * s, 0) for rr in (r, r0) for c, s in ring]
+    me = bpy.data.meshes.new('ring'); me.from_pydata(vs, [], [(i, (i + 1) % seg, seg + (i + 1) % seg, seg + i) for i in range(seg)])
+    return _put(me, rgb)
+
+
+def p_line(pts, w, rgb):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        dx, dy = x1 - x0, y1 - y0; L = math.hypot(dx, dy) or 1
+        nx, ny, ex, ey = -dy / L * w / 2, dx / L * w / 2, dx / L * w / 2, dy / L * w / 2
+        p_poly([(x0 - nx - ex, y0 - ny - ey), (x1 - nx + ex, y1 - ny + ey), (x1 + nx + ex, y1 + ny + ey), (x0 + nx - ex, y0 + ny - ey)], rgb)
+
+
+def p_box(x, y, w, h, t, rgb):
+    p_line([(x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x + w / 2, y + h / 2), (x - w / 2, y + h / 2), (x - w / 2, y - h / 2)], t, rgb)
+
+
+def p_text(body, size, rgb, x=0, y=0, width=None, align='CENTER', bold=True, font=None):
+    cu = bpy.data.curves.new('text', 'FONT'); cu.body = body; cu.font = font or (FONT if bold else FONT_R)
+    cu.size = size; cu.align_x = align; cu.align_y = 'CENTER'
+    o = _put(cu, rgb); o.location.x, o.location.y = x, y
+    if width:
+        ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh()
+        xs = [v.co.x for v in me.vertices]; ev.to_mesh_clear()
+        span = (max(xs) - min(xs)) if xs else 0
+        if span > width: o.scale = (width / span, width / span, 1)
+    return o
+
+
+def p_para(lines, size, rgb, x, y, width, pitch=None, align='LEFT', bold=False, font=None):
+    pitch = pitch or size * 1.6
+    for i, line in enumerate(lines): p_text(line, size, rgb, x, y - i * pitch, width, align, bold, font)
+
+
+def p_round(x, y, w, h, r, rgb, seg=8):
+    r = min(r, w / 2, h / 2); pts = []
+    for cx, cy, a0 in ((x + w / 2 - r, y + h / 2 - r, 0), (x - w / 2 + r, y + h / 2 - r, 90), (x - w / 2 + r, y - h / 2 + r, 180), (x + w / 2 - r, y - h / 2 + r, 270)):
+        pts += [(cx + r * math.cos(math.radians(a0 + 90 * i / seg)), cy + r * math.sin(math.radians(a0 + 90 * i / seg))) for i in range(seg + 1)]
+    return p_poly(pts, rgb)
+
+
+def p_image(x, y, w, h, rgba):
+    '''Picture layer from an sRGB float array (rows bottom-up), e.g. gradients and textures.'''
+    hh, ww = rgba.shape[:2]
+    img = bpy.data.images.new('layer', ww, hh, alpha=True); img.pixels.foreach_set(np.ascontiguousarray(rgba, np.float32).ravel())
+    me = bpy.data.meshes.new('layer'); me.from_pydata([(x - w / 2, y - h / 2, 0), (x + w / 2, y - h / 2, 0), (x + w / 2, y + h / 2, 0), (x - w / 2, y + h / 2, 0)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new()
+    for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i].uv = c
+    m = bpy.data.materials.new('layer'); m.use_nodes = True; tn = m.node_tree.nodes.new('ShaderNodeTexImage'); tn.image = img; m.node_tree.nodes.active = tn
+    o = bpy.data.objects.new('print', me); PCOL.objects.link(o); me.materials.append(m); _layer[0] += .0005; o.location.z = _layer[0]
+    return o
+
+
+def p_grad(x, y, w, h, c0, c1, vertical=True):
+    '''Linear gradient from c0 (bottom/left) to c1 (top/right).'''
+    t = np.linspace(0, 1, 128)[:, None] if vertical else np.linspace(0, 1, 128)[None, :]
+    a = np.ones((128, 128, 4), np.float32)
+    for k in range(3): a[..., k] = c0[k] + (c1[k] - c0[k]) * t
+    return p_image(x, y, w, h, a)
+
+
+def p_hand(body, size, rgb, x=0, y=0, width=None, align='LEFT', font=None, seed=0, slant=.12, wobble=1.0):
+    '''Handwriting: a handwriting font whose letters drift, tilt and wander off the line like a real hand.'''
+    cu = bpy.data.curves.new('hand', 'FONT'); cu.body = body; cu.font = font or FONT_H; cu.size = size
+    tmp = bpy.data.objects.new('hand', cu); PCOL.objects.link(tmp)
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp); bpy.data.curves.remove(cu)
+    bm = bmesh.new(); bm.from_mesh(me); rng = random.Random(seed); ph = rng.random() * 6; seen = set()
+    for f in bm.faces:
+        if f in seen: continue
+        isl, stack = set(), [f]
+        while stack:
+            g = stack.pop()
+            if g in isl: continue
+            isl.add(g); stack.extend(n for e in g.edges for n in e.link_faces if n not in isl)
+        seen |= isl
+        vs = {v for g in isl for v in g.verts}; c = sum((v.co for v in vs), Vector()) / len(vs)
+        ang = math.radians(wobble * (3.5 * math.sin(c.x / size * 1.7 + ph) + rng.uniform(-2, 2)))
+        dy = size * wobble * (.045 * math.sin(c.x / size * .9 + ph * 2) + rng.uniform(-.015, .015))
+        k = 1 + wobble * .04 * math.sin(c.x / size * 1.3 + ph * 3)
+        for v in vs:
+            px, py = (v.co.x - c.x) * k, (v.co.y - c.y) * k
+            v.co.x = c.x + px * math.cos(ang) - py * math.sin(ang); v.co.y = c.y + px * math.sin(ang) + py * math.cos(ang) + dy
+    for v in bm.verts: v.co.x += v.co.y * slant; v.co.y += wobble * .03 * size * math.sin(v.co.x / size * .45 + ph)
+    xs = [v.co.x for v in bm.verts] or [0]; lo, hi = min(xs), max(xs); s = 1
+    if width and hi - lo > width: s = width / (hi - lo)
+    shift = -lo if align == 'LEFT' else -(lo + hi) / 2 if align == 'CENTER' else -hi
+    for v in bm.verts: v.co.x = (v.co.x + shift) * s; v.co.y *= s
+    bm.to_mesh(me); bm.free(); o = _put(me, rgb); o.location.x, o.location.y = x, y
+    return o
+
+
+def p_hline(pts, w, rgb, seed=0, jitter=.004):
+    '''Hand-drawn line: wobbly, slightly uneven width.'''
+    rng = random.Random(seed); out = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0) / .02))
+        out += [(x0 + (x1 - x0) * i / n + rng.uniform(-jitter, jitter), y0 + (y1 - y0) * i / n + rng.uniform(-jitter, jitter)) for i in range(n)]
+    out.append(pts[-1])
+    for a, b in zip(out, out[1:]): p_line([a, b], w * rng.uniform(.8, 1.15), rgb)
+
+
+def p_qr(x, y, s, seed=0, rgb=(0, 0, 0)):
+    '''QR-style code (random modules with the three finder squares), one mesh.'''
+    n = 25; m = s / n; rng = random.Random(seed); cells = set()
+    for i in range(n):
+        for j in range(n):
+            box = next(((i - a, j - b) for a, b in ((0, 0), (0, n - 7), (n - 7, 0)) if 0 <= i - a < 7 and 0 <= j - b < 7), None)
+            near = any(-1 <= i - a <= 7 and -1 <= j - b <= 7 for a, b in ((0, 0), (0, n - 7), (n - 7, 0)))
+            if box: li, lj = box; on = li in (0, 6) or lj in (0, 6) or (2 <= li <= 4 and 2 <= lj <= 4)
+            else: on = not near and rng.random() < .5
+            if on: cells.add((i, j))
+    vs, fs = [], []
+    for i, j in cells:
+        x0, y0 = x - s / 2 + j * m, y + s / 2 - (i + 1) * m; k = len(vs)
+        vs += [(x0, y0, 0), (x0 + m, y0, 0), (x0 + m, y0 + m, 0), (x0, y0 + m, 0)]; fs.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new('qr'); me.from_pydata(vs, [], fs); return _put(me, rgb)
+
+
+def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparent=False, post=None):
+    """Render draw(w, h) (metres, origin at the centre, +y up) to Prints/<name>.png and register AHP_Print_<name>."""
+    s = min(ppm, 2048 / max(w, h))
+    scene.render.resolution_x = max(16, round(w * s)); scene.render.resolution_y = max(16, round(h * s))
+    pcam.data.ortho_scale = max(w, h); scene.camera = pcam
+    scene.render.film_transparent = transparent
+    scene.render.image_settings.color_mode = 'RGBA' if transparent else 'RGB'
+    _layer[0] = 0
+    if bg: p_rect(0, 0, w * 1.02, h * 1.02, bg)
+    draw(w, h)
+    path = PRINTS / (name + '.png'); scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    for o in [o for o in PCOL.objects if o is not pcam]:
+        data = o.data; bpy.data.objects.remove(o, do_unlink=True)
+        (bpy.data.meshes if isinstance(data, bpy.types.Mesh) else bpy.data.curves).remove(data)
+    PRINT_SPECS[name] = (rough, emission, transparent)
+    img = bpy.data.images.load(str(path), check_existing=False)
+    if post:  # paper grain, ageing, chalk dust etc. applied to the finished picture
+        W, H = img.size; a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a)
+        a = np.clip(post(a.reshape(H, W, 4)), 0, 1).astype(np.float32)
+        img.pixels.foreach_set(a.ravel()); img.filepath_raw = str(path); img.file_format = 'PNG'; img.save()
+    m = bpy.data.materials.new('AHP_Print_' + name); m.use_nodes = True; nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; t.extension = 'EXTEND'
+    nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color']); bsdf.inputs['Roughness'].default_value = rough
+    if transparent:
+        nt.links.new(t.outputs['Alpha'], bsdf.inputs['Alpha'])
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: pass
+    if emission:
+        nt.links.new(t.outputs['Color'], bsdf.inputs['Emission Color']); bsdf.inputs['Emission Strength'].default_value = emission
+    MATS['Print_' + name] = m
+
+
+exec(compile((ROOT / 'ArtSource/Blender/prints.py').read_text(encoding='utf-8'), 'prints.py', 'exec'))
+PCOL.objects.unlink(pcam); scene.collection.children.unlink(PCOL)
+(OUT / 'PropMaterials.json').write_text(json.dumps([
+    {'name': 'AHP_' + k, 'color': list(v[0]), 'metallic': v[1], 'roughness': v[2], 'emission': v[3], 'alpha': v[4], 'textured': bool(v[5])}
+    for k, v in PALETTE.items()] + [
+    {'name': 'AHP_Print_' + k, 'color': [1, 1, 1], 'metallic': 0, 'roughness': r, 'emission': e, 'alpha': 1, 'textured': False, 'print': k, 'transparent': t}
+    for k, (r, e, t) in PRINT_SPECS.items()], indent=1))
+print('PRINTS DONE', len(PRINT_SPECS))
+
+
+def box_uv(o):
+    """World-scale box projection: texel density is the same on every prop, so wood grain and weave read at real size."""
+    me = o.data
+    names = [m.name[4:] if m else '' for m in me.materials]
+    keep = {}  # printed faces keep their 0..1 picture mapping
+    old = me.uv_layers.get('UVMap')
+    if old:
+        for p in me.polygons:
+            if names and names[p.material_index].startswith('Print_'):
+                for li in p.loop_indices: keep[li] = tuple(old.data[li].uv)
+    while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
+    uv = me.uv_layers.new(name='UVMap')
+    rnd = random.Random(o.name)
+    ox, oy = rnd.random(), rnd.random()
+    verts = me.vertices
+    for p in me.polygons:
+        mat = names[p.material_index] if names else ''
+        if mat.startswith('Print_'):
+            for li in p.loop_indices: uv.data[li].uv = keep.get(li, (0, 0))
+            continue
+        tile = TILE.get(mat, 1.0)
+        n = p.normal; ax = max(range(3), key=lambda i: abs(n[i]))
+        for li in p.loop_indices:
+            co = verts[me.loops[li].vertex_index].co
+            a, b = (co.x, co.y) if ax == 2 else (co.x, co.z) if ax == 1 else (co.y, co.z)
+            if mat in VERTICAL_GRAIN and ax != 2: a, b = b, a
+            uv.data[li].uv = (a / tile + ox, b / tile + oy)
+
+
+def printed(name, tex, center, w, h, facing='front'):
+    """A printed picture (Prints/<tex>.png) on a quad. facing: 'front' (+Y, the prop's front = Unity -Z), 'back', '+x', '-x'."""
+    hw, hh = w / 2, h / 2
+    vs = {'front': [(hw, 0, -hh), (-hw, 0, -hh), (-hw, 0, hh), (hw, 0, hh)],
+          'back': [(-hw, 0, -hh), (hw, 0, -hh), (hw, 0, hh), (-hw, 0, hh)],
+          '+x': [(0, -hw, -hh), (0, hw, -hh), (0, hw, hh), (0, -hw, hh)],
+          '-x': [(0, hw, -hh), (0, -hw, -hh), (0, -hw, hh), (0, hw, hh)]}[facing]
+    me = bpy.data.meshes.new(name); c = Vector(center)
+    me.from_pydata([Vector(v) + c for v in vs], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name='UVMap')
+    for li, t in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[li].uv = t
+    return link(name, me, 'Print_' + tex)
+
+# ---------------------------------------------------------------- primitives
+parts = []
+def link(name, mesh, mat=None, smooth=False):
+    if not mesh.uv_layers: mesh.uv_layers.new(name='UVMap')
+    o = bpy.data.objects.new(name, mesh); scene.collection.objects.link(o)
+    if mat: mesh.materials.append(MATS[mat])
+    if smooth:
+        for p in mesh.polygons: p.use_smooth = True
+    parts.append(o); return o
+
+def bake(o):
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
+    o.modifiers.clear(); old = o.data; o.data = me
+    if old.users == 0: bpy.data.meshes.remove(old)
+    return o
+
+def box(name, center, size, mat, bevel=.003, seg=2, rot=(0, 0, 0)):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = link(name, me, mat)
+    if bevel > 0:
+        b = o.modifiers.new('bevel', 'BEVEL'); b.width = min(bevel, min(size) * .45); b.segments = seg
+        b.limit_method = 'ANGLE'; bake(o)
+    o.data.transform(Matrix.Translation(Vector(center)) @ Matrix.Rotation(rot[2], 4, 'Z') @ Matrix.Rotation(rot[1], 4, 'Y') @ Matrix.Rotation(rot[0], 4, 'X'))
+    return o
+
+def cyl(name, p1, p2, r, mat, seg=12, r2=None, smooth=True):
+    p1, p2 = Vector(p1), Vector(p2); d = p2 - p1
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=d.length)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    q = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    me.transform(Matrix.Translation((p1 + p2) / 2) @ q.to_matrix().to_4x4())
+    return link(name, me, mat, smooth)
+
+def fillet(points, r, steps=4):
+    pts = [Vector(p) for p in points]; out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, p, b = pts[i - 1], pts[i], pts[i + 1]
+        ra = min(r, (a - p).length * .45); rb = min(r, (b - p).length * .45)
+        p1 = p + (a - p).normalized() * ra; p2 = p + (b - p).normalized() * rb
+        for s in range(steps + 1):
+            t = s / steps; out.append((1 - t) ** 2 * p1 + 2 * (1 - t) * t * p + t ** 2 * p2)
+    out.append(pts[-1]); return out
+
+def tube(name, points, r, mat, bend=.04, seg=8):
+    pts = fillet(points, bend) if bend > 0 and len(points) > 2 else [Vector(p) for p in points]
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
+    sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+    for i, p in enumerate(pts): sp.points[i].co = (*p, 1)
+    cu.bevel_depth = r; cu.bevel_resolution = max(1, seg // 4 - 1); cu.use_fill_caps = True
+    tmp = bpy.data.objects.new(name, cu); scene.collection.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp, do_unlink=True); bpy.data.curves.remove(cu)
+    return link(name, me, mat, True)
+
+def shell(name, w, d, thickness, mat, shape, center, tilt=0, nx=6, ny=6):
+    """Moulded plastic shell: a grid deformed by shape(u,v)->(dy,dz) then solidified and smoothed."""
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=nx, y_segments=ny, size=.5)
+    for v in bm.verts:
+        u, t = v.co.x * 2, v.co.y * 2
+        dy, dz = shape(u, t); v.co = Vector((u * w / 2, t * d / 2 + dy, dz))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = link(name, me, mat, True)
+    s = o.modifiers.new('solid', 'SOLIDIFY'); s.thickness = thickness; s.offset = 0
+    sub = o.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 1
+    bake(o)
+    for p in o.data.polygons: p.use_smooth = True
+    o.data.transform(Matrix.Translation(Vector(center)) @ Matrix.Rotation(tilt, 4, 'X'))
+    return o
+
+def sphere(name, center, r, mat, seg=12):
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(4, seg * 2 // 3), radius=r)
+    bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    return link(name, me, mat, True)
+
+def slab(name, outline, z0, z1, mat, bevel=.003):
+    """Extruded 2D outline (x,y) between heights z0..z1."""
+    bm = bmesh.new(); vs = [bm.verts.new((x, y, z0)) for x, y in outline]
+    f = bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=[f])
+    if f.normal.z > 0: f.normal_flip()
+    ext = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [e for e in ext['geom'] if isinstance(e, bmesh.types.BMVert)]: v.co.z = z1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = link(name, me, mat)
+    if bevel:
+        b = o.modifiers.new('bevel', 'BEVEL'); b.width = bevel; b.segments = 2; b.limit_method = 'ANGLE'; bake(o)
+    return o
+
+def rounded_rect(w, d, r, steps=4, cx=0, cy=0):
+    pts = []
+    for (sx, sy, a0) in [(1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)]:
+        c = (cx + sx * (w / 2 - r), cy + sy * (d / 2 - r))
+        for s in range(steps + 1):
+            a = math.radians(a0 + 90 * s / steps); pts.append((c[0] + r * math.cos(a), c[1] + r * math.sin(a)))
+    return pts
+
+# ---------------------------------------------------------------- prop assembly
+EXPORTED = []
+def merge(objs, name):
+    """Join objects into one mesh, keeping per-face materials."""
+    bm = bmesh.new(); mats = []
+    for o in objs:
+        me = o.data.copy(); me.transform(o.matrix_world)
+        remap = []
+        for m in me.materials:
+            if m not in mats: mats.append(m)
+            remap.append(mats.index(m))
+        for p in me.polygons: p.material_index = remap[p.material_index] if remap else 0
+        bm.from_mesh(me); bpy.data.meshes.remove(me)
+    out = bpy.data.meshes.new(name); bm.to_mesh(out); bm.free()
+    for m in mats: out.materials.append(m)
+    for o in objs: bpy.data.objects.remove(o, do_unlink=True)
+    o = bpy.data.objects.new(name, out); scene.collection.objects.link(o); box_uv(o); return o
+
+def finish(prop, keep=(), body_name=None):
+    """Merge the current parts into <prop>; objects named in keep stay separate (Unity looks them up)."""
+    global parts
+    groups = {name: [o for o in parts if o.name.split('.')[0] == name] for name in keep}
+    separate = [o for g in groups.values() for o in g]
+    body = merge([o for o in parts if o not in separate], body_name or prop)
+    objs = [body]
+    for name, group in groups.items():
+        if group:
+            m = merge(group, name); m.name = name
+            c = sum((m.matrix_world @ Vector(v.co) for v in m.data.vertices), Vector()) / max(1, len(m.data.vertices))
+            m.data.transform(Matrix.Translation(-c)); m.location = c; objs.append(m)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.export_scene.fbx(filepath=str(OUT / (prop + '.fbx')), use_selection=True, axis_forward='-Z', axis_up='Y',
+                             apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, bake_anim=False,
+                             path_mode='STRIP', mesh_smooth_type='FACE', add_leaf_bones=False)
+    tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
+    for o in objs[1:]: o.name = prop + '_' + o.name  # free the plain name for the next prop
+    EXPORTED.append((prop, objs, tris)); parts = []
+    print('EXPORTED', prop, tris, 'tris')
+
+# ================================================================ props
+# --- Lecture chair: black steel tube frame, blue polypropylene shell, right-hand writing tablet, wire book rack.
+def lecture_chair():
+    for x in (-.205, .205):
+        tube('Frame', [(x, .215, 0.012), (x, .195, .425), (x, -.185, .425), (x, -.215, 0.012)], .011, 'SteelBlack', .05)
+        tube('Frame', [(x * .93, -.165, .425), (x * .93, -.2, .58), (x * .93, -.235, .85)], .01, 'SteelBlack', .06)
+        for y in (.215, -.215): cyl('Glide', (x, y, 0), (x, y, .016), .014, 'Rubber')
+    for y, z in ((.2, .14), (-.2, .14), (.12, .41), (-.12, .41)):
+        tube('Frame', [(-.205, y, z), (.205, y, z)], .009, 'SteelBlack', 0)
+    for x in (-.15, -.075, 0, .075, .15): tube('Book rack', [(x, -.16, .24), (x, .13, .24)], .0035, 'SteelBlack', 0)
+    for y in (-.16, .13): tube('Book rack', [(-.17, y, .24), (.17, y, .24)], .0045, 'SteelBlack', 0)
+    for x in (-.17, .17): tube('Book rack', [(x, -.16, .24), (x, -.18, .41)], .0045, 'SteelBlack', 0)
+    shell('Seat', .45, .43, .009, 'PlasticBlue',
+          lambda u, v: (0, .012 * (1 - u * u) * -1 + (-.035 * (v - .55) ** 2 if v > .55 else 0) + .02 * u * u), (0, .01, .445))
+    shell('Back', .43, .3, .009, 'PlasticBlue', lambda u, v: (.03 * u * u, 0), (0, -.218, .735), tilt=math.radians(-80))
+    box('Shell bracket', (0, -.2, .6), (.3, .02, .05), 'SteelBlack', .004)
+    tube('Tablet arm', [(.205, .1, .425), (.24, .08, .6), (.2, .1, .69), (.1, .15, .69)], .01, 'SteelBlack', .04)
+    outline = [(.13, -.02), (.27, -.03), (.31, .01), (.325, .12), (.305, .3), (.25, .39), (.15, .43), (.04, .42), (-.02, .37), (-.02, .3), (.05, .2), (.1, .08)]
+    slab('Writing tablet', outline, .695, .713, 'Laminate', .004)
+    slab('Tablet edge', [(x * 1.0, y) for x, y in outline], .69, .695, 'EdgeBand', 0)
+    box('Tablet plate', (.17, .14, .684), (.14, .1, .008), 'SteelBlack', .002)
+    finish('LectureChair')
+
+# --- Lecturer / hiding desk: wood-grain laminate top, grey steel legs, modesty panel to the class, hanging drawer pedestal.
+def teacher_desk():
+    W, D, H = 1.6, .8, .76
+    box('Top', (0, 0, H - .0125), (W, D, .025), 'WoodLight', .004)
+    box('Edge', (0, 0, H - .0125), (W + .004, D + .004, .021), 'EdgeBand', .002)
+    for x in (-W / 2 + .04, W / 2 - .04):
+        for y in (-D / 2 + .04, D / 2 - .04):
+            box('Leg', (x, y, (H - .025) / 2), (.04, .04, H - .025), 'SteelGrey', .004)
+            cyl('Foot', (x, y, 0), (x, y, .01), .018, 'Rubber')
+        box('Rail', (x, 0, H - .05), (.03, D - .08, .03), 'SteelGrey', .003)
+    for y in (-D / 2 + .04, D / 2 - .04): box('Rail', (0, y, H - .05), (W - .08, .03, .03), 'SteelGrey', .003)
+    box('Modesty panel', (0, D / 2 - .03, .47), (W - .12, .008, .42), 'SteelGrey', .002)
+    px = W / 2 - .24
+    box('Pedestal', (px, 0, .515), (.4, D - .12, .4), 'SteelGrey', .004)
+    for i, z in enumerate((.62, .43)):
+        box('Drawer', (px, -D / 2 + .055, z), (.37, .012, .17), 'SteelCream', .003)
+        box('Pull', (px, -D / 2 + .045, z + .05), (.12, .012, .012), 'Chrome', .003)
+    finish('TeacherDesk')
+
+def monitor(x, y, z, scale=1.0):
+    w, h = .5 * scale, .3 * scale
+    box('Monitor stand', (x, y + .02, z + .006), (.22, .16, .012), 'PlasticBlack', .004)
+    box('Monitor stand', (x, y + .035, z + .1), (.04, .025, .19), 'PlasticBlack', .004)
+    box('Monitor', (x, y, z + .12 + h / 2), (w + .02, .022, h + .02), 'PlasticBlack', .004)
+    box('Screen', (x, y - .0115, z + .12 + h / 2 + .003), (w - .004, .002, h - .006), 'Screen', 0)
+
+def keyboard(x, y, z):
+    box('Keyboard', (x, y, z + .008), (.44, .14, .016), 'PlasticBlack', .003)
+    for row in range(5):
+        for col in range(15):
+            box('Keys', (x - .2 + col * .0285, y - .052 + row * .026, z + .018), (.024, .021, .006), 'PlasticGrey', 0)
+    box('Mouse', (x + .29, y, z + .015), (.06, .1, .03), 'PlasticBlack', .012, 3)
+
+# --- Thai government-office steel desk: grey body, laminate top under a glass sheet, three-drawer pedestal, LCD, keyboard, phone, files.
+def staff_desk(prop='StaffDesk', variant='A'):
+    W, D, H = 1.2, .7, .75
+    box('Top', (0, 0, H - .015), (W, D, .03), 'Laminate', .004)
+    box('Glass top', (0, 0, H + .003), (W - .04, D - .04, .006), 'Glass', .001)
+    box('Side panel', (-W / 2 + .015, 0, (H - .03) / 2), (.03, D - .02, H - .03), 'SteelGrey', .004)
+    box('Pedestal', (W / 2 - .2, 0, (H - .03) / 2), (.4, D - .02, H - .03), 'SteelGrey', .004)
+    for z, h in ((.63, .13), (.47, .15), (.21, .3)):
+        box('Drawer', (W / 2 - .2, -D / 2 + .004, z), (.37, .012, h), 'SteelGrey', .003)
+        box('Pull', (W / 2 - .2, -D / 2 - .004, z + h / 2 - .03), (.14, .01, .012), 'Chrome', .003)
+    box('Modesty panel', (-.1, D / 2 - .02, .45), (W - .45, .01, .5), 'SteelGrey', .002)
+    monitor(-.1, .2, H + .006)
+    keyboard(-.12, -.13, H + .006)
+    T = H + .006
+    # Cables: monitor and phone leads drop through the gap behind the glass top.
+    tube('Cable', [(-.1, .25, T + .08), (-.1, .31, T + .03), (-.05, .33, T - .02), (-.05, .33, .05), (.1, .3, .005)], .004, 'CableBlack', .03, 6)
+    tube('Cable', [(.12, -.06, T + .008), (.2, .05, T + .008), (.3, .3, T + .008), (.32, .335, T - .03)], .002, 'CableBlack', .02, 6)
+    rnd = random.Random(variant)
+    if variant != 'C':
+        box('Desk phone', (.38, .16, T + .024), (.18, .2, .045), 'PlasticGrey', .01, 3)
+        box('Desk phone', (.33, .16, T + .054), (.05, .19, .03), 'PlasticBlack', .012, 3)
+        tube('Cable', [(.42, .26, T + .02), (.45, .31, T + .005), (.45, .335, T - .03)], .002, 'CableBlack', .02, 6)
+    for i, c in enumerate(('BinderBlue', 'BinderRed', 'BinderGreen')[:3 if variant != 'B' else 1]):
+        box('Folder', (.4, -.05, T + .013 + i * .026), (.24, .32, .025), c, .004, 2, (0, 0, rnd.uniform(-.12, .12)))
+    for k in range(rnd.randint(1, 6) if variant == 'C' else 1):
+        box('Papers', (-.42 + rnd.uniform(-.02, .02), .06, T + .006 + k * .004), (.21, .297, .003), 'Paper', 0, 1, (0, 0, rnd.uniform(-.1, .1)))
+    cyl('Pen cup', (.5, .27, T), (.5, .27, T + .105), .035, 'PlasticBlack', 16)
+    for dx in (-.01, .012): cyl('Pen', (.5 + dx, .27, T + .05), (.5 + dx * 2, .27 + dx, T + .16), .004, 'BinderBlue', 6)
+    if variant == 'B':
+        mug(.28, -.22, T, 'Ceramic')
+        for k, z in enumerate((T + .004, T + .075)):  # two-tier document tray
+            box('Tray', (-.42, .12, z + .02), (.26, .34, .006), 'PlasticBlack', .002)
+            for s in (-1, 1): box('Tray', (-.42 + s * .128, .12, z + .035), (.006, .34, .07), 'PlasticBlack', .002)
+            box('Tray papers', (-.42, .12, z + .03), (.21, .297, .008 + k * .01), 'Paper', 0)
+    if variant == 'C':
+        bottle(.27, -.2, T)
+        for k in range(4):
+            box('Paper pile', (-.2 + k * .004, .22, T + .03 + k * .028), (.23, .31, .026), 'Paper' if k % 2 else 'BinderYellow', .002, 2, (0, 0, rnd.uniform(-.15, .15)))
+    finish(prop, keep=('Screen',))
+
+
+def mug(x, y, z, mat):
+    cyl('Mug', (x, y, z), (x, y, z + .095), .04, mat, 20)
+    cyl('Coffee', (x, y, z + .08), (x, y, z + .083), .036, 'WoodVeneer', 16)
+    tube('Mug handle', [(x + .04, y, z + .075), (x + .07, y, z + .07), (x + .07, y, z + .03), (x + .04, y, z + .025)], .007, mat, .015, 6)
+
+
+def bottle(x, y, z, h=.23):
+    cyl('Bottle', (x, y, z), (x, y, z + h * .8), .035, 'BottleBlue', 16)
+    cyl('Bottle', (x, y, z + h * .8), (x, y, z + h * .92), .035, 'BottleBlue', 16, .015)
+    cyl('Cap', (x, y, z + h * .92), (x, y, z + h), .016, 'PlasticBlue', 12)
+    cyl('Label', (x, y, z + h * .35), (x, y, z + h * .6), .0355, 'Paper', 16)
+
+# --- Office chair (fabric) on a five-star base with castors.
+def office_chair(prop, fabric):
+    for i in range(5):
+        a = math.radians(90 + i * 72); dx, dy = math.cos(a), math.sin(a)
+        box('Base', (dx * .15, dy * .15, .07), (.3, .045, .035), 'PlasticBlack', .01, 2, (0, 0, a))
+        cyl('Castor', (dx * .29 - dy * .012, dy * .29 + dx * .012, .032), (dx * .29 + dy * .012, dy * .29 - dx * .012, .032), .03, 'PlasticBlack', 12)
+        box('Castor fork', (dx * .29, dy * .29, .07), (.03, .04, .03), 'PlasticBlack', .006)
+    cyl('Gas lift', (0, 0, .09), (0, 0, .25), .03, 'PlasticBlack', 16)
+    cyl('Gas lift', (0, 0, .25), (0, 0, .39), .022, 'Chrome', 16)
+    box('Mechanism', (0, 0, .4), (.24, .24, .035), 'SteelBlack', .006)
+    box('Seat', (0, .02, .45), (.48, .46, .075), fabric, .03, 4)
+    box('Seat shell', (0, .02, .412), (.46, .44, .01), 'PlasticBlack', .004)
+    tube('Back bar', [(0, -.04, .405), (0, -.25, .405), (0, -.27, .62)], .018, 'SteelBlack', .05)
+    box('Back', (0, -.28, .8), (.45, .06, .48), fabric, .028, 4, (math.radians(-8), 0, 0))
+    box('Back shell', (0, -.305, .8), (.43, .012, .46), 'PlasticBlack', .006, 2, (math.radians(-8), 0, 0))
+    for x in (-.27, .27):
+        tube('Armrest', [(x * .8, .08, .41), (x, .08, .45), (x, .06, .63)], .012, 'PlasticBlack', .05)
+        box('Arm pad', (x, .03, .645), (.06, .24, .025), 'PlasticBlack', .01, 3)
+    finish(prop)
+
+# --- Computer-lab workstation: white laminate bench, steel frame, LCD, desktop tower, keyboard and mouse.
+def lab_workstation():
+    W, D, H = 1.2, .75, .75
+    box('Bench top', (0, 0, H - .0125), (W, D, .025), 'LaminateWhite', .003)
+    box('Bench edge', (0, 0, H - .0125), (W + .003, D + .003, .02), 'PlasticGrey', .002)
+    for x in (-W / 2 + .03, W / 2 - .03):
+        for y in (-D / 2 + .05, D / 2 - .05): box('Leg', (x, y, (H - .025) / 2), (.04, .04, H - .025), 'SteelGrey', .004)
+        box('Foot rail', (x, 0, .05), (.035, D - .1, .03), 'SteelGrey', .003)
+        box('Top rail', (x, 0, H - .05), (.03, D - .1, .03), 'SteelGrey', .003)
+    box('Modesty panel', (0, D / 2 - .05, .47), (W - .1, .008, .42), 'SteelGrey', .002)
+    box('Cable tray', (0, D / 2 - .12, H - .1), (W - .2, .1, .05), 'SteelGrey', .002)
+    monitor(-.12, .16, H)
+    keyboard(-.14, -.17, H)
+    tx, ty = .4, .08
+    box('Tower', (tx, ty, H + .21), (.19, .42, .42), 'PlasticBlack', .006)
+    box('Tower front', (tx, ty - .212, H + .21), (.17, .006, .4), 'PlasticGrey', .002)
+    box('Asset sticker', (tx + .096, ty - .05, H + .3), (.002, .09, .05), 'Paper', 0)
+    box('Asset sticker', (tx + .096, ty + .1, H + .33), (.002, .06, .015), 'BinderYellow', 0)
+    cyl('Power button', (tx, ty - .214, H + .37), (tx, ty - .218, H + .37), .008, 'LedGreen', 10)
+    # Power strip in the cable tray with the monitor, tower and keyboard leads running into it.
+    box('Power strip', (0, D / 2 - .12, H - .07), (.34, .055, .04), 'PlasticWhite', .006)
+    for k in range(4): box('Socket', (-.12 + k * .08, D / 2 - .12, H - .049), (.035, .03, .003), 'PlasticGrey', 0)
+    tube('Cable', [(-.12, .2, H + .09), (-.12, .3, H + .03), (-.12, .3, H - .02), (-.12, D / 2 - .12, H - .045)], .004, 'CableBlack', .03, 6)
+    tube('Cable', [(tx, ty + .21, H + .06), (tx, .3, H + .02), (.04, .3, H - .02), (.04, D / 2 - .12, H - .045)], .005, 'CableBlack', .03, 6)
+    tube('Cable', [(-.14, -.1, H + .01), (.05, -.02, H + .004), (.29, .02, H + .004), (tx - .095, ty, H + .05)], .0022, 'CableBlack', .02, 6)
+    tube('Cable', [(.16, D / 2 - .12, H - .05), (.25, D / 2 - .1, H - .15), (.3, D / 2 - .06, .3), (.35, D / 2 - .05, .005)], .005, 'CableBlack', .05, 6)
+    finish('LabWorkstation', keep=('Screen',))
+
+# --- 42U network rack: black frame, tinted glass door, servers with status LEDs, patch panel and cabling.
+def server_rack():
+    W, D, H = .6, 1.0, 2.0
+    for x in (-W / 2 + .02, W / 2 - .02):
+        for y in (-D / 2 + .02, D / 2 - .02): box('Post', (x, y, H / 2), (.04, .04, H), 'SteelBlack', .004)
+    for z in (.05, H - .02): box('Frame', (0, 0, z), (W, D, .04 if z > 1 else .1), 'SteelBlack', .004)
+    for x in (-W / 2 + .004, W / 2 - .004): box('Side panel', (x, 0, H / 2), (.008, D - .06, H - .14), 'SteelBlack', .002)
+    box('Rear door', (0, -D / 2 + .004, H / 2), (W - .06, .008, H - .14), 'SteelBlack', .002)
+    for x in (-.12, .12): cyl('Roof fan', (x, 0, H), (x, 0, H + .006), .06, 'PlasticBlack', 16)
+    rng = random.Random(4); z = .14
+    while z < H - .25:
+        u = rng.choice((1, 1, 2, 2, 3)); h = u * .0445
+        if rng.random() < .15: z += .0445; continue
+        box('Server', (0, 0, z + h / 2), (.48, .72, h - .004), 'SteelGrey' if rng.random() < .5 else 'SteelBlack', .002)
+        fy = .36 + .01
+        box('Bezel', (0, fy, z + h / 2), (.48, .012, h - .006), 'PlasticBlack', .002)
+        for b in range(rng.choice((2, 4, 6))):
+            box('Drive bay', (-.2 + b * .055, fy + .008, z + h / 2), (.045, .004, min(.03, h - .014)), 'PlasticGrey', 0)
+        for k in range(rng.randint(2, 4)):
+            box('LEDs', (.16 + k * .016, fy + .009, z + h - .012), (.006, .003, .006), 'LedAmber' if rng.random() < .2 else 'LedGreen', 0)
+        z += h + .002
+    pz = H - .2
+    box('Patch panel', (0, .37, pz), (.48, .02, .044), 'SteelBlack', .002)
+    for k in range(24): box('Port', (-.21 + k * .0183, .382, pz), (.012, .004, .012), 'PlasticBlack', 0)
+    for k in range(10):
+        x = -.2 + k * .04; c = 'CableBlue' if k % 3 else 'CableYellow'
+        tube('Cable', [(x, .385, pz), (x, .43, pz - .02), (x * .3 + .25, .43, pz - .08), (.26, .3, pz - .1)], .0035, c, .03, 6)
+    for z in (.075, H - .075): box('Door frame', (0, D / 2 - .01, z), (W - .02, .02, .05), 'SteelBlack', .003)
+    for x in (-W / 2 + .035, W / 2 - .035): box('Door frame', (x, D / 2 - .01, H / 2), (.05, .02, H - .1), 'SteelBlack', .003)
+    box('Door glass', (0, D / 2 - .005, H / 2), (W - .1, .006, H - .2), 'GlassDark', .001)
+    box('Handle', (W / 2 - .06, D / 2 + .012, 1.05), (.02, .02, .18), 'Chrome', .004)
+    for x in (-W / 2 + .04, W / 2 - .04):
+        for y in (-D / 2 + .04, D / 2 - .04): cyl('Foot', (x, y, 0), (x, y, .03), .02, 'PlasticBlack')
+    finish('ServerRack', keep=('LEDs',))
+
+# --- Wall-mounted network cabinet with patch panel and switch: the interactive recovery console.
+def network_cabinet():
+    W, D, H = .6, .45, .6
+    box('Cabinet', (0, D / 2, H / 2), (W, D, H), 'SteelBlack', .004)
+    box('Door glass', (0, D + .003, H / 2), (W - .08, .006, H - .08), 'GlassDark', .001)
+    box('Door frame', (0, D + .001, H / 2), (W, .006, H), 'SteelBlack', .002)
+    box('Lock', (W / 2 - .04, D + .01, H / 2), (.02, .012, .06), 'Chrome', .003)
+    for i, z in enumerate((.45, .36, .25)):
+        box('Unit', (0, D - .03, z), (.48, .02, .04), 'SteelGrey' if i == 1 else 'PlasticBlack', .002)
+        for k in range(16): box('Port', (-.2 + k * .025, D - .019, z), (.016, .003, .014), 'PlasticBlack', 0)
+    for k in range(12): box('LEDs', (-.2 + k * .025, D - .018, .372), (.005, .003, .005), 'LedGreen' if k % 5 else 'LedAmber', 0)
+    for k in range(8):
+        x = -.19 + k * .05
+        tube('Cable', [(x, D - .02, .45), (x, D - .06, .42), (x + .02, D - .06, .38), (x + .01, D - .02, .36)], .003, 'CableBlue' if k % 2 else 'CableYellow', .015, 6)
+    box('Display', (0, D - .03, .14), (.3, .02, .14), 'PlasticBlack', .003)
+    box('Screen', (0, D - .019, .14), (.27, .002, .11), 'Screen', 0)
+    finish('NetworkCabinet', keep=('LEDs', 'Screen'))
+
+# --- Steel low cabinet with sliding glass doors and binders (Thai office storage).
+def low_cabinet():
+    W, D, H = 1.0, .45, .9
+    box('Body', (0, 0, H / 2 + .02), (W, D, H - .04), 'SteelCream', .004)
+    box('Plinth', (0, 0, .015), (W - .04, D - .04, .03), 'SteelBlack', .002)
+    box('Interior', (0, .02, .62), (W - .04, D - .02, .5), 'SteelBlack', 0)
+    box('Shelf', (0, .02, .62), (W - .05, D - .05, .012), 'SteelCream', .002)
+    rng = random.Random(9); x = -W / 2 + .05
+    while x < W / 2 - .08:
+        t = rng.uniform(.035, .07); c = rng.choice(('BinderBlue', 'BinderRed', 'BinderGreen', 'BinderYellow', 'BinderBlue'))
+        box('Binder', (x + t / 2, 0, .76), (t - .004, .28, .26), c, .004); x += t
+    for i, x in enumerate((-.24, .24)):
+        box('Glass door', (x, D / 2 - .01 - i * .015, .62), (.5, .006, .48), 'Glass', .001)
+    for z in (.37, .87): box('Track', (0, D / 2 - .015, z), (W - .02, .03, .014), 'Aluminium', .002)
+    for x in (-.25, .25):
+        box('Lower door', (x, D / 2 + .003, .2), (.49, .01, .32), 'SteelCream', .003)
+        box('Pull', (x + (.18 if x < 0 else -.18), D / 2 + .012, .3), (.012, .012, .08), 'Chrome', .003)
+    finish('LowCabinet')
+
+# --- Grey steel shelving full of ring binders, box files and paper.
+def bookshelf():
+    W, D, H = 1.2, .45, 2.0
+    for x in (-W / 2 + .015, W / 2 - .015):
+        for y in (-D / 2 + .015, D / 2 - .015):
+            box('Angle post', (x, y, H / 2), (.03, .03, H), 'SteelGrey', .002)
+    shelves = (.04, .45, .85, 1.25, 1.65, 1.98)
+    for z in shelves: box('Shelf', (0, 0, z), (W, D, .02), 'SteelGrey', .002)
+    box('Back brace', (0, -D / 2 + .01, H / 2), (W - .04, .004, H - .1), 'SteelGrey', 0)
+    rng = random.Random(11)
+    for z in shelves[:-1]:
+        x = -W / 2 + .04
+        while x < W / 2 - .1:
+            kind = rng.random()
+            if kind < .65:
+                t = rng.uniform(.04, .075); h = rng.uniform(.28, .32)
+                box('Binder', (x + t / 2, .02, z + .01 + h / 2), (t - .004, .29, h), rng.choice(('BinderBlue', 'BinderRed', 'BinderGreen', 'BinderYellow', 'BinderBlue', 'BinderBlue')), .004)
+                box('Label', (x + t / 2, .166, z + .01 + h * .65), (t * .6, .002, .07), 'Paper', 0)
+                x += t
+            elif kind < .85:
+                box('Box file', (x + .05, .0, z + .13), (.09, .32, .24), 'SteelCream', .004); x += .1
+            else:
+                for k in range(rng.randint(3, 8)):
+                    box('Paper stack', (x + .12, -.02, z + .015 + k * .012), (.21, .297, .011), 'Paper', .001)
+                x += .25
+    finish('Bookshelf')
+
+# --- Wall-mounted whiteboard with aluminium frame, tray, markers and eraser. Origin: wall plane, board centre.
+def whiteboard(prop, W):
+    Hh = 1.2
+    box('Board', (0, .01, 0), (W, .015, Hh), 'Whiteboard', .001)
+    for z in (-Hh / 2, Hh / 2): box('Frame', (0, .015, z), (W + .02, .025, .025), 'Aluminium', .006)
+    for x in (-W / 2, W / 2): box('Frame', (x, .015, 0), (.025, .025, Hh + .02), 'Aluminium', .006)
+    box('Tray', (0, .05, -Hh / 2 - .03), (W * .7, .08, .02), 'Aluminium', .004)
+    box('Tray lip', (0, .088, -Hh / 2 - .015), (W * .7, .006, .03), 'Aluminium', .002)
+    for i, c in enumerate(('BinderBlue', 'BinderRed', 'PlasticBlack')):
+        x = -W * .2 + i * .14
+        cyl('Marker', (x - .06, .05, -Hh / 2 - .009), (x + .06, .05, -Hh / 2 - .009), .009, 'PlasticWhite', 10)
+        cyl('Marker', (x + .06, .05, -Hh / 2 - .009), (x + .08, .05, -Hh / 2 - .009), .0095, c, 10)
+    box('Eraser', (W * .15, .05, -Hh / 2 - .002), (.14, .05, .035), 'PlasticBlack', .006)
+    box('Eraser felt', (W * .15, .05, -Hh / 2 - .018), (.135, .045, .006), 'FabricCharcoal', .002)
+    finish(prop)
+
+# --- Classroom door leaf: dark timber veneer, vision panel, lever handles, kick plates, hinges. Origin: leaf centre.
+def class_door():
+    W, H, T = 1.19, 2.19, .045  # fills the 1.2 x 2.2 m lined opening with a 5 mm clearance
+    gw, gh, gz = .36, .62, .5
+    # Leaf built as four rails/stiles around the vision panel so the glass is genuinely see-through.
+    box('Leaf', (0, 0, (-H / 2 + gz - gh / 2) / 2), (W, T, gz - gh / 2 + H / 2), 'WoodVeneer', .004)
+    top = gz + gh / 2
+    box('Leaf', (0, 0, (top + H / 2) / 2), (W, T, H / 2 - top), 'WoodVeneer', .004)
+    sw = (W - gw) / 2
+    for x in (-W / 2 + sw / 2, W / 2 - sw / 2): box('Leaf', (x, 0, gz), (sw, T, gh), 'WoodVeneer', .002)
+    for z in (gz - gh / 2, gz + gh / 2): box('Bead', (0, 0, z), (gw + .04, T + .012, .02), 'WoodVeneer', .003)
+    for x in (-gw / 2, gw / 2): box('Bead', (x, 0, gz), (.02, T + .012, gh + .04), 'WoodVeneer', .003)
+    box('Door glass', (0, 0, gz), (gw, .006, gh), 'Glass', 0)
+    for s in (-1, 1):
+        box('Kick plate', (0, s * (T / 2 + .001), -H / 2 + .1), (W - .04, .002, .2), 'Aluminium', .001)
+        box('Rose', (-.45, s * (T / 2 + .006), -.075), (.05, .012, .17), 'Chrome', .004)
+        tube('Lever', [(-.45, s * (T / 2 + .01), -.03), (-.45, s * (T / 2 + .06), -.03), (-.33, s * (T / 2 + .06), -.03)], .009, 'Chrome', .02)
+    for z in (-.85, 0, .85): cyl('Hinge', (W / 2, 0, z - .06), (W / 2, 0, z + .06), .01, 'Chrome', 10)
+    finish('ClassDoor', keep=('Door glass',), body_name='Lower panel')
+
+# --- Smartphone. Stands in the XZ plane with the screen towards +Y (Unity -Z), origin at its centre.
+def phone():
+    """A few years old: navy metal body in a clear case gone yellow, two-lens camera bump, cracked lock screen (Print_Phone_Lock)."""
+    o = slab('Body', rounded_rect(.072, .152, .009, 5), -.0038, .0038, 'PhoneNavy', .0015)
+    o.data.transform(Matrix.Rotation(math.radians(-90), 4, 'X'))
+    c = slab('Case', rounded_rect(.0765, .1565, .011, 5), -.0052, .0039, 'CaseClear', .0012)  # open front: the case wraps the back and sides only
+    c.data.transform(Matrix.Rotation(math.radians(-90), 4, 'X'))
+    box('Bezel', (0, .0043, 0), (.0705, .0008, .1505), 'PlasticBlack', 0)
+    printed('Screen', 'Phone_Lock', (0, .0049, 0), .068, .146)
+    bump = slab('Camera bump', rounded_rect(.028, .036, .006, 4, 0, 0), 0, .0018, 'PhoneNavy', .0006)
+    bump.data.transform(Matrix.Translation((-.019, -.0038, .053)) @ Matrix.Rotation(math.radians(90), 4, 'X'))
+    for z in (.061, .046):
+        cyl('Lens', (-.023, -.0056, z), (-.023, -.0068, z), .0058, 'PlasticBlack', 16)
+        cyl('Lens glass', (-.023, -.0068, z), (-.023, -.0070, z), .0042, 'GlassDark', 16)
+    cyl('Flash', (-.011, -.0056, .061), (-.011, -.0062, .061), .0022, 'Jasmine', 10)
+    for z in (.035, .02): box('Volume key', (-.0385, 0, z), (.0012, .0035, .011), 'PhoneNavy', .0004)
+    box('Power key', (.0385, 0, .03), (.0012, .0035, .016), 'PhoneNavy', .0004)
+    finish('Phone', keep=('Screen',), body_name='Handset')
+
+# --- Thai wall fan (16 in): bracket on the wall, motor head tilted down into the room, wire guard, pull cords. Origin: wall plane.
+def wall_fan():
+    box('Bracket', (0, .02, 0), (.09, .04, .14), 'PlasticWhite', .01)
+    cyl('Arm', (0, .04, 0), (0, .12, -.03), .016, 'PlasticWhite', 12)
+    head = []
+    head.append(cyl('Motor', (0, .12, -.03), (0, .27, -.03), .065, 'PlasticWhite', 20, .055))
+    head.append(cyl('Hub', (0, .27, -.03), (0, .31, -.03), .035, 'PlasticGrey', 16, .02))
+    for i in range(3):
+        a = math.radians(i * 120 + 15)
+        head.append(box('Blade', (.1, .305, -.03), (.17, .004, .08), 'BottleBlue', .02, 3, (0, 0, 0)))
+        head[-1].data.transform(Matrix.Translation((0, .305, -.03)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((0, -.305, .03)))
+    for y in (.285, .335):
+        for r in (.07, .14, .2):
+            ring = [(math.cos(2 * math.pi * k / 24) * r, y, -.03 + math.sin(2 * math.pi * k / 24) * r) for k in range(25)]
+            head.append(tube('Guard', ring, .0016, 'PlasticWhite', 0, 4))
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        head.append(tube('Guard', [(0, .3, -.03), (math.cos(a) * .2, .285 + .025, -.03 + math.sin(a) * .2)], .0014, 'PlasticWhite', 0, 4))
+    head.append(cyl('Badge', (0, .336, -.03), (0, .34, -.03), .03, 'BottleBlue', 16))
+    for o in head:  # aimed down and slightly sideways, as they always end up
+        o.data.transform(Matrix.Translation((0, .12, -.03)) @ Matrix.Rotation(math.radians(-22), 4, 'X') @ Matrix.Rotation(math.radians(14), 4, 'Z') @ Matrix.Translation((0, -.12, .03)))
+    for x, col in ((-.025, 'PlasticWhite'), (.025, 'PlasticWhite')):
+        tube('Pull cord', [(x, .2, -.09), (x + .01, .21, -.55)], .0012, 'Rubber', 0, 4)
+        cyl('Cord bob', (x + .01, .21, -.55), (x + .01, .21, -.6), .006, col, 8)
+    finish('WallFan')
+
+# --- Plastic stool (the red one every Thai building has a few of). Origin: floor.
+def plastic_stool(prop, mat):
+    """One moulded piece: a splayed, hollow square body with a big arched cut-out in each side, and a seat with a hand hole."""
+    # Real proportions (the common 45 cm Thai stool): 36 cm square at the floor, 29 cm under the seat, openings 20 cm wide
+    # and 30 cm high, so the corner legs are broad and the skirt under the seat is a deep band.
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, cap_tris=False, segments=4, radius1=.255, radius2=.205, depth=.43)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(45), 3, 'Z'))
+    bmesh.ops.translate(bm, vec=(0, 0, .215), verts=bm.verts)
+    me = bpy.data.meshes.new('Body'); bm.to_mesh(me); bm.free(); body = link('Body', me, mat)
+    s = body.modifiers.new('solid', 'SOLIDIFY'); s.thickness = .007; s.offset = -1
+    cutters = []
+    for a in range(4):  # round-topped opening on every side leaves four corner legs and a skirt under the seat
+        r = math.radians(a * 90)
+        c = cyl('Cut', (math.cos(r) * -.3, math.sin(r) * -.3, .2), (math.cos(r) * .3, math.sin(r) * .3, .2), .1, mat, 24)
+        k = box('Cut', (0, 0, .1), (.6 if a % 2 == 0 else .2, .2 if a % 2 == 0 else .6, .2), mat, 0)
+        cutters += [c, k]
+    for c in cutters:
+        b = body.modifiers.new('cut', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = c; b.solver = 'EXACT'
+    bv = body.modifiers.new('bevel', 'BEVEL'); bv.width = .003; bv.segments = 2; bv.limit_method = 'ANGLE'
+    bake(body)
+    for c in cutters: parts.remove(c); bpy.data.objects.remove(c, do_unlink=True)
+    for p in body.data.polygons: p.use_smooth = False
+    seat = slab('Seat', rounded_rect(.3, .3, .05, 6), .43, .45, mat, .005)
+    slab('Seat rim', rounded_rect(.31, .31, .055, 6), .415, .435, mat, .003)
+    slab('Skirt rib', rounded_rect(.305, .305, .05, 6), .33, .338, mat, .002)
+    slab('Hand hole', rounded_rect(.09, .025, .012, 4), .4501, .4502, 'PlasticBlack', 0)
+    for x, y in ((-.08, -.08), (.08, -.08), (-.08, .08), (.08, .08)): cyl('Drain hole', (x, y, .4501), (x, y, .4502), .009, 'PlasticBlack', 12)
+    finish(prop)
+
+# --- Thai grass broom (mai kwat dok ya) and a long-handled dustpan, leaning on a wall. Origin: floor at the wall.
+def grass_broom():
+    lean = math.radians(16)
+    handle = [cyl('Handle', (0, 0, .32), (0, 0, 1.25), .013, 'Bamboo', 10)]
+    handle.append(cyl('Binding', (0, 0, .25), (0, 0, .4), .024, 'PlasticRed', 12, .018))
+    rng = random.Random(9)
+    for k in range(70):  # the grass head fans out, flattened and worn on one side
+        a = rng.uniform(-.75, .75); L = rng.uniform(.22, .3)
+        handle.append(tube('Grass', [(rng.uniform(-.012, .012), rng.uniform(-.01, .01), .27), (math.sin(a) * .12 * L / .3, rng.uniform(-.03, .03), .27 - L * math.cos(a * .5))], .0018, 'Straw', 0, 4))
+    for o in handle: o.data.transform(Matrix.Translation((0, .1, 0)) @ Matrix.Rotation(lean, 4, 'X'))
+    pan = [box('Pan', (0, 0, .015), (.26, .2, .006), 'PlasticGreen', .004), box('Pan lip', (0, -.1, .045), (.26, .006, .06), 'PlasticGreen', .003)]
+    for x in (-.13, .13): pan.append(box('Pan side', (x, -.03, .035), (.006, .15, .05), 'PlasticGreen', .003))
+    pan.append(cyl('Pan handle', (0, -.1, .07), (0, -.1, .82), .011, 'PlasticGreen', 10))
+    for o in pan: o.data.transform(Matrix.Translation((.32, .12, 0)) @ Matrix.Rotation(math.radians(8), 4, 'X'))
+    finish('GrassBroom')
+
+# --- Stainless drinking-water trough with push taps (corridor drinking point). Origin: wall plane, floor.
+def water_cooler():
+    W = 1.2
+    box('Cabinet', (0, .22, .42), (W, .44, .84), 'Stainless', .006)
+    box('Trough', (0, .25, .87), (W + .02, .5, .06), 'Stainless', .008)
+    box('Trough well', (0, .27, .885), (W - .06, .4, .03), 'SteelBlack', .002)
+    box('Splash back', (0, .02, 1.05), (W, .04, .36), 'Stainless', .006)
+    for i in range(4):
+        x = -W / 2 + .15 + i * .3
+        cyl('Tap body', (x, .04, 1.0), (x, .14, 1.0), .016, 'Chrome', 12)
+        cyl('Tap nozzle', (x, .14, 1.0), (x, .14, .95), .008, 'Chrome', 10)
+        box('Push button', (x, .1, 1.025), (.03, .03, .012), 'BinderBlue', .004)
+    for x in (-.4, .4): box('Kick plate', (x, .44, .04), (.35, .004, .08), 'Rubber', .002)
+    # Louvred vent, panel seams, screws, drain grille in the trough and the cord to the wall: the small parts that sell it.
+    for k in range(7): box('Vent slat', (0, .443, .22 + k * .025), (.4, .006, .008), 'SteelBlack', .001)
+    for x in (-W / 6, W / 6): box('Panel seam', (x, .4405, .42), (.003, .002, .8), 'SteelBlack', 0)
+    for x in (-W / 2 + .03, W / 2 - .03):
+        for z in (.05, .8): cyl('Screw', (x, .44, z), (x, .444, z), .005, 'Chrome', 8)
+    for k in range(-9, 10): box('Grille', (k * .055, .27, .9), (.008, .36, .006), 'Stainless', .001)
+    box('Spec plate', (W / 2 - .12, .4415, .7), (.12, .002, .07), 'Aluminium', .001)
+    tube('Cord', [(-W / 2 + .05, .02, .1), (-W / 2 - .05, .01, .05), (-W / 2 - .25, .01, .006), (-W / 2 - .45, .006, .3)], .004, 'CableBlack', .05)
+    finish('WaterCooler')
+
+# --- Power strip on the floor with a cable run back to the wall and a phone charger left plugged in. Origin: floor at the wall.
+def power_strip():
+    box('Strip', (.35, .45, .02), (.28, .06, .035), 'PlasticWhite', .008)
+    for i in range(4): box('Socket', (.25 + i * .065, .45, .038), (.035, .035, .002), 'PlasticGrey', .001)
+    box('Switch', (.47, .45, .039), (.018, .025, .006), 'InkRed', .002)
+    tube('Cable', [(.21, .45, .015), (.05, .42, .006), (-.1, .3, .006), (-.12, .08, .006), (-.12, .012, .25)], .004, 'PlasticWhite', .06)
+    box('Plug', (-.12, .02, .27), (.04, .03, .05), 'PlasticWhite', .004)
+    box('Charger', (.315, .45, .055), (.03, .03, .035), 'PlasticWhite', .004)
+    tube('Charger lead', [(.315, .465, .07), (.32, .55, .006), (.6, .62, .006), (.75, .5, .006)], .0018, 'PlasticWhite', .05)
+    finish('PowerStrip')
+
+# --- A pair of flip-flops kicked off outside a door. Origin: floor.
+def sandals(prop, mat):
+    for side, (x, y, rot) in enumerate(((-.06, 0, .12), (.07, .05, -.25))):
+        objs = [slab('Sole', [(math.cos(2 * math.pi * k / 20) * (.045 if math.sin(2 * math.pi * k / 20) < .2 else .05), math.sin(2 * math.pi * k / 20) * .13) for k in range(20)], 0, .018, mat, .004)]
+        objs.append(slab('Footbed', [(math.cos(2 * math.pi * k / 20) * .04, math.sin(2 * math.pi * k / 20) * .12) for k in range(20)], .018, .02, 'SandalWhite', 0))
+        objs.append(tube('Strap', [(-.042, -.01, .02), (0, .07, .045), (.042, -.01, .02)], .006, mat, .03, 6))
+        objs.append(tube('Toe post', [(0, .07, .045), (0, .085, .02)], .004, mat, 0, 6))
+        for o in objs: o.data.transform(Matrix.Translation((x, y, 0)) @ Matrix.Rotation(rot, 4, 'Z'))
+    finish(prop)
+
+# --- Office shrine shelf (hing phra): red-lacquered shelf high on the wall, yellow cloth, a small gilt seated figure,
+#     garlands, two vases and an incense pot. Origin: wall plane at shelf height.
+def shrine_shelf():
+    box('Shelf', (0, .16, 0), (.6, .32, .03), 'WoodRed', .006)
+    box('Apron', (0, .315, -.04), (.6, .02, .08), 'WoodRed', .004)
+    for x in (-.25, .25): box('Bracket', (x, .1, -.1), (.03, .2, .17), 'WoodRed', .004)
+    box('Cloth', (0, .17, .016), (.5, .28, .004), 'ClothYellow', .002)
+    box('Cloth fall', (0, .322, -.035), (.42, .004, .07), 'ClothYellow', .002)
+    # Seated Buddha statuette in meditation on a lotus base, the usual small brass image of an office shrine.
+    def blob(name, c, r, mat='Gilt', seg=16):
+        o = sphere(name, (0, 0, 0), 1, mat, seg); o.data.transform(Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*r, 1))); return o
+    cx, cy = 0, .14
+    box('Plinth', (cx, cy, .03), (.13, .1, .03), 'WoodRed', .004)
+    cyl('Lotus', (cx, cy, .045), (cx, cy, .06), .05, 'Gilt', 20, .056)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        blob('Petal', (cx + math.cos(a) * .05, cy + math.sin(a) * .04, .056), (.014, .009, .012), seg=10)
+    blob('Legs', (cx, cy + .004, .075), (.056, .034, .017))
+    blob('Knees', (cx, cy + .022, .074), (.06, .016, .014))
+    blob('Torso', (cx, cy - .004, .112), (.03, .021, .04))
+    blob('Shoulders', (cx, cy - .004, .14), (.037, .02, .013))
+    blob('Robe fold', (cx - .012, cy + .012, .12), (.016, .008, .03))
+    blob('Hands', (cx, cy + .024, .088), (.019, .011, .007))
+    cyl('Neck', (cx, cy - .004, .148), (cx, cy - .004, .16), .009, 'Gilt', 10)
+    blob('Head', (cx, cy - .003, .172), (.016, .017, .02))
+    for s in (-1, 1): blob('Ear', (cx + s * .016, cy - .004, .168), (.003, .006, .011), seg=8)
+    blob('Ushnisha', (cx, cy - .004, .19), (.009, .009, .008), seg=10)
+    cyl('Flame', (cx, cy - .004, .196), (cx, cy - .004, .214), .004, 'Gilt', 8, .0005)
+    for x in (-.2, .2):
+        cyl('Vase', (x, .2, .02), (x, .2, .1), .022, 'Ceramic', 14, .015)
+        rng = random.Random(int(x * 100))
+        for k in range(5): tube('Stem', [(x, .2, .09), (x + rng.uniform(-.04, .04), .2 + rng.uniform(-.03, .03), .17 + rng.uniform(0, .04))], .0018, 'LeafGreen', 0, 4)
+    cyl('Incense pot', (.11, .25, .02), (.11, .25, .06), .028, 'Gilt', 16, .032)
+    for k in range(3): tube('Incense', [(.105 + k * .005, .25, .05), (.1 + k * .01, .245, .17)], .0012, 'IncenseRed', 0, 4)
+    # Marigold and jasmine garlands hung from the apron.
+    for gx in (-.2, .2):
+        rng = random.Random(int(gx * 50) + 7)
+        pts = [(gx + math.cos(math.pi * k / 40) * .06, .33, -.04 - math.sin(math.pi * k / 40) * .16) for k in range(41)]
+        tube('Garland string', pts, .002, 'Jasmine', 0, 4)
+        for k in range(0, 41, 1):  # threaded flowers packed tight along a drooping loop, slightly uneven like a real garland
+            px, py, pz = pts[k]
+            sphere('Garland', (px + rng.uniform(-.002, .002), py + rng.uniform(-.003, .003), pz), .0105 + rng.uniform(-.002, .002),
+                   'Jasmine' if k in (0, 1, 2, 38, 39, 40) or k % 9 == 4 else 'Marigold', 8)
+        cyl('Tassel', (gx, .33, -.2), (gx, .33, -.26), .012, 'IncenseRed', 10, .004)
+    finish('ShrineShelf')
+
+# --- Ceiling fan (standard in Thai classrooms). Origin: ceiling attachment point; hangs downward.
+def ceiling_fan():
+    cyl('Canopy', (0, 0, -.05), (0, 0, 0), .07, 'PlasticWhite', 20, .05)
+    cyl('Downrod', (0, 0, -.5), (0, 0, -.05), .012, 'PlasticWhite', 10)
+    cyl('Motor', (0, 0, -.6), (0, 0, -.49), .12, 'PlasticWhite', 24, .1)
+    cyl('Motor cap', (0, 0, -.64), (0, 0, -.6), .05, 'PlasticWhite', 16, .12)
+    for i in range(3):
+        a = math.radians(i * 120)
+        box('Blade iron', (math.cos(a) * .17, math.sin(a) * .17, -.56), (.14, .03, .01), 'PlasticGrey', .003, 2, (0, 0, a))
+        box('Blade', (math.cos(a) * .5, math.sin(a) * .5, -.555), (.6, .12, .006), 'PlasticWhite', .02, 3, (math.radians(10), 0, a))
+    finish('CeilingFan', body_name='Fan')
+
+# --- Split-type wall air conditioner. Origin: wall plane, unit centre.
+def wall_ac():
+    W, D, H = .92, .22, .3
+    box('Body', (0, D / 2, 0), (W, D, H), 'PlasticWhite', .03, 4)
+    box('Front panel', (0, D + .002, .03), (W - .04, .004, .2), 'PlasticWhite', .004)
+    box('Outlet', (0, D - .03, -H / 2 + .02), (W - .12, .06, .025), 'PlasticGrey', .004)
+    box('Louver', (0, D - .01, -H / 2 + .005), (W - .14, .05, .006), 'PlasticWhite', .002)
+    box('Display', (W / 2 - .12, D + .004, -.06), (.08, .003, .02), 'GlassDark', 0)
+    cyl('Pipe', (-W / 2 + .05, .03, -H / 2), (-W / 2 + .05, .03, -H / 2 - .2), .012, 'PlasticWhite', 8)
+    finish('WallAC', body_name='AirConditioner')
+
+# --- Wall clock. Origin: wall plane.
+def wall_clock():
+    cyl('Rim', (0, 0, 0), (0, .045, 0), .155, 'PlasticBlack', 40)
+    cyl('Face', (0, .045, 0), (0, .047, 0), .14, 'PlasticWhite', 40)
+    for i in range(12):
+        a = math.radians(i * 30); r = .12
+        box('Tick', (math.sin(a) * r, .048, math.cos(a) * r), (.006, .002, .02 if i % 3 else .03), 'PlasticBlack', 0, 1, (0, a, 0))
+    box('Hand', (.03, .05, .02), (.07, .002, .007), 'PlasticBlack', 0, 1, (0, math.radians(-30), 0))
+    box('Hand', (-.01, .052, .045), (.004, .002, .1), 'PlasticBlack', 0, 1, (0, math.radians(15), 0))
+    finish('WallClock', body_name='Clock')
+
+# --- Corridor notice board: green felt, aluminium frame, pinned notices. Origin: wall plane, board centre.
+def notice_board():
+    W, H = 1.8, 1.0
+    box('Felt', (0, .012, 0), (W, .02, H), 'FeltGreen', .001)
+    for z in (-H / 2, H / 2): box('Frame', (0, .02, z), (W + .03, .03, .03), 'Aluminium', .006)
+    for x in (-W / 2, W / 2): box('Frame', (x, .02, 0), (.03, .03, H + .03), 'Aluminium', .006)
+    rng = random.Random(5)
+    for i in range(9):
+        x = -.72 + (i % 5) * .36 + rng.uniform(-.04, .04); z = .22 - (i // 5) * .42 + rng.uniform(-.04, .04)
+        w, h = (.297, .21) if i in (3, 6) else (.21, .297)
+        a = rng.uniform(-.06, .06)
+        sheet = [box('Notice', (x, .023, z), (w, .002, h), 'Paper', 0, 1), printed('Notice face', f'Board_{i}', (x, .0242, z), w, h)]
+        for o in sheet: o.data.transform(Matrix.Translation((x, 0, z)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Translation((-x, 0, -z)))
+        for px in ((0,) if rng.random() < .6 else (-w / 2 + .02, w / 2 - .02)):
+            cyl('Pin', (x + px, .025, z + h / 2 - .02), (x + px, .034, z + h / 2 - .02), .006, rng.choice(('BinderRed', 'BinderBlue', 'BinderYellow')), 8)
+    finish('NoticeBoard')
+
+
+# --- Clutter and Thai signage -----------------------------------------------------------
+def tilt(objs, angle, pivot):
+    """Rotate already-built parts about the X axis through pivot (used for leaning panels)."""
+    m = Matrix.Translation(Vector(pivot)) @ Matrix.Rotation(angle, 4, 'X') @ Matrix.Translation(-Vector(pivot))
+    for o in objs: o.data.transform(m)
+
+
+def backpack(prop, fabric):
+    """Student backpack, standing. Origin at the bottom centre; front pocket towards +Y."""
+    box('Body', (0, 0, .21), (.3, .16, .42), fabric, .06, 4)
+    box('Pocket', (0, .095, .14), (.24, .06, .2), fabric, .03, 3)
+    box('Zip', (0, .126, .2), (.2, .004, .008), 'PlasticBlack', .001)
+    tube('Zip', [(-.13, .0, .41), (0, .0, .425), (.13, .0, .41)], .004, 'PlasticBlack', .05, 6)
+    cyl('Puller', (.1, .128, .2), (.1, .132, .16), .005, 'Chrome', 6)
+    tube('Handle', [(-.04, -.03, .42), (-.03, -.03, .46), (.03, -.03, .46), (.04, -.03, .42)], .008, fabric, .02, 6)
+    for x in (-.08, .08):
+        tube('Strap', [(x, -.085, .38), (x * 1.2, -.11, .3), (x * 1.3, -.11, .14), (x * 1.4, -.085, .04)], .018, fabric, .06, 6)
+    cyl('Bottle pocket', (.155, 0, .02), (.155, 0, .16), .045, fabric, 12)
+    finish(prop)
+
+
+def water_bottle():
+    bottle(0, 0, 0)
+    finish('WaterBottle')
+
+
+def paper_sheets():
+    rnd = random.Random(3)
+    for k in range(4):
+        box('Sheet', (rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), .001 + k * .0012), (.21, .297, .001), 'Paper', 0, 1, (0, 0, rnd.uniform(-.35, .35)))
+    finish('PaperSheets')
+
+
+def snake_plant():
+    cyl('Pot', (0, 0, 0), (0, 0, .28), .11, 'PlasticWhite', 24, .15)
+    cyl('Pot rim', (0, 0, .26), (0, 0, .3), .155, 'PlasticWhite', 24)
+    cyl('Soil', (0, 0, .27), (0, 0, .285), .14, 'Soil', 20)
+    rnd = random.Random(8)
+    for i in range(11):
+        h = rnd.uniform(.45, .8); w = rnd.uniform(.045, .07)
+        outline = [(-w / 2, 0), (w / 2, 0), (w * .55, h * .5), (w * .3, h * .85), (0, h), (-w * .3, h * .85), (-w * .55, h * .5)]
+        leaf = slab('Leaf', outline, -.003, .003, 'LeafGreen', 0)
+        a = rnd.uniform(0, 2 * math.pi); lean = rnd.uniform(.04, .28); r = rnd.uniform(0, .06)
+        leaf.data.transform(Matrix.Translation((math.cos(a) * r, math.sin(a) * r, .28)) @ Matrix.Rotation(a, 4, 'Z') @ Matrix.Rotation(lean, 4, 'X') @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Rotation(rnd.uniform(-.6, .6), 4, 'Y'))
+    finish('SnakePlant')
+
+
+def wall_calendar():
+    """Hanging calendar, origin at the wall plane (front +Y)."""
+    box('Sheet', (0, .004, 0), (.3, .004, .46), 'Paper', 0)
+    for k in range(5): box('Torn page', (0, .0015, .232 - k * .002), (.3, .002, .004), 'Paper', 0)
+    printed('Page', 'Calendar', (0, .0062, 0), .3, .46)
+    cyl('Hook', (0, 0, .25), (0, .02, .25), .004, 'Chrome', 6)
+    finish('WallCalendar')
+
+
+def wet_floor_sign():
+    """Yellow A-frame 'caution wet floor' sign. Origin on the floor, front towards +Y."""
+    H, W, lean = .62, .3, math.radians(14)
+    for side in (1, -1):
+        start = len(parts)
+        box('Panel', (0, 0, H / 2), (W, .012, H), 'SignYellow', .01, 3)
+        printed('Print', 'WetFloor', (0, .0066, H / 2), W - .02, H - .02)
+        panel = parts[start:]
+        if side == -1:
+            for o in panel: o.data.transform(Matrix.Rotation(math.pi, 4, 'Z'))
+        tilt(panel, lean * side, (0, 0, H))
+    box('Hinge', (0, 0, H - .01), (W * .9, .03, .03), 'SignYellow', .01)
+    finish('WetFloorSign')
+
+
+def room_plate():
+    """Door plate (white acrylic); the face picture is swapped per room in Unity. Origin at the wall plane."""
+    w, h = .36, .15
+    box('Plate', (0, .004, 0), (w + .008, .008, h + .008), 'PlasticWhite', .002)
+    printed('Face', 'Blank', (0, .0083, 0), w, h)
+    for x in (-w / 2 + .012, w / 2 - .012): cyl('Screw', (x, .008, h / 2 - .01), (x, .0092, h / 2 - .01), .0035, 'Chrome', 8)
+    finish('RoomPlate')
+
+
+def flag_sign():
+    """Double-sided room sign projecting into the corridor above a door. Origin at the wall plane, panel centre height."""
+    w, h, t = .36, .15, .016
+    box('Mount', (0, .006, .1), (.07, .012, .05), 'Aluminium', .002)
+    box('Arm', (0, .25, h / 2 + .03), (.018, .5, .018), 'Aluminium', .003)
+    box('Panel', (0, .3, 0), (t, w + .012, h + .012), 'PlasticWhite', .003)
+    for y in (.17, .43): box('Hanger', (0, y, h / 2 + .015), (.006, .012, .03), 'Aluminium', 0)
+    printed('Face', 'Blank', (t / 2 + .0006, .3, 0), w, h, '+x')
+    printed('Face', 'Blank', (-t / 2 - .0006, .3, 0), w, h, '-x')
+    finish('FlagSign')
+
+
+def sign_board(prop, w, h, tex='Blank', face='PlasticWhite', edge='Aluminium', depth=.012):
+    """Rigid sign with an aluminium edge; the picture faces +Y. Origin at the wall plane, board centre."""
+    box('Board', (0, depth / 2, 0), (w, depth, h), face, .002)
+    for z in (-h / 2, h / 2): box('Edge', (0, depth / 2 + .001, z), (w + .01, depth + .004, .01), edge, .002)
+    for x in (-w / 2, w / 2): box('Edge', (x, depth / 2 + .001, 0), (.01, depth + .004, h + .01), edge, .002)
+    printed('Face', tex, (0, depth + .0006, 0), w - .004, h - .004)
+    finish(prop)
+
+
+def exit_sign():
+    """Illuminated exit box. Origin at the wall plane."""
+    w, h = .36, .15
+    box('Housing', (0, .03, 0), (w + .03, .06, h + .03), 'PlasticWhite', .006)
+    printed('Face', 'Exit', (0, .0607, 0), w, h)
+    finish('ExitSign')
+
+
+def poster(prop, w, h, tex='Blank', laminated=False):
+    """Paper poster taped to a wall; picture swapped per instance. Origin at the wall plane."""
+    box('Sheet', (0, .0008, 0), (w, .0012, h), 'Paper', 0)
+    printed('Face', tex, (0, .0016, 0), w - .002, h - .002)
+    if laminated: box('Lamination', (0, .0024, 0), (w + .006, .0004, h + .006), 'Glass', 0)
+    rng = random.Random(prop)
+    for x in (-w / 2 + .012, w / 2 - .012):
+        for z in (-h / 2 + .006, h / 2 - .006):
+            if rng.random() < .85: box('Tape', (x, .0026, z), (.045, .0004, .018), 'Glass', 0, 1, (0, .6 if x * z > 0 else -.6, 0))
+    finish(prop)
+
+
+def a4_notice(prop, tex):
+    """Laminated A4 notice taped to a wall. Origin at the wall plane."""
+    poster(prop, .21, .297, tex, laminated=True)
+
+
+def desk_nameplate():
+    """Acrylic desk nameplate (wedge), picture on the sloping front. Origin on the desk top."""
+    L, D, H = .26, .06, .075
+    bm = bmesh.new(); pts = ((-D / 2, 0), (D / 2, 0), (-D / 2 + .012, H))
+    vs = [bm.verts.new((x, y, z)) for x in (-L / 2, L / 2) for y, z in pts]
+    for f in ((0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)): bm.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('Nameplate'); bm.to_mesh(me); bm.free(); link('Nameplate', me, 'PlasticWhite')
+    a = math.atan2(D - .012, H); c = Vector((0, (D / 2 + (-D / 2 + .012)) / 2 + .0008, H / 2))
+    face = printed('Face', 'Nameplate', c, .24, .07)
+    face.data.transform(Matrix.Translation(c) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Translation(-c))
+    finish('DeskNameplate')
+
+
+# --- Corridor and classroom furniture -------------------------------------------------------
+def fire_extinguisher():
+    """Dry-powder extinguisher on a wall bracket, handle at about 1.1 m. Origin: wall plane at floor level."""
+    R, y, z0 = .075, .095, .58
+    cyl('Cylinder', (0, y, z0), (0, y, z0 + .42), R, 'ExtinguisherRed', 24)
+    cyl('Shoulder', (0, y, z0 + .42), (0, y, z0 + .47), R, 'ExtinguisherRed', 24, .03)
+    cyl('Base ring', (0, y, z0 - .012), (0, y, z0 + .01), R * .98, 'PlasticBlack', 24)
+    cyl('Valve', (0, y, z0 + .47), (0, y, z0 + .52), .017, 'Chrome', 12)
+    box('Handle', (0, y, z0 + .55), (.03, .13, .012), 'Chrome', .003, 2, (.25, 0, 0))
+    box('Lever', (0, y + .01, z0 + .528), (.026, .11, .01), 'Chrome', .003, 2, (-.15, 0, 0))
+    cyl('Gauge', (0, y + .016, z0 + .5), (0, y + .032, z0 + .5), .017, 'PlasticWhite', 16)
+    tube('Hose', [(0, y + .02, z0 + .49), (.06, y + .07, z0 + .44), (.09, y + .08, z0 + .25), (.08, y + .07, z0 + .1)], .009, 'Rubber', .05)
+    cyl('Nozzle', (.08, y + .07, z0 + .1), (.08, y + .07, z0 + .04), .013, 'PlasticBlack', 10)
+    box('Label', (0, y + R - .004, z0 + .2), (.075, .01, .13), 'PlasticWhite', .002)
+    box('Bracket', (0, .01, z0 + .36), (.07, .02, .16), 'SteelBlack', .003)
+    tube('Strap', [(-.075, .02, z0 + .33), (-.07, y, z0 + .33), (0, y + R + .004, z0 + .33), (.07, y, z0 + .33), (.075, .02, z0 + .33)], .004, 'SteelBlack', .05)
+    finish('FireExtinguisher')
+
+
+def switch_conduit():
+    """Surface-mounted switch with PVC conduit running up to the 3.1 m ceiling. Origin: wall plane, floor level."""
+    box('Switch plate', (0, .006, 1.2), (.12, .012, .12), 'PlasticWhite', .003)
+    for x in (-.032, 0, .032): box('Rocker', (x, .0135, 1.2), (.024, .006, .055), 'PlasticWhite', .002)
+    cyl('Conduit', (0, .014, 1.26), (0, .014, 3.09), .011, 'PlasticWhite', 10)
+    for z in (1.5, 2.0, 2.5, 3.0): box('Saddle', (0, .014, z), (.032, .03, .014), 'PlasticWhite', .002)
+    box('Junction box', (0, .022, 3.05), (.075, .044, .075), 'PlasticWhite', .004)
+    finish('SwitchConduit')
+
+
+def power_outlet():
+    """Thai twin socket (flat + round pins). Origin: wall plane, floor level."""
+    box('Outlet plate', (0, .005, .32), (.13, .01, .075), 'PlasticWhite', .002)
+    for x in (-.032, .032):
+        box('Socket', (x, .0102, .32), (.04, .001, .04), 'PlasticGrey', 0)
+        for dx in (-.007, .007): box('Pin hole', (x + dx, .0108, .324), (.0032, .0008, .009), 'PlasticBlack', 0)
+        box('Pin hole', (x, .0108, .309), (.0045, .0008, .0045), 'PlasticBlack', 0)
+    finish('PowerOutlet')
+
+
+def class_table():
+    """Two-seat student table, steel frame with book shelf. Sitters at -Y face +Y. Origin on the floor."""
+    W, D, H = 1.2, .5, .74
+    box('Top', (0, 0, H - .012), (W, D, .024), 'Laminate', .004)
+    box('Edge', (0, 0, H - .012), (W + .004, D + .004, .02), 'EdgeBand', .002)
+    for x in (-W / 2 + .03, W / 2 - .03):
+        for y in (-D / 2 + .03, D / 2 - .03):
+            box('Leg', (x, y, (H - .024) / 2), (.03, .03, H - .024), 'SteelGrey', .003)
+            cyl('Foot', (x, y, 0), (x, y, .01), .016, 'Rubber')
+        box('Rail', (x, 0, .12), (.025, D - .06, .025), 'SteelGrey', .003)
+    box('Book shelf', (0, .04, H - .17), (W - .08, D - .14, .012), 'SteelGrey', .002)
+    box('Front panel', (0, D / 2 - .03, .5), (W - .08, .006, .3), 'SteelGrey', .002)
+    finish('ClassTable')
+
+
+def plastic_chair_parts(dz=0, dy=0, mat='PlasticBlue'):
+    for x in (-.19, .19):
+        tube('Frame', [(x, .2 + dy, dz + .012), (x, .19 + dy, dz + .43), (x, -.19 + dy, dz + .43), (x, -.21 + dy, dz + .012)], .011, 'SteelGrey', .04)
+        tube('Frame', [(x * .93, -.18 + dy, dz + .43), (x * .93, -.22 + dy, dz + .84)], .01, 'SteelGrey', .03)
+        for y in (.2, -.21): cyl('Glide', (x, y + dy, dz), (x, y + dy, dz + .014), .013, 'Rubber')
+    tube('Frame', [(-.19, .12 + dy, dz + .41), (.19, .12 + dy, dz + .41)], .009, 'SteelGrey', 0)
+    shell('Seat', .42, .4, .008, mat, lambda u, v: (0, -.015 * (1 - u * u)), (0, .0 + dy, dz + .45))
+    shell('Back', .41, .26, .008, mat, lambda u, v: (.025 * u * u, 0), (0, -.225 + dy, dz + .72), tilt=math.radians(-82))
+
+
+def plastic_chair():
+    plastic_chair_parts(); finish('PlasticChair')
+
+
+def chair_stack():
+    for k in range(5): plastic_chair_parts(k * .055, k * .012, ('PlasticBlue', 'PlasticGrey', 'PlasticBlue', 'PlasticOrange', 'PlasticBlue')[k])
+    finish('ChairStack')
+
+
+def chalkboard(prop, W, tex):
+    """Green chalkboard with timber frame, chalk tray, chalk and duster. Origin: wall plane, board centre."""
+    Hh = 1.2
+    box('Backing', (0, .009, 0), (W, .016, Hh), 'SteelBlack', .001)
+    printed('Board', tex, (0, .0175, 0), W, Hh)
+    for z in (-Hh / 2 - .02, Hh / 2 + .02): box('Frame', (0, .016, z), (W + .08, .035, .045), 'WoodLight', .006)
+    for x in (-W / 2 - .02, W / 2 + .02): box('Frame', (x, .016, 0), (.045, .035, Hh + .08), 'WoodLight', .006)
+    box('Tray', (0, .06, -Hh / 2 - .05), (W * .85, .1, .02), 'WoodLight', .004)
+    box('Tray lip', (0, .105, -Hh / 2 - .035), (W * .85, .01, .03), 'WoodLight', .002)
+    rng = random.Random(prop)
+    for k in range(6):
+        x = rng.uniform(-W * .4, W * .4)
+        cyl('Chalk', (x, .07, -Hh / 2 - .033), (x + rng.uniform(-.06, .06), .07 + rng.uniform(-.02, .02), -Hh / 2 - .033), .006, 'ChalkWhite', 8)
+    box('Duster', (W * .2, .06, -Hh / 2 - .015), (.13, .05, .03), 'WoodLight', .006)
+    box('Duster felt', (W * .2, .06, -Hh / 2 - .034), (.125, .045, .01), 'FabricCharcoal', .002)
+    finish(prop)
+
+
+def projector_screen():
+    """Pull-down projection screen in a wall housing, pulled two-thirds down. Origin: wall plane, housing centre."""
+    W = 2.2
+    cyl('Housing', (-W / 2 - .06, .07, 0), (W / 2 + .06, .07, 0), .045, 'PlasticWhite', 16)
+    for x in (-W / 2 - .07, W / 2 + .07): box('Cap', (x, .06, 0), (.03, .1, .1), 'PlasticGrey', .006)
+    for x in (-W / 2 + .1, W / 2 - .1): box('Bracket', (x, .025, .03), (.04, .05, .08), 'SteelBlack', .003)
+    box('Screen', (0, .07, -.73), (W - .1, .003, 1.4), 'ScreenWhite', 0)
+    for x in (-W / 2 + .07, W / 2 - .07): box('Border', (x, .0718, -.73), (.04, .001, 1.4), 'PlasticBlack', 0)
+    cyl('Bottom bar', (-W / 2 + .03, .07, -1.44), (W / 2 - .03, .07, -1.44), .012, 'Aluminium', 10)
+    tube('Cord', [(0, .07, -1.45), (0, .075, -1.7)], .002, 'PlasticBlack', 0)
+    cyl('Cord pull', (0, .075, -1.74), (0, .075, -1.7), .01, 'PlasticBlack', 10)
+    finish('ProjectorScreen')
+
+
+def projector():
+    """Ceiling-mounted projector, lens towards +Y. Origin: ceiling attachment."""
+    cyl('Mount plate', (0, 0, -.01), (0, 0, 0), .07, 'SteelBlack', 16)
+    cyl('Pole', (0, 0, -.42), (0, 0, -.01), .02, 'SteelBlack', 10)
+    box('Cradle', (0, 0, -.43), (.26, .22, .015), 'SteelBlack', .003)
+    box('Body', (0, 0, -.49), (.32, .26, .1), 'PlasticWhite', .015, 3)
+    cyl('Lens', (.07, .13, -.49), (.07, .155, -.49), .036, 'PlasticBlack', 20)
+    cyl('Lens glass', (.07, .155, -.49), (.07, .157, -.49), .028, 'GlassDark', 20)
+    for k in range(6): box('Vent', (-.15, -.06 + k * .02, -.49), (.004, .01, .06), 'PlasticGrey', 0)
+    tube('Cable', [(0, .0, -.05), (.02, -.03, -.3), (-.05, -.13, -.47)], .005, 'CableBlack', .04, 6)
+    finish('Projector')
+
+
+def drape(x0, x1, top, bottom, folds, depth, mat, y=.12):
+    nx = max(10, int(abs(x1 - x0) / .03))
+    bm = bmesh.new(); rows = []
+    for zi, z in enumerate((top, (top + bottom) / 2, bottom)):
+        row = []
+        for i in range(nx + 1):
+            t = i / nx; amp = depth * (1 + .25 * zi)
+            row.append(bm.verts.new((x0 + (x1 - x0) * t, y + amp * math.sin(t * folds * 2 * math.pi), z)))
+        rows.append(row)
+    for r in range(2):
+        for i in range(nx): bm.faces.new((rows[r][i], rows[r][i + 1], rows[r + 1][i + 1], rows[r + 1][i]))
+    me = bpy.data.meshes.new('Curtain'); bm.to_mesh(me); bm.free()
+    o = link('Curtain', me, mat, True)
+    s = o.modifiers.new('solid', 'SOLIDIFY'); s.thickness = .004; bake(o)
+    for p in o.data.polygons: p.use_smooth = True
+
+
+def curtains(prop, mode):
+    """Window curtains for a 4 m bay (Unity scales X to the bay). Origin: wall plane, rod height; drops 1.9 m."""
+    W, drop = 4.0, 1.9
+    cyl('Rod', (-W / 2, .12, 0), (W / 2, .12, 0), .012, 'Aluminium', 10)
+    for x in (-W / 2 + .05, W / 2 - .05): box('Rod bracket', (x, .06, 0), (.02, .12, .02), 'Aluminium', .003)
+    if mode == 'open':
+        drape(-W / 2 + .05, -W / 2 + .6, -.02, -drop, 6, .055, 'CurtainBlue')
+        drape(W / 2 - .6, W / 2 - .05, -.02, -drop, 6, .055, 'CurtainBlue')
+    elif mode == 'closed':
+        drape(-W / 2 + .05, -.08, -.02, -drop, 11, .035, 'CurtainBlue')
+        drape(.22, W / 2 - .05, -.02, -drop, 10, .035, 'CurtainBlue')
+    else:  # half drawn
+        drape(-W / 2 + .05, -W / 2 + .6, -.02, -drop, 6, .055, 'CurtainBlue')
+        drape(-.3, W / 2 - .05, -.02, -drop, 12, .035, 'CurtainBlue')
+    finish(prop)
+
+
+def corridor_bench():
+    """Stainless-steel corridor bench with a low backrest; sitters face +Y. Origin on the floor."""
+    L, D, H = 1.8, .42, .45
+    for k in range(5): box('Slat', (0, -D / 2 + .045 + k * .083, H - .01), (L, .068, .02), 'Stainless', .004)
+    for k in range(2): box('Back slat', (0, -D / 2 + .01, H + .2 + k * .12), (L, .02, .08), 'Stainless', .004, 2, (math.radians(-8), 0, 0))
+    for x in (-L / 2 + .1, L / 2 - .1):
+        tube('Leg', [(x, -D / 2 + .03, .012), (x, -D / 2 + .03, H - .03), (x, D / 2 - .03, H - .03), (x, D / 2 - .03, .012)], .02, 'Stainless', .03)
+        tube('Back post', [(x, -D / 2 + .03, H - .03), (x, -D / 2 + .0, H + .38)], .016, 'Stainless', 0)
+        for y in (-D / 2 + .03, D / 2 - .03): cyl('Glide', (x, y, 0), (x, y, .012), .02, 'Rubber')
+    tube('Rail', [(-L / 2 + .1, 0, H - .045), (L / 2 - .1, 0, H - .045)], .016, 'Stainless', 0)
+    finish('CorridorBench')
+
+
+def folding_table():
+    """White-top folding table (1.8 x 0.6) as left in faculty corridors. Origin on the floor."""
+    L, D, H = 1.8, .6, .74
+    box('Top', (0, 0, H - .02), (L, D, .04), 'LaminateWhite', .006)
+    box('Apron', (0, 0, H - .055), (L - .08, D - .08, .03), 'SteelGrey', .003)
+    for x in (-L / 2 + .12, L / 2 - .12):
+        for y in (-D / 2 + .05, D / 2 - .05): tube('Leg', [(x, y, .012), (x, y, H - .07)], .014, 'SteelGrey', 0)
+        tube('Leg brace', [(x, -D / 2 + .05, .15), (x, D / 2 - .05, .15)], .01, 'SteelGrey', 0)
+        tube('Fold arm', [(x, 0, .15), (x * .7, 0, H - .07)], .008, 'SteelGrey', 0)
+    finish('FoldingTable')
+
+
+def locker_bank():
+    """Grey steel student lockers, 3 x 3 doors. Origin on the floor, doors towards +Y."""
+    W, D, H = .9, .45, 1.83
+    box('Body', (0, 0, H / 2 + .04), (W, D, H - .08), 'SteelGrey', .004)
+    box('Plinth', (0, 0, .025), (W - .02, D - .02, .05), 'SteelBlack', .002)
+    rng = random.Random(12); dw, dh = (W - .03) / 3, (H - .13) / 3
+    for c in range(3):
+        for r in range(3):
+            x = -W / 2 + .015 + dw * (c + .5); z = .07 + dh * (r + .5)
+            box('Locker door', (x, D / 2 + .004, z), (dw - .008, .01, dh - .01), 'SteelCream' if rng.random() < .25 else 'SteelGrey', .003)
+            for k in range(4): box('Vent', (x, D / 2 + .0095, z + dh / 2 - .06 - k * .02), (dw * .5, .002, .007), 'SteelBlack', 0)
+            box('Handle', (x + dw / 2 - .05, D / 2 + .016, z), (.015, .016, .08), 'Chrome', .003)
+            box('Name card', (x - .02, D / 2 + .0095, z - dh / 2 + .05), (.08, .002, .03), 'Paper', 0)
+            if rng.random() < .45:
+                box('Padlock', (x + dw / 2 - .05, D / 2 + .03, z - .06), (.035, .015, .04), rng.choice(('BinderRed', 'BinderBlue', 'Chrome')), .004)
+                tube('Shackle', [(x + dw / 2 - .062, D / 2 + .03, z - .04), (x + dw / 2 - .062, D / 2 + .03, z - .02), (x + dw / 2 - .038, D / 2 + .03, z - .02), (x + dw / 2 - .038, D / 2 + .03, z - .04)], .003, 'Chrome', .008, 6)
+            if rng.random() < .3: box('Sticker', (x + rng.uniform(-.06, .02), D / 2 + .0095, z + rng.uniform(-.05, .1)), (.05, .002, .05), rng.choice(('BinderYellow', 'StoolPink', 'BinderGreen')), 0)
+    finish('LockerBank')
+
+
+def carton(prop, w, d, h, open_top=False):
+    """Cardboard box with packing tape (open: flaps up and paper inside). Origin on the floor."""
+    box('Box', (0, 0, h / 2), (w, d, h), 'Cardboard', .004)
+    if open_top:
+        box('Paper load', (0, 0, h - .03), (w - .03, d - .03, .02), 'Paper', 0)
+        for s in (-1, 1):
+            box('Flap', (s * (w / 2 + .07), 0, h + .05), (.004, d, .16), 'Cardboard', 0, 1, (0, s * math.radians(-35), 0))
+    else:
+        box('Tape', (0, 0, h + .001), (.05, d + .004, .002), 'PackingTape', 0)
+        for s in (-1, 1): box('Tape', (0, s * (d / 2 + .001), h - .06), (.05, .002, .12), 'PackingTape', 0)
+    finish(prop)
+
+
+def mop_bucket():
+    """Cleaner's wringer bucket with a mop leaning on it. Origin on the floor."""
+    cyl('Bucket', (0, 0, .02), (0, 0, .3), .16, 'MopYellow', 24, .19)
+    for x, y in ((-.13, -.13), (.13, -.13), (-.13, .13), (.13, .13)): cyl('Castor', (x, y, 0), (x, y, .04), .02, 'PlasticBlack', 10)
+    box('Wringer', (0, .06, .38), (.22, .14, .16), 'PlasticGrey', .02)
+    tube('Bucket handle', [(-.18, 0, .28), (0, 0, .42), (.18, 0, .28)], .005, 'Chrome', .06)
+    cyl('Water', (0, 0, .2), (0, 0, .205), .17, 'GlassDark', 24)
+    tube('Mop handle', [(.0, -.05, .25), (.12, -.15, 1.35)], .013, 'Aluminium', 0)
+    cyl('Mop head', (0, -.05, .25), (0, -.05, .06), .08, 'BagGrey', 16, .04)
+    finish('MopBucket')
+
+
+def fire_door():
+    """Painted steel single-leaf fire door with panic bar and wired-glass vision panel. Origin: wall plane, floor, door centre."""
+    W, H = 1.1, 2.1
+    box('Frame', (0, .02, H + .03), (W + .12, .04, .06), 'SteelBlack', .004)
+    for x in (-W / 2 - .03, W / 2 + .03): box('Frame', (x, .02, H / 2 + .03), (.06, .04, H + .06), 'SteelBlack', .004)
+    box('Leaf', (0, .03, H / 2), (W, .05, H), 'DoorGreen', .004)
+    box('Vision frame', (.22, .057, 1.45), (.24, .006, .42), 'SteelBlack', .002)
+    box('Vision panel', (.22, .058, 1.45), (.2, .006, .38), 'GlassDark', 0)
+    for k in range(5): box('Wire', (.22, .0615, 1.28 + k * .085), (.2, .001, .002), 'SteelBlack', 0)
+    box('Panic bar', (0, .09, 1.0), (W - .2, .04, .05), 'Chrome', .01)
+    for x in (-W / 2 + .12, W / 2 - .12): box('Bar mount', (x, .07, 1.0), (.06, .04, .1), 'SteelBlack', .006)
+    box('Kick plate', (0, .056, .12), (W - .06, .002, .22), 'Stainless', .001)
+    box('Closer', (-W / 2 + .2, .075, H - .08), (.3, .05, .06), 'SteelBlack', .006)
+    finish('FireDoor')
+
+# --- Corridor table set with attached swing stools (as in the faculty corridor). Origin: centre on the floor.
+def corridor_table():
+    pts = [(math.cos(math.radians(30 + 60 * i)) * .52, math.sin(math.radians(30 + 60 * i)) * .52) for i in range(6)]
+    slab('Table top', pts, .725, .745, 'BinderBlue', .004)
+    slab('Table edge', pts, .72, .725, 'PlasticBlack', 0)
+    for i, c in enumerate(('StoolTeal', 'StoolPink', 'StoolYellow', 'BinderGreen')):
+        a = math.radians(45 + i * 90); sx, sy = math.cos(a) * .78, math.sin(a) * .78
+        tube('Arm', [(math.cos(a) * .12, math.sin(a) * .12, .1), (sx, sy, .1), (sx, sy, .43)], .02, 'SteelBlack', .06)
+        cyl('Stool', (sx, sy, .43), (sx, sy, .46), .16, c, 24)
+        cyl('Stool rim', (sx, sy, .425), (sx, sy, .432), .162, 'PlasticBlack', 24)
+    tube('Base', [(-.12, 0, .1), (.12, 0, .1)], .025, 'SteelBlack', 0)
+    for a in (0, 90):
+        r = math.radians(a)
+        tube('Foot', [(-math.cos(r) * .55, -math.sin(r) * .55, .03), (math.cos(r) * .55, math.sin(r) * .55, .03)], .025, 'SteelBlack', 0)
+    cyl('Column', (0, 0, .03), (0, 0, .72), .035, 'SteelBlack', 16)
+    tube('Top frame', [(-.4, 0, .7), (.4, 0, .7)], .02, 'SteelBlack', 0)
+    tube('Top frame', [(0, -.4, .7), (0, .4, .7)], .02, 'SteelBlack', 0)
+    finish('CorridorTable')
+
+def trash_bin():
+    cyl('Bin', (0, 0, 0), (0, 0, .42), .14, 'PlasticGrey', 24, .17)
+    cyl('Bin rim', (0, 0, .42), (0, 0, .45), .175, 'PlasticGrey', 24)
+    box('Lid flap', (0, 0, .455), (.24, .26, .012), 'PlasticBlack', .004)
+    finish('TrashBin')
+
+def key_shelf():
+    box('Shelf board', (0, 0, 0), (.7, .5, .025), 'WoodLight', .004)
+    box('Front lip', (0, .245, .02), (.7, .012, .04), 'WoodLight', .003)
+    for x in (-.28, .28):
+        box('Bracket', (x, -.2, -.08), (.02, .08, .14), 'SteelBlack', .003)
+        tube('Bracket', [(x, -.24, -.15), (x, .1, -.01)], .006, 'SteelBlack', 0)
+    finish('KeyShelf')
+
+def water_dispenser():
+    box('Cabinet', (0, 0, .5), (.32, .33, 1.0), 'PlasticWhite', .02, 3)
+    box('Drip tray', (0, .16, .75), (.2, .06, .02), 'PlasticGrey', .004)
+    for x in (-.05, .05): box('Tap', (x, .17, .86), (.035, .03, .05), 'BinderBlue' if x < 0 else 'BinderRed', .006)
+    cyl('Bottle', (0, 0, 1.0), (0, 0, 1.38), .13, 'GlassDark', 24)
+    cyl('Bottle neck', (0, 0, 1.38), (0, 0, 1.42), .05, 'GlassDark', 16)
+    finish('WaterDispenser')
+
+# --- Grey steel 4-drawer filing cabinet (the standard Thai government-office cabinet).
+def filing_cabinet():
+    W, D, H = .47, .62, 1.32
+    box('Body', (0, 0, H / 2), (W, D, H), 'SteelGrey', .006)
+    box('Plinth', (0, .02, .025), (W - .02, D - .04, .05), 'SteelBlack', .002)
+    for i in range(4):
+        z = .07 + i * .31 + .15
+        box('Drawer', (0, D / 2 + .004, z), (W - .03, .012, .29), 'SteelGrey', .004)
+        box('Pull', (0, D / 2 + .02, z + .05), (.13, .02, .02), 'Chrome', .006)
+        box('Label holder', (0, D / 2 + .012, z + .1), (.09, .004, .04), 'Chrome', .001)
+        box('Label', (0, D / 2 + .015, z + .1), (.075, .002, .03), 'Paper', 0)
+    cyl('Lock', (.17, D / 2, H - .04), (.17, D / 2 + .012, H - .04), .012, 'Chrome', 12)
+    finish('FilingCabinet')
+
+# --- Fabric desk partition between facing staff desks. Origin: panel centre.
+def desk_divider():
+    W, H = 3.6, .42
+    box('Panel', (0, 0, 0), (W - .04, .03, H - .04), 'FabricPanel', .004)
+    for z in (-H / 2 + .01, H / 2 - .01): box('Frame', (0, 0, z), (W, .036, .02), 'Aluminium', .004)
+    for x in (-W / 2 + .01, -W / 6, W / 6, W / 2 - .01): box('Frame', (x, 0, 0), (.02, .036, H), 'Aluminium', .004)
+    for i, x in enumerate((-1.2, 0, 1.2)):
+        for s in (-1, 1):
+            box('Memo', (x + s * .25, s * .017, .05 + .03 * s), (.1, .002, .1), 'BinderYellow' if (i + s) % 2 else 'Paper', 0, 1, (0, .06 * s, 0))
+    finish('DeskDivider')
+
+# ================================================================ scanned props
+# Real-world CC0 scans from Poly Haven (ArtSource/Downloads/PolyHaven, credited in CHARACTER_CREDITS.md). Each keeps
+# its photographed textures; they become AHP_Scan_* finishes (albedo, URP metallic/smoothness, OpenGL normal).
+import shutil
+SCANS = ROOT / 'ArtSource/Downloads/PolyHaven'
+SCAN_SPECS = {}
+def scan_finish(pid, mat):
+    """Turns one imported glTF material into an AHP_Scan_* finish; returns the material to use."""
+    imgs = {}
+    for n in mat.node_tree.nodes:
+        if n.type == 'TEX_IMAGE' and n.image:
+            stem = Path(n.image.filepath).stem.lower()
+            for key in ('diff', 'nor_gl', 'arm', 'rough'):
+                if '_' + key in stem: imgs[key] = n.image
+    if 'diff' not in imgs:  # untextured parts (a clock's glass) use the shared glass finish
+        return MATS['Glass']
+    name = 'Scan_' + ''.join(c for c in Path(imgs['diff'].filepath).stem.replace('_diff_1k', '') if c.isalnum() or c == '_')
+    if name not in SCAN_SPECS:
+        for key, suffix in (('diff', 'Albedo'), ('nor_gl', 'Normal')):  # re-encoded as real PNG (Unity picks the decoder by extension)
+            im = imgs[key]; im.filepath_raw = str(TEX / f'AHP_{name}_{suffix}.png'); im.file_format = 'PNG'; im.save()
+        src = imgs.get('arm') or imgs.get('rough')
+        w, h = src.size; px = np.array(src.pixels[:], dtype=np.float32).reshape(h, w, 4)
+        if 'arm' in imgs: metal, rough = px[..., 2], px[..., 1]
+        else: metal, rough = np.zeros((h, w), np.float32), px[..., 0]
+        ms = np.dstack([metal, metal, metal, 1 - rough])
+        out = bpy.data.images.new(f'AHP_{name}_MS', w, h, alpha=True); out.colorspace_settings.name = 'Non-Color'
+        out.pixels.foreach_set(np.ascontiguousarray(ms, dtype=np.float32).ravel())
+        out.filepath_raw = str(TEX / f'AHP_{name}_MS.png'); out.file_format = 'PNG'; out.save(); bpy.data.images.remove(out)
+        SCAN_SPECS[name] = {'name': 'AHP_' + name, 'color': [1, 1, 1], 'metallic': 0, 'roughness': .5, 'emission': 0, 'alpha': 1, 'textured': True}
+    existing = bpy.data.materials.get('AHP_' + name)  # a second import of the same scan reuses the first finish
+    if existing and existing != mat: return existing
+    mat.name = 'AHP_' + name
+    return mat
+
+def scanned(prop, pid, yaw=180, wall=False, scale=1.0, copies=((0, 0, 0, 0),)):
+    """Imports ArtSource/Downloads/PolyHaven/<pid>, faces it to +Y (the prop front), puts the origin on the floor
+    (wall=True: on the wall plane at the item's centre) and exports it as <prop>.fbx. copies: (dx, dy, dz, yaw deg) stack."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(SCANS / pid / (pid + '.gltf')))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    for o in new:
+        if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in meshes:
+        for slot in o.material_slots:
+            if slot.material: slot.material = scan_finish(pid, slot.material)
+    pieces = []
+    for dx, dy, dz, rz in copies:
+        for o in meshes:
+            c = o.copy(); c.data = o.data.copy(); scene.collection.objects.link(c)
+            c.rotation_mode = 'XYZ'; c.rotation_euler = (0, 0, math.radians(yaw + rz)); c.scale = (scale,) * 3; c.data.transform(Matrix.Translation((dx, dy, dz)))  # glTF import leaves quaternion mode on
+            pieces.append(c)
+    for o in meshes: bpy.data.objects.remove(o, do_unlink=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in pieces: o.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if len(pieces) > 1: bpy.ops.object.join()
+    body = bpy.context.view_layer.objects.active; body.name = prop
+    vs = [v.co for v in body.data.vertices]
+    lo = Vector([min(v[k] for v in vs) for k in range(3)]); hi = Vector([max(v[k] for v in vs) for k in range(3)])
+    if wall: shift = Vector((-(lo.x + hi.x) / 2, -lo.y, -(lo.z + hi.z) / 2))
+    else: shift = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+    body.data.transform(Matrix.Translation(shift))
+    bpy.ops.object.select_all(action='DESELECT'); body.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=str(OUT / (prop + '.fbx')), use_selection=True, axis_forward='-Z', axis_up='Y',
+                             apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, bake_anim=False,
+                             path_mode='STRIP', mesh_smooth_type='FACE', add_leaf_bones=False)
+    tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
+    body.name = prop + '_scan'
+    EXPORTED.append((prop, [body], tris)); print('EXPORTED', prop, tris, 'tris (scan', pid + ')', 'size', tuple(round(x, 3) for x in (hi - lo)))
+
+filing_cabinet(); desk_divider()
+lecture_chair(); teacher_desk(); staff_desk('StaffDesk', 'A'); staff_desk('StaffDeskB', 'B'); staff_desk('StaffDeskC', 'C')
+backpack('BackpackNavy', 'BagNavy'); backpack('BackpackGrey', 'BagGrey'); water_bottle(); paper_sheets(); snake_plant(); wall_calendar()
+room_plate(); flag_sign(); exit_sign(); desk_nameplate()
+sign_board('DeptSign', 1.5, .36, 'Dept', 'SignNavy'); sign_board('LevelSign', .6, .45); sign_board('DirectoryBoard', .9, .7, 'Directory')
+sign_board('PatchChart', .6, .42, 'PatchChart'); sign_board('SmallSign', .2, .28)
+poster('Poster', .297, .42); poster('PosterWide', .42, .297)
+a4_notice('NoticeLights', 'Notice_Lights'); a4_notice('NoticeNoFood', 'Notice_NoFood'); a4_notice('NoticeDoor', 'Notice_Door')
+office_chair('OfficeChair', 'FabricCharcoal'); office_chair('LabChair', 'FabricMaroon')
+lab_workstation(); server_rack(); network_cabinet(); low_cabinet(); bookshelf()
+whiteboard('Whiteboard480', 4.8); whiteboard('Whiteboard400', 4.0); chalkboard('Chalkboard480', 4.8, 'Chalk_1')
+class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); key_shelf(); water_dispenser()
+fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
+projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
+corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3); carton('CartonOpen', .5, .38, .32, True); mop_bucket(); fire_door()
+scanned('WetFloorSign', 'WetFloorSign_01'); scanned('WallClock', 'wall_clock', wall=True)
+scanned('PlasticChair', 'SchoolChair_01')
+scanned('ChairStack', 'SchoolChair_01', copies=[(0, -k * .03, k * .085, 0) for k in range(5)])
+scanned('MonoblocChair', 'plastic_monobloc_chair_01'); scanned('SteelDesk', 'metal_office_desk')
+scanned('FireAlarm', 'fire_alarm', wall=True); scanned('ElectricPanel', 'power_box_01', wall=True)
+scanned('CrateRed', 'plastic_crate_01'); scanned('WaterGallon', 'plastic_bottle_gallon'); scanned('TrashBag', 'trashbag')
+scanned('PushBroom', 'plastic_broom'); scanned('Clipboard', 'clipboard'); scanned('Notepads', 'office_notepads')
+scanned('Stationery', 'stationery_supplies'); scanned('Stapler', 'vintage_stapler'); scanned('Binders', 'binder_notebook')
+scanned('MetalRack', 'worn_metal_rack'); scanned('PothosPot', 'potted_plant_02'); scanned('CleanerBottle', 'multi_cleaner_bottle')
+scanned('BleachBottle', 'bleach_bottle'); scanned('TripodScreen', 'projector_screen'); scanned('CartonWorn', 'cardboard_box_01')
+_spec = json.loads((OUT / 'PropMaterials.json').read_text())
+(OUT / 'PropMaterials.json').write_text(json.dumps(_spec + list(SCAN_SPECS.values()), indent=1))
+print('SCAN FINISHES', len(SCAN_SPECS))
+# Models that are no longer built (e.g. the old modelled-text door plates) are removed with their import settings.
+built = {p for p, _, _ in EXPORTED}
+for old in OUT.glob('*.fbx'):
+    if old.stem not in built:
+        old.unlink(); meta = old.with_name(old.name + '.meta')
+        if meta.exists(): meta.unlink()
+        print('REMOVED', old.name)
+
+# ---------------------------------------------------------------- review renders
+# Wall items are lifted to a typical mounting height; ceiling items hang from 3.1 m.
+LIFT = {'CeilingFan': 1.6, 'Projector': 2.4, 'ProjectorScreen': 2.6, 'NoticeBoard': 1, 'DirectoryBoard': 1.5, 'LevelSign': 1.6,
+        'CurtainsOpen': 2.7, 'CurtainsClosed': 2.7, 'CurtainsHalf': 2.7, 'FlagSign': 2.3, 'ExitSign': 2.3}
+def lift(prop):
+    if prop in LIFT: return LIFT[prop]
+    if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
+    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
+    if prop in ('WallFan', 'ShrineShelf'): return 2.0
+    if prop in ('FireAlarm', 'ElectricPanel'): return 1.4
+    return 0
+for i, (prop, objs, tris) in enumerate(EXPORTED):
+    off = Vector(((i % 8) * 2.6, (i // 8) * -3.0, lift(prop)))
+    for o in objs: o.location += off
+world = bpy.data.worlds.new('Studio'); scene.world = world; world.use_nodes = True
+bg = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.55, .57, .6, 1); bg.inputs[1].default_value = .7
+floor = bpy.data.meshes.new('Floor'); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30); bm.to_mesh(floor); bm.free()
+fl = bpy.data.objects.new('Floor', floor); scene.collection.objects.link(fl)
+fm = bpy.data.materials.new('Floor'); fm.use_nodes = True
+next(n for n in fm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (.62, .62, .6, 1); floor.materials.append(fm)
+sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN')); scene.collection.objects.link(sun)
+sun.data.energy = 3.2; sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(-35)); sun.data.angle = math.radians(8)
+for engine in ('BLENDER_EEVEE_NEXT', 'BLENDER_EEVEE'):
+    try: scene.render.engine = engine; break
+    except TypeError: pass
+scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+scene.render.film_transparent = False; scene.render.image_settings.color_mode = 'RGB'
+scene.view_settings.view_transform = 'AgX' if 'AgX' in [i.identifier for i in bpy.types.ColorManagedViewSettings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
+cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')); scene.collection.objects.link(cam); scene.camera = cam
+
+def shoot(path, target, distance, height, lens=45, yaw=-35):
+    t = Vector(target); a = math.radians(yaw)
+    cam.location = t + Vector((math.sin(a) * distance, -math.cos(a) * distance, height))
+    cam.rotation_euler = (t - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
+    scene.render.filepath = str(REVIEW / path); bpy.ops.render.render(write_still=True)
+
+shoot('Props_Overview.png', (9, -12, .6), 26, 16, 32, -20)
+for old in REVIEW.glob('Prop_*.png'): old.unlink()
+bpy.context.view_layer.update()
+for i, (prop, objs, tris) in enumerate(EXPORTED):
+    off = Vector(((i % 8) * 2.6, (i // 8) * -3.0, lift(prop)))
+    pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
+    lo = Vector([min(p[k] for p in pts) for k in range(3)]); hi = Vector([max(p[k] for p in pts) for k in range(3)])
+    size = max(max(hi - lo), .3)
+    user_south = prop in ('TeacherDesk', 'StaffDesk', 'LabWorkstation', 'ClassTable')
+    shoot('Prop_' + prop + '.png', (lo + hi) / 2, size * 1.9 + .3, size * .3 + .1, 50, -25 if user_south else 155)
+(REVIEW / 'Props_Report.txt').write_text('\n'.join(f'{p}\t{t} tris' for p, _, t in EXPORTED))
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'ArtSource/Blender/AH_Props.blend'))
+print('DONE', len(EXPORTED))

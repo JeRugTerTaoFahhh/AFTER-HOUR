@@ -1,0 +1,48 @@
+# --- Unity: generated, rebuilt on open ---
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.csproj
+*.sln
+*.slnx
+*.unityproj
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+.vs/
+.idea/
+.gradle/
+sysinfo.txt
+crashlytics-build.properties
+
+# --- Local tool caches ---
+/.uv-cache/
+/.uv-python/
+/.uv-tools/
+__pycache__/
+*.pyc
+
+# --- Old manual backups (git replaces these; the files stay on disk) ---
+/Backups/
+
+# --- Blender autosaves ---
+*.blend1
+*.blend2
+
+# --- Large third-party character kits (MakeHuman/MPFB downloads and install, ~1.25 GB).
+#     They never change; keep them on disk. See CHARACTER_CREDITS.md for sources.
+/ArtSource/CharacterSource/Downloads/
+/ArtSource/CharacterSource/BlenderUser/
+
+# --- Personal Claude settings ---
+.claude/settings.local.json

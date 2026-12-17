@@ -1,0 +1,1 @@
+Started=True peakY=10.85 returnedY=0.03 finalMode=Dormant

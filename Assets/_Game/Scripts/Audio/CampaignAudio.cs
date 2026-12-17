@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AfterHours
+{
+    public class CampaignAudio : MonoBehaviour
+    {
+        public bool DuckAmbience;
+        public SlicePlayer player;
+        public SliceGhost ghost;
+        public HorrorAudioLibrary library;
+        [Range(0,1)] public float sfxVolume=.8f,ambienceVolume=.8f,ghostVolume=.8f;
+        readonly HashSet<AudioClip> generated=new HashSet<AudioClip>();
+        bool mixerSfx,mixerAmbience,mixerGhost;
+        readonly Dictionary<string,AudioClip> clips = new Dictionary<string,AudioClip>();
+        // Several verified recordings may share a cue; each play picks one so repeated sounds (steps, doors) never sound identical.
+        readonly Dictionary<string,List<AudioClip>> variants = new Dictionary<string,List<AudioClip>>();
+        // Optional real-world layers: "bed_*" cues loop quietly (crickets, ceiling fans, rain), "distant_*" cues play now and then
+        // from somewhere outside the building (tokay gecko, dogs, motorbikes, a guard's whistle).
+        readonly List<AudioSource> beds = new List<AudioSource>();
+        readonly List<string> distant = new List<string>();
+        float distantTimer = 8;
+        readonly List<AudioSource> voices = new List<AudioSource>();
+        AudioSource ambience, breathing, ui, tension, serverFan, scare;
+        float duckUntil=-1;
+        float gain=.7f, stepTimer, ghostStep;
+        bool paused;
+        public void SetVolume(float value) { gain=value; AudioListener.volume=gain; }
+        public void SetPaused(bool value) { paused=value; AudioListener.pause=value; }
+        void Awake()
+        {
+            if(library==null)library=Resources.Load<HorrorAudioLibrary>("HorrorAudioLibrary");
+            if(library!=null)foreach(var entry in library.entries)if(entry.clip!=null&&entry.licenseVerified&&!string.IsNullOrWhiteSpace(entry.license)&&!string.IsNullOrWhiteSpace(entry.sourceUrl))
+            {
+                if(!variants.TryGetValue(entry.cue,out var list))variants[entry.cue]=list=new List<AudioClip>();
+                list.Add(entry.clip); clips[entry.cue]=list[0];
+            }
+            foreach(string name in new[]{"hum","breath","step","knock","chair","door","pickup","milestone","sting","click","stairs","fan"})if(!clips.ContainsKey(name)){var clip=Synthesize(name);clips[name]=clip;generated.Add(clip);}
+            ambience=Source("Building ambience",false); ambience.clip=Cue("night_ambience","hum"); ambience.loop=true; ambience.volume=.12f; ambience.Play();
+            breathing=Source("Professor breathing",true); breathing.clip=clips["breath"]; breathing.loop=true; breathing.minDistance=1; breathing.maxDistance=16;
+            ui=Source("UI",false); ui.ignoreListenerPause=true;
+            scare=Source("Jumpscare",false); scare.ignoreListenerPause=true; scare.priority=0;
+            tension=Source("Chase tension",false);tension.clip=Cue("chase_tension","sting");tension.loop=true;tension.volume=.12f;
+            serverFan=Source("Server ventilation",true);serverFan.transform.position=new Vector3(10,4.8f,10); foreach(var item in FindObjectsByType<CampaignInteractable>()) { if(item.action!=CampaignInteractable.Action.Terminal)continue; serverFan.transform.position=item.transform.position; break; }serverFan.clip=clips["fan"];serverFan.loop=true;serverFan.volume=0;serverFan.Play();
+            for(int i=0;i<12;i++) voices.Add(Source("World voice "+i,true));
+            foreach(var cue in variants.Keys)
+            {
+                if(cue.StartsWith("bed_")) { var bed=Source("Ambience bed "+cue.Substring(4),false); bed.clip=clips[cue]; bed.loop=true; bed.volume=0; bed.time=Random.Range(0,bed.clip.length*.9f); bed.Play(); beds.Add(bed); if(library!=null)bed.outputAudioMixerGroup=library.ambience; }
+                else if(cue.StartsWith("distant_")) distant.Add(cue);
+            }
+            if(library!=null){ambience.outputAudioMixerGroup=library.ambience;serverFan.outputAudioMixerGroup=library.ambience;breathing.outputAudioMixerGroup=library.ghost;tension.outputAudioMixerGroup=library.ghost;ui.outputAudioMixerGroup=library.sfx;scare.outputAudioMixerGroup=library.sfx;}
+            SetBusVolumes(PlayerPrefs.GetFloat("AH_SFX",.8f),PlayerPrefs.GetFloat("AH_Ambience",.8f),PlayerPrefs.GetFloat("AH_Ghost",.8f));
+        }
+        AudioClip Cue(string preferred, string fallback)
+        {
+            return clips.TryGetValue(preferred, out var clip) ? clip : clips[fallback];
+        }
+        public void PlayDoor(bool opening, Vector3 position)
+        {
+            string cue = opening ? "door_open" : "door_close";
+            PlayAt(clips.ContainsKey(cue) ? cue : "door", position, .45f);
+        }
+        AudioSource Source(string name,bool spatial)
+        {
+            var o=new GameObject(name); o.transform.SetParent(transform,false);
+            var s=o.AddComponent<AudioSource>(); s.playOnAwake=false; s.spatialBlend=spatial?1:0; s.rolloffMode=AudioRolloffMode.Linear; s.minDistance=1; s.maxDistance=22; return s;
+        }
+        public void SetBusVolumes(float sfx,float ambient,float ghostGain)
+        {
+            sfxVolume=Mathf.Clamp01(sfx);ambienceVolume=Mathf.Clamp01(ambient);ghostVolume=Mathf.Clamp01(ghostGain);
+            PlayerPrefs.SetFloat("AH_SFX",sfxVolume);PlayerPrefs.SetFloat("AH_Ambience",ambienceVolume);PlayerPrefs.SetFloat("AH_Ghost",ghostVolume);
+            if(library?.mixer!=null&&library.useExposedMixerParameters){mixerSfx=library.sfx!=null&&library.mixer.SetFloat("SFXVol",Db(sfxVolume));mixerAmbience=library.ambience!=null&&library.mixer.SetFloat("AmbienceVol",Db(ambienceVolume));mixerGhost=library.ghost!=null&&library.mixer.SetFloat("GhostVol",Db(ghostVolume));}
+        }
+        static float Db(float value)=>value<=.0001f?-80:20*Mathf.Log10(value);
+        public void PlayUI(string name) { if(clips.TryGetValue(name,out var clip)) ui.PlayOneShot(clip,.55f*(mixerSfx?1:sfxVolume)); }
+        AudioClip Pick(string name)
+        {
+            if(!clips.TryGetValue(name,out var clip)) return null;
+            if(variants.TryGetValue(name,out var options)&&options.Count>1) clip=options[Random.Range(0,options.Count)];
+            return clip;
+        }
+        // Jumpscares cut through everything: full volume on their own 2D voice, with ambience, beds and chase music ducked for a moment.
+        public void PlayScare(string name="sting",float volume=1)
+        {
+            var clip=Pick(name); if(clip==null) return;
+            scare.PlayOneShot(clip,Mathf.Clamp01(volume)*(mixerSfx?1:Mathf.Max(.5f,sfxVolume)));
+            duckUntil=Time.unscaledTime+2.5f;
+        }
+        public void PlayAt(string name,Vector3 position,float volume=.5f,float reach=22)
+        {
+            var clip=Pick(name); if(clip==null) return;
+            AudioSource voice=null; foreach(var v in voices) if(!v.isPlaying) { voice=v; break; }
+            if(voice==null) return;
+            bool isGhost=name.StartsWith("ghost_")||name=="breath"||name=="sting"||(name=="step"&&ghost!=null&&Vector3.Distance(position,ghost.transform.position)<1);
+            if(library!=null)voice.outputAudioMixerGroup=isGhost?library.ghost:library.sfx;
+            voice.transform.position=position; voice.maxDistance=reach; voice.volume=Mathf.Clamp01(volume)*(isGhost?(mixerGhost?1:ghostVolume):(mixerSfx?1:sfxVolume)); voice.pitch=Random.Range(.94f,1.06f); voice.clip=clip; voice.Play();
+        }
+        void Update()
+        {
+            bool duck=DuckAmbience||Time.unscaledTime<duckUntil;
+            ambience.volume=(duck?.015f:.12f)*(mixerAmbience?1:ambienceVolume);
+            foreach(var bed in beds) bed.volume=(duck?.01f:.07f)*(mixerAmbience?1:ambienceVolume);
+            tension.volume=(Time.unscaledTime<duckUntil?.03f:.12f)*(mixerGhost?1:ghostVolume);
+            serverFan.volume=CampaignDirector.Instance!=null&&CampaignDirector.Instance.CurrentFloor==3?.08f*(mixerAmbience?1:ambienceVolume):0;
+            if(paused||CampaignDirector.Instance==null||CampaignDirector.Instance.InputBlocked) return;
+            if(distant.Count>0&&player!=null&&(distantTimer-=Time.deltaTime)<=0)
+            {
+                // Somewhere beyond the windows: 18-35 m away on a random bearing, so it pans and fades like a real outdoor sound.
+                float bearing=Random.value*Mathf.PI*2, range=Random.Range(18f,35f);
+                var at=player.transform.position+new Vector3(Mathf.Cos(bearing)*range,Random.Range(-2f,3f),Mathf.Sin(bearing)*range);
+                PlayAt(distant[Random.Range(0,distant.Count)],at,.9f,40); distantTimer=Random.Range(9f,26f);
+            }
+            if(player!=null&&player.Noise>.1f)
+            {
+                stepTimer-=Time.deltaTime;
+                if(stepTimer<=0) { PlayAt(GetComponent<FloorRegistry>()?.OnStairs==true?"stairs":"step",player.transform.position,.15f); stepTimer=player.Noise>.8f?.32f:.55f; }
+            }
+            bool active=ghost!=null&&ghost.State!=SliceGhost.Mode.Dormant;
+            if(active&&ghost.State==SliceGhost.Mode.Chase) { if(!tension.isPlaying)tension.Play(); } else if(tension.isPlaying)tension.Stop();
+            if(active)
+            {
+                var breathClip = Cue(ghost.State == SliceGhost.Mode.Chase || ghost.State == SliceGhost.Mode.Detection ? "ghost_heavy_breath" : "ghost_patrol_breath", "breath");
+                if (breathing.clip != breathClip) { breathing.Stop(); breathing.clip = breathClip; }
+                breathing.transform.position=ghost.transform.position+Vector3.up*1.4f;
+                breathing.volume=(ghost.State==SliceGhost.Mode.Chase?.5f:ghost.State==SliceGhost.Mode.Detection?.4f:ghost.State==SliceGhost.Mode.Search?.2f:.25f)*(mixerGhost?1:ghostVolume);
+                breathing.pitch=ghost.State==SliceGhost.Mode.Chase?1.2f:ghost.State==SliceGhost.Mode.Search?.8f:1;
+                if(!breathing.isPlaying) breathing.Play();
+                ghostStep-=Time.deltaTime;
+                if(ghostStep<=0&&ghost.State!=SliceGhost.Mode.Detection) { string cue = ghost.State == SliceGhost.Mode.Chase ? "ghost_run" : Vector3.Distance(player.transform.position,ghost.transform.position)>8 ? "ghost_distant_step" : "ghost_close_step"; PlayAt(clips.ContainsKey(cue) ? cue : "step",ghost.transform.position,.55f); ghostStep=ghost.State==SliceGhost.Mode.Chase?.28f:.75f; }
+            }
+            else if(breathing.isPlaying) breathing.Stop();
+        }
+        static AudioClip Synthesize(string kind)
+        {
+            const int rate=22050;
+            float duration=kind=="fan"?4:kind=="hum"?4:kind=="breath"?2.5f:kind=="chair"?1.2f:kind=="door"?.9f:kind=="sting"?1.1f:kind=="milestone"?.6f:kind=="pickup"?.12f:kind=="click"?.04f:.35f;
+            var data=new float[Mathf.CeilToInt(duration*rate)]; var random=new System.Random(79+kind.Length); float filtered=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/rate, p=t/duration, n=(float)random.NextDouble()*2-1;
+                filtered=Mathf.Lerp(filtered,n,kind=="hum"?.015f:.15f);
+                float s;
+                switch(kind)
+                {
+                    case "hum": s=.14f*Mathf.Sin(2*Mathf.PI*50*t)+filtered*.7f; break;
+                    case "breath": s=filtered*Mathf.Pow(Mathf.Sin(Mathf.PI*p),2)*.9f+.05f*Mathf.Sin(t*2*Mathf.PI*63); break;
+                    case "fan": s=.08f*Mathf.Sin(2*Mathf.PI*72*t)+.035f*Mathf.Sin(2*Mathf.PI*144*t)+filtered*.16f; break;
+                    case "stairs": float echo=Mathf.Max(0,t-.07f); s=filtered*Mathf.Exp(-t*28)+.25f*Mathf.Sin(t*2*Mathf.PI*96)*Mathf.Exp(-t*17)+(t>.07f?.09f*Mathf.Sin(echo*2*Mathf.PI*96)*Mathf.Exp(-echo*19):0); break;
+                    case "step": s=(filtered*.65f+Mathf.Sin(t*2*Mathf.PI*85)*.3f)*Mathf.Exp(-t*20); break;
+                    case "knock": s=(n*.1f+Mathf.Sin(t*2*Mathf.PI*130)*.6f)*Mathf.Exp(-t*25); break;
+                    case "chair": s=(filtered*.6f+Mathf.Sin(t*2*Mathf.PI*(320+50*Mathf.Sin(t*18)))*.2f)*Mathf.Sin(Mathf.PI*p); break;
+                    case "door": s=(filtered*.3f+Mathf.Sin(t*2*Mathf.PI*(140+t*100))*.2f)*Mathf.Sin(Mathf.PI*p); break;
+                    case "pickup": s=Mathf.Sin(t*2*Mathf.PI*(880+440*p))*.3f*(1-p); break;
+                    case "milestone": float frequency=p<.33f?523:p<.66f?659:784; s=Mathf.Sin(t*2*Mathf.PI*frequency)*.25f*(1-p); break;
+                    case "sting": s=(Mathf.Sin(t*2*Mathf.PI*57)+Mathf.Sin(t*2*Mathf.PI*61)+Mathf.Sin(t*2*Mathf.PI*466)+Mathf.Sin(t*2*Mathf.PI*494)+n*1.5f)*.3f*Mathf.Pow(1-p,2); break;
+                    default: s=filtered*.3f*(1-p); break;
+                }
+                float edge=Mathf.Min(1,t/.005f)*Mathf.Min(1,(duration-t)/.005f);
+                data[i]=Mathf.Clamp(s*edge,-.9f,.9f);
+            }
+            var clip=AudioClip.Create("AH_generated_"+kind,data.Length,1,rate,false); clip.SetData(data,0); return clip;
+        }
+        void OnDestroy() { foreach(var clip in generated) if(clip!=null) Destroy(clip); AudioListener.pause=false; }
+    }
+}

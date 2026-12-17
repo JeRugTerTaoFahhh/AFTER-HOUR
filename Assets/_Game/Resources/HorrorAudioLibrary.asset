@@ -1,0 +1,446 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf093cb7b110b04ba891b44d9ff3c0c, type: 3}
+  m_Name: HorrorAudioLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.HorrorAudioLibrary
+  entries:
+  - cue: step
+    clip: {fileID: 8300000, guid: cae2f7afa883db94e99842e67788bd40, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: step
+    clip: {fileID: 8300000, guid: 5943cdda04b9908488638861a5319e73, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: step
+    clip: {fileID: 8300000, guid: 05debe258a6e90f4398d9d9b1494394d, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: step
+    clip: {fileID: 8300000, guid: 6c291ee4bb66bd54ebc6ce5eae26c31c, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: step
+    clip: {fileID: 8300000, guid: 28836ee14cf6a7e44a68d0c1e55a6ddc, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: 55aa8f7c13ff2364394cee5899f9b4b5, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: b8a946800ede01446bf64c78058e19b9, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: aee1d55ae0010e24f8f2be45cc7bdcc5, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: 4d365fb1047465f4c96828755ac196ab, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: 39497796a7fd01d48a3b309aab1ed66a, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: stairs
+    clip: {fileID: 8300000, guid: ec37e160cdd1b484da8b7a17820ad200, type: 3}
+    sourceUrl: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+    author: Fantozzi
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: d06de48cc31dbbd42827af0800734556, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: 38b2c5ca72f7d5148ada922da0f514bc, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 206b02a346acaaf4aa462facfaf65a3f, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: f1db029d4fd595042af9401182a0e7e6, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: aabe00ad2db815a4ea7738399ece4401, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 47d91d9c4e0a7f146b5a901cb7871645, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: 93a3bc2092b183e44b7b3a1723cde1c5, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: 21829b06f7696f944948e9107b071fc2, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 3107885508d19b5499b4c4f9ea23bae3, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: 6a0173ee431dcf64cabda7fa5df3c148, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: 7fc9542c6fd59d748924f34eb6805dd4, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 0b1e577345cbe014faa3f0461b9be485, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: 07ddaea12654d4b40bf3f27095c567d6, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: 0bb92134db8272f4c91592a36b5cd89a, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 6811f81ec9794e44a960f72adad4f4e2, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: 116abc257044f384e836076385a9b366, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: b164ea0313efa4e478bb09cfae7a0bc2, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: 2bc89177d0251a246bbc642ea94feef0, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_close_step
+    clip: {fileID: 8300000, guid: e343889317bd2434ebd0374a13eba0f6, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_distant_step
+    clip: {fileID: 8300000, guid: c2d9591c145677b43a436af0870135b4, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_run
+    clip: {fileID: 8300000, guid: b16ec6b5b7571594bbd86c86ee9bc63e, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: 24549e2765766334fad1361e9b972912, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: 371db85fb8f86864eb3ba093bf748639, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: 85cd7ba5a7ffc2f41b72887beb94e6c5, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: 14613c63ccd075f47a33e0c476d688b8, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: 54115cd74655128439c32f9b0762d515, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_open
+    clip: {fileID: 8300000, guid: dae5522ded7c1ff48a19c69eef86c245, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: 1a68fe0ac2d42584d8df778a0221a77d, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: 24cc0b8c391849d4489b45d5d078c719, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: a066c6258a15df54fa7af7b4da3f6455, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: fef0a71f59db6444f8ad70aed12c55f9, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: 517bf455da59bd349ba3a5b7fd9ad434, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: a72f74abfd6316f44a8b5c0582019e46, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door_close
+    clip: {fileID: 8300000, guid: 3b16969d89ef24f46bcffd96b3fad249, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: door
+    clip: {fileID: 8300000, guid: 6dfecdbe5798b07479b6e3dcb9ab07e9, type: 3}
+    sourceUrl: https://opengameart.org/content/door-open-door-close-set
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: e4a2fbcbc411a3744b22a632575c5a96, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: 3c5191fd966679e4e903c4a770e38375, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: 335468b4abc20a04dafa0221c23dce78, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: chair
+    clip: {fileID: 8300000, guid: bb6b736d4c2e065479b8db4c8ef94d8d, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair
+    clip: {fileID: 8300000, guid: 728c7f868a10b044cbe359f492671286, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair
+    clip: {fileID: 8300000, guid: d482562f04b96564bb8b808e27fedd0a, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: chair
+    clip: {fileID: 8300000, guid: afe350c246841ec408cad43263aefa1c, type: 3}
+    sourceUrl: https://kenney.nl/assets/rpg-audio
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: pickup
+    clip: {fileID: 8300000, guid: 630848bbbd84ca54f9984412984bdbfa, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: pickup
+    clip: {fileID: 8300000, guid: 4703638bde0bc9f4ca66a9a0a629e662, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: click
+    clip: {fileID: 8300000, guid: f052fd82ee0a49349b4d38e2b2180eb1, type: 3}
+    sourceUrl: https://opengameart.org/content/sfx-circuit-breaker
+    author: CleytonKauffman
+    license: CC0
+    licenseVerified: 1
+  - cue: click
+    clip: {fileID: 8300000, guid: 2c3d75246eddddd4b9d909a094d98938, type: 3}
+    sourceUrl: https://opengameart.org/content/sfx-circuit-breaker
+    author: CleytonKauffman
+    license: CC0
+    licenseVerified: 1
+  - cue: click
+    clip: {fileID: 8300000, guid: 2c743cd404e29d5468e71cb6621cdbad, type: 3}
+    sourceUrl: https://opengameart.org/content/10-clicks-and-switches
+    author: StarNinjas
+    license: CC0
+    licenseVerified: 1
+  - cue: milestone
+    clip: {fileID: 8300000, guid: b5d8f2a94a0121246925ea24db1a100d, type: 3}
+    sourceUrl: https://kenney.nl/assets/interface-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_patrol_breath
+    clip: {fileID: 8300000, guid: 7ca45d1c8f2075a409c2a60e3443d222, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-breath
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: breath
+    clip: {fileID: 8300000, guid: 9703265c73cfff043b961a149883f444, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-breath
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_heavy_breath
+    clip: {fileID: 8300000, guid: d9635624e2069914b9259e02a1cdf9b6, type: 3}
+    sourceUrl: https://opengameart.org/content/breathing-tired
+    author: mikeask
+    license: CC0
+    licenseVerified: 1
+  - cue: sting
+    clip: {fileID: 8300000, guid: 9ce765703bb94e74d9d27306f2d6eaaa, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: sting
+    clip: {fileID: 8300000, guid: 6b3766df3e7ca754b9fba5f8337a0c0d, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: chase_tension
+    clip: {fileID: 8300000, guid: 4a350f1b75be4e641b969856c29a6552, type: 3}
+    sourceUrl: https://opengameart.org/content/4-atmospheric-ghostly-loops
+    author: Independent.nu
+    license: CC0
+    licenseVerified: 1
+  - cue: night_ambience
+    clip: {fileID: 8300000, guid: 0b8b924c6abf1494cab652c50eefadcc, type: 3}
+    sourceUrl: https://opengameart.org/content/4-atmospheric-ghostly-loops
+    author: Independent.nu
+    license: CC0
+    licenseVerified: 1
+  - cue: fan
+    clip: {fileID: 8300000, guid: db194270247d9c94286eae796bf4394e, type: 3}
+    sourceUrl: https://opengameart.org/content/sound-effect-large-fan-loop
+    author: Kresiek The Furry
+    license: CC0
+    licenseVerified: 1
+  - cue: bed_crickets
+    clip: {fileID: 8300000, guid: 0529b18211cada448ad714ef43f8747e, type: 3}
+    sourceUrl: https://opengameart.org/content/crickets-ambient-noise-loopable
+    author: Wolfgang_
+    license: CC0
+    licenseVerified: 1
+  - cue: distant_dog
+    clip: {fileID: 8300000, guid: 1c1eff3e4c1619640b242f23b1cc15f7, type: 3}
+    sourceUrl: https://opengameart.org/content/dog-sounds
+    author: pauliuw
+    license: CC0
+    licenseVerified: 1
+  - cue: distant_dog
+    clip: {fileID: 8300000, guid: 863af19d072a14143a13a3e94aa44bf7, type: 3}
+    sourceUrl: https://opengameart.org/content/dog-sounds
+    author: pauliuw
+    license: CC0
+    licenseVerified: 1
+  - cue: distant_dog
+    clip: {fileID: 8300000, guid: b586e403af3a0b24b94bccc54f05198f, type: 3}
+    sourceUrl: https://opengameart.org/content/dog-sounds
+    author: pauliuw
+    license: CC0
+    licenseVerified: 1
+  mixer: {fileID: 24100000, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}
+  useExposedMixerParameters: 0
+  sfx: {fileID: 8196583782748385138, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}
+  ambience: {fileID: -238489537729499787, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}
+  ghost: {fileID: -5422754340157599673, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}

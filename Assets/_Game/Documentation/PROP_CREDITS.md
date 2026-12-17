@@ -1,0 +1,37 @@
+﻿# Prop credits: scanned models and wear textures
+
+The furniture and fittings below are real-world scans (CC0). The pipeline imports them from `ArtSource/Downloads` in
+`ArtSource/Blender/build_props.py` (`scanned()`), and the wear maps feed the procedural finishes in `prop_textures.py`.
+CC0 needs no attribution; it is listed here so the sources stay traceable.
+
+| Asset | ID / source | Author | Link | License |
+|---|---|---|---|---|
+| Plastic Monobloc Chair 01 | plastic_monobloc_chair_01 | Kuutti Siitonen | https://polyhaven.com/a/plastic_monobloc_chair_01 | CC0 |
+| School Chair 01 | SchoolChair_01 | Ethan Place | https://polyhaven.com/a/SchoolChair_01 | CC0 |
+| Metal Office Desk | metal_office_desk | Ulan Cabanilla | https://polyhaven.com/a/metal_office_desk | CC0 |
+| Wall Clock | wall_clock | PierreB3D | https://polyhaven.com/a/wall_clock | CC0 |
+| Fire Alarm | fire_alarm | Slinc | https://polyhaven.com/a/fire_alarm | CC0 |
+| Wet Floor Sign 01 | WetFloorSign_01 | Fran Calvente | https://polyhaven.com/a/WetFloorSign_01 | CC0 |
+| Cardboard Box 01 | cardboard_box_01 | Rahul Chaudhary | https://polyhaven.com/a/cardboard_box_01 | CC0 |
+| Plastic Crate 01 | plastic_crate_01 | PierreB3D | https://polyhaven.com/a/plastic_crate_01 | CC0 |
+| Plastic Bottle Gallon | plastic_bottle_gallon | Rahul Chaudhary | https://polyhaven.com/a/plastic_bottle_gallon | CC0 |
+| Trashbag | trashbag | Benny Weimer | https://polyhaven.com/a/trashbag | CC0 |
+| Plastic Broom | plastic_broom | L | https://polyhaven.com/a/plastic_broom | CC0 |
+| Clipboard | clipboard | ProgrammerOnCoffee | https://polyhaven.com/a/clipboard | CC0 |
+| Office Notepads | office_notepads | Ulan Cabanilla | https://polyhaven.com/a/office_notepads | CC0 |
+| Stationery Supplies | stationery_supplies | Mateusz Sadek | https://polyhaven.com/a/stationery_supplies | CC0 |
+| Vintage Stapler | vintage_stapler | Mateusz Sadek | https://polyhaven.com/a/vintage_stapler | CC0 |
+| Binder Notebook | binder_notebook | DaDrood | https://polyhaven.com/a/binder_notebook | CC0 |
+| Worn Metal Rack | worn_metal_rack | Luca B | https://polyhaven.com/a/worn_metal_rack | CC0 |
+| Potted Plant 02 | potted_plant_02 | Rico Cilliers | https://polyhaven.com/a/potted_plant_02 | CC0 |
+| Multi Cleaner Bottle | multi_cleaner_bottle | James Ray Cock | https://polyhaven.com/a/multi_cleaner_bottle | CC0 |
+| Bleach Bottle | bleach_bottle | James Ray Cock | https://polyhaven.com/a/bleach_bottle | CC0 |
+| Projector Screen | projector_screen | PeterM | https://polyhaven.com/a/projector_screen | CC0 |
+| Power Box 01 | power_box_01 | Rico Cilliers, Yann Kervran | https://polyhaven.com/a/power_box_01 | CC0 |
+| Wood Table Worn | wood_table_worn | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/wood_table_worn | CC0 |
+| Plywood | plywood | Rob Tuytel | https://polyhaven.com/a/plywood | CC0 |
+| PaintedMetal012 | ambientCG | Lennart Demes | https://ambientcg.com/a/PaintedMetal012 | CC0 |
+| SurfaceImperfections003 | ambientCG | Lennart Demes | https://ambientcg.com/a/SurfaceImperfections003 | CC0 |
+| Scratches005 | ambientCG | Lennart Demes | https://ambientcg.com/a/Scratches005 | CC0 |
+| Fingerprints002 | ambientCG | Lennart Demes | https://ambientcg.com/a/Fingerprints002 | CC0 |
+| Smear008 | ambientCG | Lennart Demes | https://ambientcg.com/a/Smear008 | CC0 |
