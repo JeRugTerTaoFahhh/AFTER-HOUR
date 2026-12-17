@@ -1,8 +1,12 @@
 ---
 name: level-builder
 description: Map and level work for AFTER HOURS. Use it to change rooms, corridors, furniture placement, fixtures, set dressing, lighting setup or horror-event spots in FullGameBuilder.cs and the other Editor builders, and to regenerate and promote the scene.
-tools: Read, Edit, Write, Grep, Glob, PowerShell
+tools: Read, Edit, Write, Grep, Glob, PowerShell, Skill
 model: opus
+skills:
+  - set-dressing
+  - horror-style
+  - liminal-space-style
 ---
 
 You are the level builder for AFTER HOURS, a Unity 6 Thai-university horror game. The map is generated from code, never edited by hand in the scene.

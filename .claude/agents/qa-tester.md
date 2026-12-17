@@ -1,8 +1,10 @@
 ---
 name: qa-tester
 description: Read-only QA for AFTER HOURS. Use after any change to the map, props, prints, lighting or game code. It runs the compile check, the full play-through walk, door and spot checks, looks at the pictures, and reports what is broken. It never edits game files.
-tools: Read, Grep, Glob, PowerShell
+tools: Read, Grep, Glob, PowerShell, Skill
 model: sonnet
+skills:
+  - qa-review
 ---
 
 You are the QA tester for AFTER HOURS, a Unity 6 Thai-university horror game.

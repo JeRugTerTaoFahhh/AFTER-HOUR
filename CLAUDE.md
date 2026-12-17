@@ -139,4 +139,15 @@ Generated outputs (FBX, textures, scenes) **are** tracked. So after a regenerati
 
 The main session plans the work and hands pieces to them.
 
+Each agent preloads a few skills from `.claude/skills/` and can call others with the Skill tool. Those skills are generic Blender guides, written for live Blender work over MCP.
+
+**Take their art and realism advice, but this file wins on everything else.**
+- Pipeline: headless scripts, not live MCP edits.
+- Naming.
+- Orientation.
+- Hard rules.
+- The approved night look.
+
+A model made by hand in live Blender is lost at the next `build_props.py` run.
+
 Only one agent may run Unity or Blender batch jobs at a time: they lock the project.
