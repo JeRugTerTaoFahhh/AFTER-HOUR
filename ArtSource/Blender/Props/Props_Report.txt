@@ -44,7 +44,7 @@ GrassBroom	1948 tris
 WaterCooler	4592 tris
 PowerStrip	1204 tris
 SandalsBlue	1016 tris
-ShrineShelf	27476 tris
+ShrineShelf	61180 tris
 TapedA4	62 tris
 CeilingFan	1152 tris
 WallAC	1056 tris

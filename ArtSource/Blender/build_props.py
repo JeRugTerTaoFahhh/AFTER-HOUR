@@ -561,6 +561,8 @@ def meshy_finish(name, mat):
             elif t in ('SEPARATE_COLOR', 'SEPARATE_RGB'): imgs['mr'] = n.image  # glTF: G roughness, B metallic
     if 'diff' not in imgs: raise RuntimeError(f'Meshy {name}: material "{mat.name}" has no base colour texture')
     key = 'Scan_Meshy_' + name
+    existing = bpy.data.materials.get('AHP_' + key)  # a second copy of the same model shares the first finish
+    if existing: return existing
     for k, suffix in (('diff', 'Albedo'), ('nor', 'Normal')):  # copied pixel for pixel: GLB images are packed
         if k in imgs:
             im = imgs[k]; cw, ch = im.size
@@ -1109,8 +1111,15 @@ def shrine_shelf():
         for k in range(5): tube('Stem', [(x, .2, .09), (x + rng.uniform(-.04, .04), .2 + rng.uniform(-.03, .03), .17 + rng.uniform(0, .04))], .0018, 'LeafGreen', 0, 4)
     cyl('Incense pot', (.11, .25, .02), (.11, .25, .06), .028, 'Gilt', 16, .032)
     for k in range(3): tube('Incense', [(.105 + k * .005, .25, .05), (.1 + k * .01, .245, .17)], .0012, 'IncenseRed', 0, 4)
-    # Marigold and jasmine garlands hung from the apron.
-    for gx in (-.2, .2):
+    # Marigold and jasmine garlands (phuang malai) hung from the apron front. The Meshy garland (42 cm, flat loop in
+    # its XZ plane, origin at the bottom of the tassel) hangs with its back on the apron; two copies, slightly
+    # different in size and turn so they don't read as clones. Scripted bead loops below are the fallback.
+    apron_front, top = .325, -.03
+    hung = False
+    for gx, s, yaw in ((-.2, .8, -6), (.2, .76, 5)):
+        h, d = .42 * s, .099 * s
+        hung = meshy_part('MarigoldGarland', (gx, apron_front + d / 2, top - h), yaw, s) or hung
+    for gx in (() if hung else (-.2, .2)):
         rng = random.Random(int(gx * 50) + 7)
         pts = [(gx + math.cos(math.pi * k / 40) * .06, .33, -.04 - math.sin(math.pi * k / 40) * .16) for k in range(41)]
         tube('Garland string', pts, .002, 'Jasmine', 0, 4)
