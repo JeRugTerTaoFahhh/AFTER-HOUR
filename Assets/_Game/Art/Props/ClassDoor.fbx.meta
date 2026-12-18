@@ -52,6 +52,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_BrassKey
+    second: {fileID: 2100000, guid: 70b4d27c49dc9fc4b85ddcdf72461f61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_CableBlack
     second: {fileID: 2100000, guid: f071a819b6fdfca45b6025086545e411, type: 2}
   - first:
@@ -222,6 +227,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_LedRed
+    second: {fileID: 2100000, guid: edc1c14e6c92d16428abe9fc658198a0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Marigold
     second: {fileID: 2100000, guid: 0613ebbe80ee8be4d9eec36fc8bfbd71, type: 2}
   - first:
@@ -372,6 +382,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_KeyLog
+    second: {fileID: 2100000, guid: e35236d265078a6478f1b1b9d3d7e73a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_Level_2
     second: {fileID: 2100000, guid: 11c69157b3a24ec4cbbf31d491d0d19d, type: 2}
   - first:
@@ -397,8 +412,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_Merit
+    second: {fileID: 2100000, guid: 7aa1afee52200db4d9460f1d1d4b82a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_Nameplate
     second: {fileID: 2100000, guid: d10ade463dce1f044910207e403ce679, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Newspaper
+    second: {fileID: 2100000, guid: 9f3fe00766be25d4e8f7aab309b02a26, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_NightMemo
+    second: {fileID: 2100000, guid: 6502eebe7082aa8498a7fa76a7555c2f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -614,6 +644,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Poster_Seminar
     second: {fileID: 2100000, guid: a977126abd254ed4998d99f122006305, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_StudentNote
+    second: {fileID: 2100000, guid: 6aa129e15d0ffcc47aa983e00d350885, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

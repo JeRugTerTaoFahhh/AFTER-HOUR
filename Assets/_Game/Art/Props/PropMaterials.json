@@ -598,6 +598,32 @@
   "textured": false
  },
  {
+  "name": "AHP_LedRed",
+  "color": [
+   1,
+   0.09,
+   0.05
+  ],
+  "metallic": 0,
+  "roughness": 0.3,
+  "emission": 4,
+  "alpha": 1,
+  "textured": false
+ },
+ {
+  "name": "AHP_BrassKey",
+  "color": [
+   0.72,
+   0.58,
+   0.3
+  ],
+  "metallic": 0.9,
+  "roughness": 0.38,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false
+ },
+ {
   "name": "AHP_CableBlue",
   "color": [
    0.1,
@@ -2065,6 +2091,81 @@
   "alpha": 1,
   "textured": false,
   "print": "Taped_Night",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_KeyLog",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "KeyLog",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Newspaper",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Newspaper",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Merit",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Merit",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_StudentNote",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "StudentNote",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_NightMemo",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "NightMemo",
   "transparent": false
  },
  {

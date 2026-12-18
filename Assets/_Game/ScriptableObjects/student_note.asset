@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: student_note
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: student_note
+  title: Lecture notebook (EE301)
+  body: 'A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:
+
+    "can''t hand in the 417 lab any more / the professor isn''t here any more"
+
+
+    The facing page, written fast:
+
+    That night the four of us were in lab 417.
+
+    The professor wouldn''t let anyone leave until we finished.
+
+    The breaker blew. The fire spread so fast.
+
+    We broke the window and got out.
+
+    The professor was still inside.
+
+    And we shut the door behind us.
+
+
+    Phuri is gone. Who is next?
+
+    If he calls your name, don''t answer.
+
+    If you have to hide, don''t let him see you hide.
+
+    - Ton'

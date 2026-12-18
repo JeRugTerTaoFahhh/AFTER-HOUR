@@ -68,7 +68,7 @@ namespace AfterHours
             bool open=shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
             modal.gameObject.SetActive(open); if(!open) return;
             modal.anchoredPosition=new Vector2(390,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?-35:-95);modal.sizeDelta=new Vector2(1140,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?1010:880);
-            string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Puzzle?"NETWORK RECOVERY":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
+            string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Puzzle?"NETWORK RECOVERY":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Lock?"KEY CABINET":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
             Text(modal,"Heading",new Vector2(60,-35),new Vector2(1020,70),42,TextAnchor.MiddleLeft).text=heading;
             Image(modal,"Accent",new Vector2(60,-110),new Vector2(1020,3),accent);
             switch(shown)
@@ -106,14 +106,19 @@ namespace AfterHours
                     foreach(var item in game.Inventory) inventory+="  - "+item.Replace('_',' ')+"\n";
                     inventory+="\nCOLLECTED DOCUMENTS";
                     Paragraph(inventory,140,210);
-                    float documentY=385;
+                    // Up to eight documents in two columns, so the list never runs into the CLOSE button.
+                    int listed=0;
                     if(game.documents!=null) foreach(var document in game.documents)
                     {
                         var entry=document;
-                        if(entry!=null&&game.Collected.Contains(entry.id)) { Button("READ  /  "+entry.title,documentY,()=>game.OpenJournal(entry));documentY+=65; }
+                        if(entry==null||!game.Collected.Contains(entry.id)) continue;
+                        var b=Button("READ  /  "+entry.title,385+(listed/2)*62,()=>game.OpenJournal(entry));
+                        var r=(RectTransform)b.transform;r.sizeDelta=new Vector2(500,52);r.anchoredPosition=new Vector2(60+(listed%2)*520,r.anchoredPosition.y);
+                        ((RectTransform)b.transform.GetChild(0)).sizeDelta=new Vector2(470,52);listed++;
                     }
                     Button("CLOSE  [ESC]",755,()=>game.ClosePanel()); break;
                 case CampaignDirector.Screen.Puzzle: Puzzle(); break;
+                case CampaignDirector.Screen.Lock: KeyLock(); break;
                 case CampaignDirector.Screen.Dead:
                     Paragraph("You made too much noise, or he saw where you hid.\nBreak line of sight before hiding.\n\n"+(game.HasCheckpoint?"Your last safe checkpoint is available.":"No checkpoint is available. Start a new run."),160,250);
                     var retry=Button("RETRY CHECKPOINT  [R]",500,()=>game.RestartCheckpoint());retry.interactable=game.HasCheckpoint;
@@ -122,6 +127,25 @@ namespace AfterHours
                     Paragraph("You were never safe.\n\nCreated by Chatchawal Labkim\nAFTER HOURS — prototype campaign\n\nAll characters, accidents and supernatural events are fictional.\nProcedural placeholder geometry and synthesized audio.\n\nThank you for playing.",150,480);
                     Button("PLAY AGAIN",675,()=>game.NewRun()); Button("TITLE",750,()=>game.ToTitle()); break;
             }
+        }
+        // Key cabinet combination lock: three wheels, each turned up or down, then the knob.
+        void KeyLock()
+        {
+            Paragraph("A grey steel key cabinet outside the department office.\nA cheap combination lock with three number wheels holds the door shut.\n\n"+game.LockFeedback,140,200);
+            for(int i=0;i<3;i++)
+            {
+                int wheel=i;float x=300+i*190;
+                Small("+",x,370,()=>game.CycleLockDigit(wheel,1));
+                var digit=Text(modal,"Wheel "+i,new Vector2(x,-432),new Vector2(150,110),84,TextAnchor.MiddleCenter);digit.text=game.LockDigits[i].ToString();digit.color=accent;
+                Small("-",x,552,()=>game.CycleLockDigit(wheel,-1));
+            }
+            Button("TURN THE KNOB",650,()=>game.TryKeyCode(game.LockDigits[0],game.LockDigits[1],game.LockDigits[2]));
+            Button("STEP BACK  [ESC]",755,()=>game.ClosePanel());
+        }
+        void Small(string label,float x,float y,UnityEngine.Events.UnityAction action)
+        {
+            var b=Button(label,y,action);var r=(RectTransform)b.transform;r.sizeDelta=new Vector2(150,52);r.anchoredPosition=new Vector2(x,-y);
+            var t=b.transform.GetChild(0).GetComponent<Text>();t.alignment=TextAnchor.MiddleCenter;t.fontSize=34;((RectTransform)t.transform).sizeDelta=new Vector2(150,52);((RectTransform)t.transform).anchoredPosition=Vector2.zero;
         }
         void Puzzle()
         {

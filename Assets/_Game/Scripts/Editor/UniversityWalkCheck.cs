@@ -88,14 +88,23 @@ public static class UniversityWalkCheck
         yield return Door();yield return Walk(-36.1f,-18);yield return Stairs(2,5);
         yield return Walk(-35.35f,-18);yield return Door();yield return Path(-32.5f,-18,-22.6f,-18,-22.6f,hall,42,hall,42,2.7f);
         Note("Research notice");Use(CampaignInteractable.Action.Note);game.ClosePanel();
-        yield return Path(42,hall,-22.6f,hall,-22.6f,-18,-18.5f,-18.65f);Use(CampaignInteractable.Action.Pickup);
-        yield return Path(-16,-18.75f,office-1.2f,aisle);yield return Door();
-        yield return Path(office+1.6f,aisle,office+4,-21.6f);Use(CampaignInteractable.Action.Records);game.ClosePanel();
+        // Key cabinet beside the office door: a wrong code must fail, the story code (key log + newspaper) must open it.
+        yield return Path(42,hall,-22.6f,hall,-22.6f,-18,-16,-18.75f,-15.45f,AfterHours.Editor.FullGameBuilder.KeyCabinetZ);
+        Note("Key cabinet");Use(CampaignInteractable.Action.KeyBox);
+        if(game.CurrentScreen!=CampaignDirector.Screen.Lock)throw new Exception("Key cabinet lock screen did not open");
+        if(game.TryKeyCode(1,2,3))throw new Exception("Key cabinet opened with a wrong code");
+        var code=AfterHours.Editor.FullGameBuilder.KeyCabinetCode;if(!game.TryKeyCode(code[0]-'0',code[1]-'0',code[2]-'0'))throw new Exception("Key cabinet code rejected");
+        yield return new WaitForSecondsRealtime(1.2f);Use(CampaignInteractable.Action.Pickup);
+        if(!game.HasItem("office_key"))throw new Exception("Office key not taken from the cabinet");
+        yield return Path(office-1.2f,aisle);yield return Door();
+        // The records are on the desk in the far north-east corner; hide under that desk and let him walk the room.
+        var records=AfterHours.Editor.FullGameBuilder.RecordsDesk;
+        yield return Path(office+1.6f,aisle,records.x-.5f,aisle);Use(CampaignInteractable.Action.Records);game.ClosePanel();
         Use(CampaignInteractable.Action.Hide);Note("Office hide and H07");
         float until=Time.realtimeSinceStartup+150;
         while(game.Stage==CampaignStage.SurviveOffice && Time.realtimeSinceStartup<until)yield return null;
         if(game.Stage!=CampaignStage.FloorThree)throw new Exception("H07 incomplete "+game.ghost.Navigation);
-        game.player.LeaveHide();yield return Path(office+4,-21.6f,office+1.6f,aisle,office-1.3f,aisle,-16,-18,-32.5f,-18);
+        game.player.LeaveHide();yield return Path(records.x-.5f,aisle,office+1.6f,aisle,office-1.3f,aisle,-16,-18,-32.5f,-18);
         yield return Door();yield return Walk(-36.1f,-18);yield return Stairs(5,3);
         yield return Walk(-35.35f,-18);yield return Door();yield return Path(-32.5f,-18,-22.6f,-18,-22.6f,hall,lab,hall,lab,3);
         yield return Door();yield return Path(lab,5.2f,server-.6f,5.2f,server-.6f,6.4f);yield return Door();yield return Path(server+1.2f,6.4f,server+3.5f,5.6f);

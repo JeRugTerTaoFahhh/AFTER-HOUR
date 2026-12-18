@@ -5,7 +5,7 @@ namespace AfterHours
 {
     public class CampaignInteractable : SliceInteractable
     {
-        public enum Action { Door, Pickup, Note, Phone, Records, Hide, Travel, Terminal, Exit }
+        public enum Action { Door, Pickup, Note, Phone, Records, Hide, Travel, Terminal, Exit, KeyBox }
         public Action action;
         public string id, displayName, requiredKey;
         public CampaignDocument document;
@@ -19,7 +19,8 @@ namespace AfterHours
         public override bool CanInteract(SlicePlayer player)
         {
             var game = CampaignDirector.Instance;
-            return id != "office_key" || (game != null && CampaignRules.CanFindProfessorKey(game.ResearchNoteRead, game.ProfessorKeyCollected));
+            if (action == Action.KeyBox) return game != null && !game.KeyCabinetOpen;
+            return id != "office_key" || (game != null && game.KeyCabinetOpen && CampaignRules.CanFindProfessorKey(game.ResearchNoteRead, game.ProfessorKeyCollected));
         }
         Quaternion closed;
         // Doors are always pushed: the leaf swings away from whoever opens it, so it never swings into the opener's face.
@@ -106,6 +107,7 @@ namespace AfterHours
                 case Action.Travel: game.Travel(destinationFloor,destination); break;
                 case Action.Terminal: game.OpenTerminal(); break;
                 case Action.Exit: game.AttemptExit(); break;
+                case Action.KeyBox: game.OpenKeyLock(); break;
             }
         }
         public void RestoreCollected(System.Collections.Generic.HashSet<string> collected)

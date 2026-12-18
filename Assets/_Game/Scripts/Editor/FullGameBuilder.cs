@@ -59,7 +59,8 @@ namespace AfterHours.Editor
             var session=manager.AddComponent<SliceSession>();session.player=player;session.ghost=game.ghost;session.microphone=manager.AddComponent<SliceMicrophone>();game.microphone=session.microphone;
             game.audioDirector.player=player;game.audioDirector.ghost=game.ghost;
             PlaceStory();
-            game.documents=new[]{AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/research_notice.asset"),AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/records.asset"),AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/computer_log.asset")};
+            game.documents=Array.ConvertAll(new[]{"research_notice","merit_flyer","night_memo","keybox_log","newspaper_fire","student_note","records","computer_log"},id=>AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/"+id+".asset"));
+            if(Array.IndexOf(game.documents,null)>=0) throw new InvalidOperationException("A story document asset is missing.");
             game.endingGhost=Professor("Ending professor",new Vector3(0,-3.6f,-45),manager.transform);game.endingGhost.SetActive(false);
             Courtyard();
             // Bake static colliders only. Actors are created after the surfaces, but excluded explicitly.
@@ -197,7 +198,8 @@ namespace AfterHours.Editor
             // and a lit exit sign over the stair door.
             Printed("LevelSign","Level sign","Level_"+f,new Vector3(-24.5f,y+1.75f,-21.92f),180,root);
             Fixture("DirectoryBoard","Building directory",new Vector3(-31.6f,y+1.6f,BuildingLayout.Z(622)+.08f),180,root);
-            Fixture("ExitSign","Exit sign / stairs",new Vector3(-33.92f,y+2.45f,-18),-90,root);
+            // Lit exit boxes spill a little green onto the wall and door below them: one of the few lights that never goes off.
+            Glow("exit sign",Fixture("ExitSign","Exit sign / stairs",new Vector3(-33.92f,y+2.45f,-18),-90,root).transform,new Vector3(0,-.08f,-.3f),new Color(.2f,1f,.42f),.45f,2.6f);
             float corridor=BuildingLayout.CorridorNorth*.5f;
             for(float x=-46;x<51;x+=8) { Lamp(new Vector3(x,y+2.85f,corridor),root,.95f);Box("Fluorescent housing",new Vector3(x,y+3.03f,corridor),new Vector3(1.2f,.08f,.25f),paper,root); }
             for(float z=-4;z>-21;z-=6) Lamp(new Vector3(-22.6f,y+2.8f,z),root,.8f);
@@ -208,7 +210,7 @@ namespace AfterHours.Editor
             // The interaction volume stays; what the player sees is a steel fire door with a lit exit sign above it.
             exitBox.GetComponent<Renderer>().enabled=false;
             Fixture("FireDoor","East fire door",new Vector3(50.92f,y,2.5f),90,root);
-            Fixture("ExitSign","Exit sign / east",new Vector3(50.92f,y+2.45f,2.5f),90,root);
+            Glow("exit sign",Fixture("ExitSign","Exit sign / east",new Vector3(50.92f,y+2.45f,2.5f),90,root).transform,new Vector3(0,-.08f,-.3f),new Color(.2f,1f,.42f),.45f,2.6f);
             CorridorDressing(f,y,root);
         }
         // Corridors are furnished like a working faculty: benches and study tables on the window side, lockers, extinguishers
@@ -286,7 +288,8 @@ namespace AfterHours.Editor
             foreach(var (z,yaw) in f==5?new[]{(-16.43f,0f),(-16.27f,180f)}:new[]{(-16.27f,180f)}) Taped("Taped_Lift",new Vector3(-17.8f+(yaw==0?-.3f:.4f),y+1.45f,z),yaw,group,rng);
             if(f==2) Taped("Taped_Lost",new Vector3(-50.92f,y+1.35f,2.6f),-90,group,rng);
             if(f==5) Taped("Taped_Night",new Vector3(-22.3f,y+1.3f,-21.92f),180,group,rng);
-            if(f==2) Fixture("ShrineShelf","Shrine shelf",new Vector3(-26.4f,y+2.1f,-21.92f),180,group);
+            // The shrine's red lotus lamps are left on all night.
+            if(f==2) Glow("shrine lamp",Fixture("ShrineShelf","Shrine shelf",new Vector3(-26.4f,y+2.1f,-21.92f),180,group).transform,new Vector3(0,.12f,-.2f),new Color(1f,.14f,.07f),.2f,1.2f);
             Fixture("WallFan","Wall fan",new Vector3(-23.0f,y+2.45f,-21.92f),180,group);
             Prop(rng.Next(2)==0?"StoolRed":"StoolBlue","Plastic stool",new Vector3(-22.6f,y,-21.35f),rng.Next(0,90),group,new Vector3(0,.23f,0),new Vector3(.4f,.46f,.4f));
             // Damp has got into the lobby ceiling corner and the dead-end wall.
@@ -633,8 +636,12 @@ namespace AfterHours.Editor
         {
             float left=room.West,right=room.East,south=room.South,north=room.North;
             Instantiate(deskPrefab,new Vector3(left+4,y,-23.2f),group);
-            var doc=PickupObject("records","Missing student records",new Vector3(left+3.7f,y+.785f,-23.2f),group,paper);doc.action=CampaignInteractable.Action.Records;doc.transform.localScale=new Vector3(.34f,.03f,.26f);
-            doc.document=Document("records","Missing student records","Incident review: an equipment failure in a teaching laboratory.\nThe department's report names four student witnesses.\nEvery later attendance sheet marks them absent.\n\nIn the margin: DO NOT LET HIM SEE YOU GET UNDER THE DESK.\n\nNo names or events refer to real people.");
+            // The incident file is on the desk in the far north-east corner, almost 30 m from the only door: when the
+            // professor comes in, the player has to hide right there and let him walk the whole room towards them.
+            Instantiate(deskPrefab,new Vector3(RecordsDesk.x,y,RecordsDesk.y),group);
+            var doc=PickupObject("records","Missing student records",new Vector3(RecordsDesk.x-.3f,y+.785f,RecordsDesk.y),group,paper);doc.action=CampaignInteractable.Action.Records;doc.transform.localScale=new Vector3(.34f,.03f,.26f);
+            doc.document=Document("records","Missing student records","Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.\nThe department's report names four student witnesses: Phuri, Ton, Mint and Kaew.\nEvery later attendance sheet marks them absent.\n\nIn the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.\n\nNo names or events refer to real people.");
+            UniversityProps.Model("Binders","Binders",doc.transform.parent,Vector3.zero).transform.position=new Vector3(RecordsDesk.x+.45f,y+.765f,RecordsDesk.y+.1f);
             // The head of department faces the entrance; the name plate stands on the front edge of the desk.
             Instantiate(deskPrefab,new Vector3(left+4,y,-27.6f),group,180);
             Fixture("DeskNameplate","Head of department nameplate",new Vector3(left+4,y+.762f,-27.25f),180,group);
@@ -672,7 +679,7 @@ namespace AfterHours.Editor
             foreach(var spot in new[]{new Vector3(left+1.15f,y,-16.95f),new Vector3(left+5.5f,y,-29.5f),new Vector3(left+7.6f,y,south+.35f)})
                 Prop("SnakePlant","Potted plant",spot,officeRng.Next(0,360),group,new Vector3(0,.3f,0),new Vector3(.32f,.6f,.32f));
             Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,-25.6f),90,group);
-            Fixture("ShrineShelf","Shrine shelf",new Vector3(right-.08f,y+2.1f,-28.4f),90,group);
+            Glow("shrine lamp",Fixture("ShrineShelf","Shrine shelf",new Vector3(right-.08f,y+2.1f,-28.4f),90,group).transform,new Vector3(0,.12f,-.2f),new Color(1f,.14f,.07f),.2f,1.2f);
             foreach(float z in new[]{-18.0f,-24.0f}) Fixture("WallFan","Wall fan",new Vector3(right-.08f,y+2.45f,z),90,group);
             Prop("StoolRed","Plastic stool",new Vector3(left+.9f,y,-18.0f),officeRng.Next(0,90),group,new Vector3(0,.23f,0),new Vector3(.4f,.46f,.4f));
             var steel=Prop("SteelDesk","Old steel desk",new Vector3(right-.48f,y,-27.1f),90,group,new Vector3(0,.37f,0),new Vector3(1.58f,.74f,.79f));
@@ -702,6 +709,15 @@ namespace AfterHours.Editor
                     }
                 }
             foreach(float x in new[]{left+6.5f,left+16.5f,left+26.5f}) foreach(float z in new[]{-19.6f,-25.2f}) lights.Add(Lamp(new Vector3(x,y+2.85f,z),group,.85f));
+        }
+        // Deep records desk (x, z) on F5, used by the office layout, the ghost's office route and the walk check.
+        public static readonly Vector2 RecordsDesk=new Vector2(BuildingLayout.OfficeWestF5+27.6f,-18.9f);
+        // A small coloured light that belongs to something in the room (exit sign, shrine lamp). Named so neither the
+        // night-lighting pass nor the environment pass mistakes it for a ceiling tube.
+        static Light Glow(string name,Transform parent,Vector3 local,Color color,float intensity,float range)
+        {
+            var o=new GameObject("Practical / "+name);o.transform.SetParent(parent,false);o.transform.localPosition=local;
+            var l=o.AddComponent<Light>();l.type=LightType.Point;l.color=color;l.intensity=intensity;l.range=range;l.shadows=LightShadows.None;l.renderMode=LightRenderMode.ForcePixel;return l;
         }
         static void LobbySlabs(float y,float officeWest,Transform root)
         {
@@ -763,16 +779,16 @@ namespace AfterHours.Editor
             // Pinned to the meeting hall's corridor wall, between its two doors.
             var notice=PickupObject("research_notice","Read research notice",new Vector3(42,y+1.35f,front),roots[5],paper);notice.transform.localScale=new Vector3(.5f,.707f,.02f);notice.GetComponent<Renderer>().sharedMaterial=UniversityProps.Finish("Print_Board_0");notice.action=CampaignInteractable.Action.Note;
             notice.document=Document("research_notice","Electrical Department / research notice","The network room on floor 3 remains locked.\nThe access key is filed with the incident records in the large Electrical Department office.\n\n"+CampaignLevelRepair.KeyClue+"\n\nSomebody has scratched a line underneath:\nHE STILL CHECKS WHO IS HERE AFTER HOURS.");
-            var key=PickupObject("office_key","Office key",new Vector3(-18.5f,y+.7605f,-19.9f),roots[5],metal);key.transform.localScale=new Vector3(.2f,.055f,.08f);
-            var shelf=new GameObject("Key shelf");shelf.transform.SetParent(roots[5],false);shelf.transform.position=new Vector3(-18.5f,y+.85f,-20);
-            shelf.AddComponent<BoxCollider>().size=new Vector3(.7f,.12f,.5f);UniversityProps.Model("KeyShelf","Shelf board",shelf.transform,new Vector3(0,.02f,0),180);
+            KeyCabinet(y);
+            StoryReadables();
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
             Prop("WetFloorSign","Wet floor sign",new Vector3(-46.2f,BuildingLayout.Y(2),3.0f),200,roots[2],new Vector3(0,.31f,0),new Vector3(.34f,.62f,.36f));
             game.officeGhostSpawn=Point("H07 spawn",new Vector3(-22.5f,y,-10),roots[5],180);
             float officeWest=BuildingLayout.OfficeWestF5,aisle=BuildingLayout.OfficeDoorZ;
             game.officeInspection=Point("Office inspection",new Vector3(officeWest+3.5f,y,aisle),roots[5]);
             game.officeDeparture=Point("Office departure",new Vector3(-22.5f,y,-4),roots[5]);
-            game.officePatrol=new[]{Point("Office patrol A",new Vector3(officeWest+12.5f,y,aisle),roots[5]),Point("Office patrol B",new Vector3(officeWest+16.9f,y,-24.5f),roots[5])};
+            // He walks the length of the room along the aisle to a few steps from the records desk, stands, then leaves.
+            game.officePatrol=new[]{Point("Office patrol / records corner",new Vector3(RecordsDesk.x-2.6f,y,aisle),roots[5]),Point("Office patrol B",new Vector3(officeWest+16.9f,y,-24.5f),roots[5])};
             float c=BuildingLayout.Y(3);
             game.chaseSpawn=Point("H10 spawn",new Vector3(16,c,mid),roots[3],270);
             game.chaseInspection=Point("H10 inspection",new Vector3(-10,c,mid),roots[3]);
@@ -793,12 +809,68 @@ namespace AfterHours.Editor
             var monitorZone=Zone("H08",3,new Vector3(labDoor,c,7),CampaignStage.Network,3.5f);monitorZone.lookTarget=hauntedMonitor.transform;monitorZone.lookHeight=0;
             Bind("H09",roomLights["3_server"].ToArray());Zone("H10",3,new Vector3(labDoor,c,2.2f),CampaignStage.SendHelp,3.5f);
         }
-        static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }
+        // Grey steel key cabinet on the lobby side of the office's west wall, north of the door (the door plate is south of it).
+        public const float KeyCabinetZ=-18.9f;
+        public const string KeyCabinetCode="417";
+        static void KeyCabinet(float y)
+        {
+            const float W=.34f,H=.44f,D=.085f;
+            var cabinet=Fixture("KeyCabinet","Key cabinet",new Vector3(BuildingLayout.OfficeWestF5-.08f,y+1.45f,KeyCabinetZ),90,roots[5]);
+            // Both models run along +X from the hinge line; centre the box on KeyCabinetZ whichever way the importer mapped X.
+            var shell=cabinet.GetComponentsInChildren<Renderer>();var b=shell[0].bounds;foreach(var r in shell) b.Encapsulate(r.bounds);
+            cabinet.transform.position+=new Vector3(0,0,KeyCabinetZ-b.center.z);
+            var door=Fixture("KeyCabinetDoor","Key cabinet door",Vector3.zero,0,cabinet.transform);
+            door.transform.localPosition=new Vector3(0,0,-D);door.transform.localRotation=Quaternion.identity;
+            var leaf=door.GetComponentsInChildren<Renderer>();var lb=leaf[0].bounds;foreach(var r in leaf){lb.Encapsulate(r.bounds);GameObjectUtility.SetStaticEditorFlags(r.gameObject,0);}
+            float side=Mathf.Sign(door.transform.InverseTransformPoint(lb.center).x);
+            var hit=door.AddComponent<BoxCollider>();hit.center=new Vector3(side*W/2,0,-.012f);hit.size=new Vector3(W,H,.03f);
+            var lockUse=door.AddComponent<CampaignInteractable>();lockUse.action=CampaignInteractable.Action.KeyBox;lockUse.id="key_cabinet";lockUse.displayName="Key cabinet (3-digit lock)";
+            var box=cabinet.AddComponent<global::AfterHours.KeyCabinet>();box.door=door.transform;box.doorCollider=hit;box.code=KeyCabinetCode;
+            // A leaf at local +X swings outward (towards local -Z) for a positive Y turn: angle = side * 100.
+            box.openAngle=side*100;game.keyCabinet=box;
+            // The spare office key hangs on the empty fourth hook of the top row (build_props.py KEY_HOOKS / OFFICE_HOOK).
+            var key=new GameObject("Office key");key.transform.SetParent(cabinet.transform,false);key.transform.localPosition=new Vector3(side*(.04f+3*.052f),.144f,-.04f);
+            UniversityProps.Model("OfficeKey","Key",key.transform,Vector3.zero);
+            var keyHit=key.AddComponent<BoxCollider>();keyHit.center=new Vector3(0,-.04f,0);keyHit.size=new Vector3(.05f,.09f,.03f);
+            var pick=key.AddComponent<CampaignInteractable>();pick.id="office_key";pick.displayName="Office key";pick.action=CampaignInteractable.Action.Pickup;
+            // Sign-out sheet clipped beside it: the last line is tonight, and Building Services' note gives the rule for the code.
+            Readable("keybox_log","Read key sign-out sheet","Key sign-out sheet",
+                "ELECTRICAL ENGINEERING DEPARTMENT / KEY SIGN-OUT, FLOOR 5 KEY CABINET\n\n8 Dec    EE-207    Fon    08:10 - 16:30\n8 Dec    EE-509    Dr Thana    13:00 - 16:05\n9 Dec    EE-306    Technician Wit    09:20 - 11:45\n10 Dec    EE-204    Fon    07:55 - 17:10\n11 Dec    EE-510    Dr Wan    10:30 - 12:00\n14 Dec    EE-207    Department office    08:00 - 17:00\n15 Dec    DEPT. OFFICE    Asst. Prof. Prasert    00:05 - (not returned)\n\nIn red ballpoint along the bottom:\n\"Cabinet code changed = the number of the lab where it happened.\nDo NOT write the code on this sheet! - Building Services\"",
+                Printed("TapedA4","Key sign-out sheet","KeyLog",new Vector3(BuildingLayout.OfficeWestF5-.08f,y+1.4f,KeyCabinetZ+.5f),90,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
+        }
+        // Story paper the player can read: a printed prop with a reading collider and a document for the journal.
+        static CampaignInteractable Readable(string id,string label,string title,string body,GameObject prop,Vector3 center,Vector3 size)
+        {
+            var c=prop.AddComponent<BoxCollider>();c.center=center;c.size=size;
+            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,title,body);return i;
+        }
+        static void StoryReadables()
+        {
+            float y5=BuildingLayout.Y(5),y2=BuildingLayout.Y(2);
+            // F2 stair lobby, beside the shrine: the merit-making notice for the professor's second anniversary.
+            Readable("merit_flyer","Read merit-making notice","Merit-making notice",
+                "The department invites everyone to make merit for the second anniversary of the passing of\nASST. PROF. DR. PRASERT SRIWONGCHAI (11 December 2510 - 11 December 2567).\n\nFriday 11 December 2569, 07:00 - alms for nine monks in front of the Electrical Engineering building.\nRoom EE-417 on floor 4 stays closed (under renovation).\n\nSomeone has written underneath in blue pen:\n\"Why can we still hear him calling the roll?\"",
+                Printed("TapedA4","Merit-making notice","Merit",new Vector3(-23.65f,y2+1.45f,-21.92f),180,roots[2]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
+            // F5 stair lobby: Building Services' memo to the night cleaners, next to the handwritten warning.
+            Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
+                "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nStamped CONFIDENTIAL. In red pen at the bottom: \"No. 3 is real.\"",
+                Printed("TapedA4","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
+            // F5 lobby bench: the local paper from the morning after the fire, kept by someone, the lab number ringed.
+            Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
+                "NAKHON KHAO - Thursday 12 December 2567\n\nFIRE IN ENGINEERING LAB: LECTURER DIES INSIDE, 4 STUDENTS ESCAPE\n\nFire broke out in power laboratory EE-417 on the 4th floor on the evening of 11 December.\nAsst. Prof. Dr. Prasert Sriwongchai, 58, a lecturer in the Electrical Engineering department, was found dead inside room EE-417.\nFour third-year students who were in the room escaped through a window. Police suspect a short circuit.\n\nSomeone has ringed \"EE-417\" in blue pen and written \"417\" beside the photo.\nAcross the picture, in the same pen: \"We shut the door behind us.\"",
+                Fixture("Newspaper","Old newspaper",new Vector3(-24.85f,y5+.452f,-21.58f),195,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.42f));
+            // F5 T branch study table: a student's lecture notebook, left open at the last page he wrote.
+            Readable("student_note","Read open notebook","Lecture notebook (EE301)",
+                "A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:\n\"can't hand in the 417 lab any more / the professor isn't here any more\"\n\nThe facing page, written fast:\nThat night the four of us were in lab 417.\nThe professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast.\nWe broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\n\nPhuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\n- Ton",
+                Fixture("OpenNotebook","Open notebook",new Vector3(-17.95f,y5+.742f,-11.2f),105,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.24f));
+        }
+        static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { if(l.name.StartsWith("Practical",StringComparison.Ordinal)) continue;float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }
         static HorrorEventManager.EventBinding Bind(string id,Light[] lights=null,GameObject shadow=null,Transform moving=null) { var binding=new HorrorEventManager.EventBinding{id=id,lights=lights,shadow=shadow,movingObject=moving};bindings.Add(binding);return binding; }
         static HorrorZone Zone(string id,int f,Vector3 point,CampaignStage min,float radius,bool repeat=false) { var z=Point(id+" trigger",point,roots[f]).gameObject.AddComponent<HorrorZone>();z.eventId=id;z.floor=f;z.minimumStage=min;z.radius=radius;z.repeatKnocking=repeat;return z; }
         static CampaignDocument Document(string id,string title,string body)
         {
-            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(string.IsNullOrEmpty(doc.id)){doc.id=id;EditorUtility.SetDirty(doc);}return doc;}
+            // The builder is the source of truth for story text: an existing asset is brought up to date, not kept stale.
+            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body){doc.id=id;doc.title=title;doc.body=body;EditorUtility.SetDirty(doc);}return doc;}
             doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;AssetDatabase.CreateAsset(doc,path);return doc;
         }
         static CampaignInteractable PickupObject(string id,string name,Vector3 position,Transform parent,Material mat) { var o=Box(name,position,new Vector3(.55f,.04f,.4f),mat,parent);var i=o.AddComponent<CampaignInteractable>();i.id=id;i.displayName=name;i.action=CampaignInteractable.Action.Pickup;return i; }
@@ -806,8 +878,13 @@ namespace AfterHours.Editor
         {
             var o=new GameObject("Player");o.transform.position=position;var cc=o.AddComponent<CharacterController>();cc.radius=.27f;cc.height=1.8f;cc.center=Vector3.up*.9f;cc.stepOffset=.25f;cc.skinWidth=.035f;
             var p=o.AddComponent<SlicePlayer>();var camera=new GameObject("Camera");camera.tag="MainCamera";camera.transform.SetParent(o.transform,false);camera.transform.localPosition=Vector3.up*1.65f;p.view=camera.AddComponent<Camera>();p.view.nearClipPlane=.04f;p.view.farClipPlane=130;p.view.fieldOfView=75;camera.AddComponent<AudioListener>();
-            var light=new GameObject("Phone flashlight");light.transform.SetParent(camera.transform,false);p.flashlight=light.AddComponent<Light>();p.flashlight.type=LightType.Spot;p.flashlight.intensity=7;p.flashlight.range=20;p.flashlight.spotAngle=55;p.flashlight.shadows=LightShadows.Soft;
-            var phone=Instantiate(phonePrefab,Vector3.zero,camera.transform);phone.transform.localPosition=new Vector3(.24f,-.27f,.48f);phone.transform.localRotation=Quaternion.Euler(12,-8,-10);foreach(var col in phone.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);
+            // A phone LED, not a searchlight: cool white, a small hot centre with a soft wide edge, gone in about 12 m.
+            // It sits off the eye line by the right hand, so it throws visible shadows and trails the view (HandheldBeam).
+            // Kept inside the body capsule (20 cm forward) so it can never poke through a wall, and above the handset
+            // so the phone model stays outside its cone.
+            var light=new GameObject("Phone flashlight");light.transform.SetParent(camera.transform,false);light.transform.localPosition=new Vector3(.16f,-.07f,.2f);p.flashlight=light.AddComponent<Light>();p.flashlight.type=LightType.Spot;p.flashlight.intensity=4f;p.flashlight.range=13;p.flashlight.spotAngle=64;p.flashlight.innerSpotAngle=20;p.flashlight.color=new Color(.9f,.95f,1f);p.flashlight.shadows=LightShadows.Soft;p.flashlight.shadowNearPlane=.1f;
+            var hand=light.AddComponent<HandheldBeam>();hand.view=camera.transform;hand.body=cc;
+            var phone=Instantiate(phonePrefab,Vector3.zero,camera.transform);phone.transform.localPosition=new Vector3(.24f,-.27f,.48f);phone.transform.localRotation=Quaternion.Euler(12,-8,-10);foreach(var col in phone.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(col);foreach(var r in phone.GetComponentsInChildren<Renderer>()) r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             var phoneVisual=camera.AddComponent<CampaignPhoneVisual>();phoneVisual.handset=phone;phoneVisual.beam=p.flashlight;
             return p;
         }

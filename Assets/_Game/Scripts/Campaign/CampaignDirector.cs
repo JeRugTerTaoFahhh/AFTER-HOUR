@@ -11,7 +11,7 @@ namespace AfterHours
     [DefaultExecutionOrder(-100)]
     public class CampaignDirector : MonoBehaviour
     {
-        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits }
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock }
         public static CampaignDirector Instance { get; private set; }
         public SlicePlayer player;
         public SliceGhost ghost;
@@ -48,6 +48,30 @@ namespace AfterHours
         public bool ResearchNoteRead => Collected.Contains("research_notice");
         public bool ProfessorKeyDiscovered => Collected.Contains("professor_key_discovered") || ProfessorKeyCollected;
         public bool ProfessorKeyCollected => Collected.Contains("office_key") || Inventory.Contains("office_key");
+        // Key cabinet outside the office: a three-wheel combination lock (the code is a story clue, never shown in the HUD).
+        public KeyCabinet keyCabinet;
+        public bool KeyCabinetOpen => Collected.Contains("keybox_open") || ProfessorKeyCollected;  // older saves hold the key without the flag
+        public readonly int[] LockDigits = new int[3];
+        public string LockFeedback { get; private set; } = "";
+        public void OpenKeyLock()
+        {
+            if (KeyCabinetOpen) return;
+            LockFeedback = "Three numbered wheels. The cabinet door won't move.";
+            audioDirector.PlayUI("click"); SetScreen(Screen.Lock);
+        }
+        public void CycleLockDigit(int wheel, int step) { LockDigits[wheel] = (LockDigits[wheel] + step + 10) % 10; UIChanged?.Invoke(); }
+        public bool TryKeyCode(int a, int b, int c)
+        {
+            if (KeyCabinetOpen || keyCabinet == null) return KeyCabinetOpen;
+            LockDigits[0] = a; LockDigits[1] = b; LockDigits[2] = c;
+            if ($"{a}{b}{c}" != keyCabinet.code)
+            {
+                LockFeedback = "The wheels grind against the latch. Wrong code.";
+                audioDirector.PlayAt("knock", keyCabinet.transform.position, .2f); UIChanged?.Invoke(); return false;
+            }
+            Collected.Add("keybox_open"); keyCabinet.Open(); audioDirector.PlayDoor(true, keyCabinet.transform.position);
+            SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint(); return true;
+        }
         public void DiscoverProfessorKey()
         {
             if (CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected) && Collected.Add("professor_key_discovered")) SaveCheckpoint();
@@ -82,7 +106,7 @@ namespace AfterHours
                     case CampaignStage.FindPhone: return "Pick up your phone on the classroom desk.";
                     case CampaignStage.Explore: return "No signal. Explore the building; check the stairs at the end of the side corridor.";
                     case CampaignStage.ResearchNotice: return "Search the east end of floor 5 for a research notice.";
-                    case CampaignStage.OfficeKey: return "Find the professor's office key near the Electrical Department.";
+                    case CampaignStage.OfficeKey: return KeyCabinetOpen ? "Take the office key from the key cabinet." : "Open the key cabinet outside the Electrical Department office. Find its code.";
                     case CampaignStage.Records: return "Unlock the large Electrical Department office and inspect the records.";
                     case CampaignStage.SurviveOffice: return "Hide under a desk. Stay quiet and wait for the professor to leave.";
                     case CampaignStage.FloorThree: return "Use the floor 3 key at the stairs. Find the computer department.";
@@ -172,6 +196,7 @@ namespace AfterHours
             if (Stage == CampaignStage.SendHelp && !ChaseSurvived) Events.Remove("H10");
             horror.Restore(Events);
             foreach(var item in interactables) item.RestoreCollected(Collected);
+            if (keyCabinet != null && KeyCabinetOpen) keyCabinet.SnapOpen();
             if (!NetworkOnline && RecoveryRules.Valid(save.recovery) && save.recovery.stage == 3)
             {
                 // The solved configuration is verifiable evidence of completion in an older save.
@@ -231,7 +256,7 @@ namespace AfterHours
         }
         public bool Pickup(string id,string name)
         {
-            if (id == "office_key" && !CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected)) return false;
+            if (id == "office_key" && (!KeyCabinetOpen || !CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected))) return false;
             if (!Inventory.Add(id)) return false; Collected.Add(id); audioDirector.PlayUI("pickup");
             if (id == "office_key") Advance(CampaignStage.Records);
             Notify("Picked up: " + name); SaveCheckpoint(); return true;

@@ -56,8 +56,18 @@ namespace AfterHours.Editor
             foreach (var (name, distance, height, lift) in new[] { ("Drinking water", 2.6f, 1.4f, .5f), ("Shrine shelf", 2.2f, -.4f, 0f), ("Plastic stool", 1.6f, 1f, .3f),
                          ("Plastic armchair", 2f, 1.1f, .4f), ("Fire alarm call point", 1.1f, .1f, 0f), ("Electrical panel", 1.8f, .1f, 0f), ("Old steel desk", 2.6f, 1.3f, .5f),
                          ("Storage rack", 2.8f, .5f, .9f), ("Rubbish bag", 1.6f, 1f, .3f), ("Wall clock", 1.4f, -.4f, 0f), ("Plastic chair", 2f, 1.1f, .4f),
-                         ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f) })
+                         ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f),
+                         ("Key cabinet", .95f, .05f, 0f), ("Key cabinet open", .95f, .05f, 0f), ("Key sign-out sheet", .75f, .05f, 0f), ("Old newspaper", .8f, .75f, 0f), ("Open notebook", .75f, .6f, 0f),
+                         ("Merit-making notice", .75f, .05f, 0f), ("Building Services memo", .75f, .05f, 0f) })
             {
+                if (name == "Key cabinet open")
+                {
+                    var box = Object.FindAnyObjectByType<KeyCabinet>(); if (box == null) continue;
+                    box.door.localRotation = Quaternion.Euler(0, box.openAngle, 0);
+                    var shot = box.transform.position + box.transform.right * (box.openAngle > 0 ? .17f : -.17f);
+                    cam.transform.position = shot - box.transform.forward * .95f + Vector3.up * .05f; cam.transform.LookAt(shot);
+                    AfterHoursCorridorDiagnostics.Capture(cam, "Logs/SpotProps_Key_cabinet_open.png"); continue;
+                }
                 var t = all.Where(x => x.name == name).OrderBy(x => x.position.y).ThenBy(x => x.position.x).FirstOrDefault();
                 if (t == null) { File.AppendAllText("Logs/SpotProbe.txt", "missing " + name + "\n"); continue; }
                 var target = t.position + Vector3.up * lift;

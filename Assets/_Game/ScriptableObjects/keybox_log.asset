@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: keybox_log
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: keybox_log
+  title: Key sign-out sheet
+  body: 'ELECTRICAL ENGINEERING DEPARTMENT / KEY SIGN-OUT, FLOOR 5 KEY CABINET
+
+
+    8 Dec    EE-207    Fon    08:10 - 16:30
+
+    8 Dec    EE-509    Dr Thana    13:00 - 16:05
+
+    9 Dec    EE-306    Technician Wit    09:20 - 11:45
+
+    10 Dec    EE-204    Fon    07:55 - 17:10
+
+    11 Dec    EE-510    Dr Wan    10:30 - 12:00
+
+    14 Dec    EE-207    Department office    08:00 - 17:00
+
+    15 Dec    DEPT. OFFICE    Asst. Prof. Prasert    00:05 - (not returned)
+
+
+    In red ballpoint along the bottom:
+
+    "Cabinet code changed = the number of the lab where it happened.
+
+    Do NOT write the code on this sheet! - Building Services"'

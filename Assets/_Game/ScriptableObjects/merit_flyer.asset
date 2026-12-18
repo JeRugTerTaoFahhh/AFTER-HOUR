@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: merit_flyer
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: merit_flyer
+  title: Merit-making notice
+  body: 'The department invites everyone to make merit for the second anniversary of the passing of
+
+    ASST. PROF. DR. PRASERT SRIWONGCHAI (11 December 2510 - 11 December 2567).
+
+
+    Friday 11 December 2569, 07:00 - alms for nine monks in front of the Electrical Engineering building.
+
+    Room EE-417 on floor 4 stays closed (under renovation).
+
+
+    Someone has written underneath in blue pen:
+
+    "Why can we still hear him calling the roll?"'

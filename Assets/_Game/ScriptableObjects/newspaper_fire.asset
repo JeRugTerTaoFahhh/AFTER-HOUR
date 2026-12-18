@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: newspaper_fire
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: newspaper_fire
+  title: Newspaper, 12 December 2567
+  body: 'NAKHON KHAO - Thursday 12 December 2567
+
+
+    FIRE IN ENGINEERING LAB: LECTURER DIES INSIDE, 4 STUDENTS ESCAPE
+
+
+    Fire broke out in power laboratory EE-417 on the 4th floor on the evening of 11 December.
+
+    Asst. Prof. Dr. Prasert Sriwongchai, 58, a lecturer in the Electrical Engineering department, was found dead inside room EE-417.
+
+    Four third-year students who were in the room escaped through a window. Police suspect a short circuit.
+
+
+    Someone has ringed "EE-417" in blue pen and written "417" beside the photo.
+
+    Across the picture, in the same pen: "We shut the door behind us."'

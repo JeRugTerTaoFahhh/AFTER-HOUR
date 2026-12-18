@@ -74,6 +74,8 @@ PALETTE = {
     'InkRed':       ((.5, .03, .03), 0, .5, 0, 1, None, 1, 0),
     'LedGreen':     ((.1, 1, .25), 0, .3, 6, 1, None, 1, 0),
     'LedAmber':     ((1, .55, .05), 0, .3, 6, 1, None, 1, 0),
+    'LedRed':       ((1, .09, .05), 0, .3, 4, 1, None, 1, 0),
+    'BrassKey':     ((.72, .58, .30), .9, .38, 0, 1, None, 1, 0),
     'CableBlue':    ((.1, .3, .75), 0, .55, 0, 1, None, 1, 0),
     'CableYellow':  ((.85, .7, .1), 0, .55, 0, 1, None, 1, 0),
     'CableBlack':   ((.02, .02, .02), 0, .55, 0, 1, None, 1, 0),
@@ -1109,6 +1111,12 @@ def shrine_shelf():
         cyl('Vase', (x, .2, .02), (x, .2, .1), .022, 'Ceramic', 14, .015)
         rng = random.Random(int(x * 100))
         for k in range(5): tube('Stem', [(x, .2, .09), (x + rng.uniform(-.04, .04), .2 + rng.uniform(-.03, .03), .17 + rng.uniform(0, .04))], .0018, 'LeafGreen', 0, 4)
+    # A pair of small electric lotus lamps (red bulb in a gilt lotus cup), always left on: the shrine's own glow at night.
+    for x in (-.255, .255):
+        cyl('Lamp foot', (x, .07, .015), (x, .07, .03), .022, 'Gilt', 12, .016)
+        cyl('Lamp stem', (x, .07, .03), (x, .07, .075), .005, 'Gilt', 8)
+        cyl('Lamp cup', (x, .07, .075), (x, .07, .1), .012, 'Gilt', 12, .024)
+        sphere('Lamp bulb', (x, .07, .1), .013, 'LedRed', 10)
     cyl('Incense pot', (.11, .25, .02), (.11, .25, .06), .028, 'Gilt', 16, .032)
     for k in range(3): tube('Incense', [(.105 + k * .005, .25, .05), (.1 + k * .01, .245, .17)], .0012, 'IncenseRed', 0, 4)
     # Marigold and jasmine garlands (phuang malai) hung from the apron front. The Meshy garland (42 cm, flat loop in
@@ -1591,13 +1599,77 @@ def trash_bin():
     box('Lid flap', (0, 0, .455), (.24, .26, .012), 'PlasticBlack', .004)
     finish('TrashBin')
 
-def key_shelf():
-    box('Shelf board', (0, 0, 0), (.7, .5, .025), 'WoodLight', .004)
-    box('Front lip', (0, .245, .02), (.7, .012, .04), 'WoodLight', .003)
-    for x in (-.28, .28):
-        box('Bracket', (x, -.2, -.08), (.02, .08, .14), 'SteelBlack', .003)
-        tube('Bracket', [(x, -.24, -.15), (x, .1, -.01)], .006, 'SteelBlack', 0)
-    finish('KeyShelf')
+# --- Wall key cabinet (the grey steel key box of every Thai faculty office) and its door, as two props so the door can swing.
+# Both have their origin on the HINGE line at the wall plane, and the box runs along +X from it, so whichever way the
+# exporter maps X, the door (placed KEYBOX_D in front of the cabinet origin) always lines up with its hinge.
+KEYBOX_W, KEYBOX_H, KEYBOX_D = .34, .44, .085
+KEY_HOOKS = [(.04 + k * .052, z) for z in (.14, .05, -.04, -.13) for k in range(6)]   # (x along the box, height)
+OFFICE_HOOK = 3                                                                          # top row, fourth hook: left empty
+
+
+def key_cabinet():
+    W, H, D, t = KEYBOX_W, KEYBOX_H, KEYBOX_D, .01
+    box('Back panel', (W / 2, t / 2, 0), (W, t, H), 'SteelCream', .002)
+    for x in (t / 2, W - t / 2): box('Side', (x, D / 2, 0), (t, D, H), 'SteelCream', .002)
+    for z in (H / 2 - t / 2, -H / 2 + t / 2): box('Top' if z > 0 else 'Bottom', (W / 2, D / 2, z), (W, D, t), 'SteelCream', .002)
+    box('Hook board', (W / 2, t + .002, 0), (W - .03, .004, H - .03), 'SteelGrey', .001)
+    for x in (.08, W - .08): cyl('Screw', (x, .014, H / 2 - .03), (x, .017, H / 2 - .03), .004, 'Chrome', 8)
+    rng = random.Random(41); tags = ('BinderRed', 'BinderBlue', 'BinderYellow', 'BinderGreen', 'PlasticWhite')
+    for i, (x, z) in enumerate(KEY_HOOKS):
+        cyl('Hook', (x, t + .002, z), (x, t + .03, z), .0022, 'Chrome', 6)
+        cyl('Hook tip', (x, t + .03, z), (x, t + .03, z + .008), .0022, 'Chrome', 6)
+        if i == OFFICE_HOOK or rng.random() < .22: continue      # empty hooks: keys out on loan
+        swing = rng.uniform(-.12, .12)
+        ring = cyl('Ring', (x, t + .026, z - .006), (x, t + .029, z - .006), .007, 'Chrome', 10, smooth=False)
+        tag = box('Tag', (x, t + .03, z - .03), (.02, .003, .032), rng.choice(tags), .002)
+        key = box('Key', (x + .006, t + .024, z - .03), (.009, .002, .036), 'BrassKey', .0008)
+        for o in (ring, tag, key): o.data.transform(Matrix.Translation((x, 0, z)) @ Matrix.Rotation(swing, 4, 'Y') @ Matrix.Translation((-x, 0, -z)))
+    finish('KeyCabinet')
+
+
+def key_cabinet_door():
+    """Door leaf, origin on the hinge at its back face; closed it covers the cabinet front along +X."""
+    W, H = KEYBOX_W, KEYBOX_H
+    box('Leaf', (W / 2, .005, 0), (W - .002, .01, H - .002), 'SteelCream', .002)
+    box('Window', (W / 2 - .03, .0107, .05), (W - .14, .0015, H - .2), 'GlassFrosted', 0)
+    for z in (H / 2 - .06, -H / 2 + .06): cyl('Hinge', (0, .004, z - .03), (0, .004, z + .03), .005, 'Chrome', 8)
+    # Mechanical 3-wheel combination lock with a turn knob, the usual cheap push-button box lock.
+    lx = W - .04
+    box('Lock body', (lx, .016, 0), (.034, .014, .09), 'PlasticBlack', .003)
+    for z in (.022, 0, -.022): cyl('Code wheel', (lx - .009, .024, z), (lx + .009, .024, z), .0085, 'Aluminium', 12)
+    cyl('Knob', (lx, .023, -.034), (lx, .033, -.034), .007, 'Chrome', 12)
+    finish('KeyCabinetDoor')
+
+
+def office_key():
+    """The department office's spare key on a ring with a maroon tag. Origin at the ring top (it hangs on a hook)."""
+    cyl('Ring', (0, -.0015, -.008), (0, .0015, -.008), .008, 'Chrome', 12, smooth=False)
+    bow = slab('Bow', [(-.011, 0), (.011, 0), (.013, .012), (0, .02), (-.013, .012)], -.0012, .0012, 'BrassKey', .0005)
+    blade = slab('Blade', [(-.0045, 0), (.0045, 0), (.0045, -.034), (.001, -.04), (-.0045, -.036)], -.001, .001, 'BrassKey', .0003)
+    for o in (bow, blade): o.data.transform(Matrix.Translation((0, 0, -.036)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    box('Tag', (.016, .0, -.03), (.022, .003, .036), 'BinderRed', .002)
+    finish('OfficeKey')
+
+
+def newspaper():
+    """A folded newspaper lying flat (printed front page up; the top of the page points away from the reader)."""
+    w, h = .29, .40
+    start = len(parts)
+    box('Pages', (0, -.002, 0), (w, .004, h), 'Paper', .001)
+    printed('Front page', 'Newspaper', (0, .0005, 0), w - .002, h - .002)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .004)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    finish('Newspaper')
+
+
+def open_notebook():
+    """A lecture notebook lying open (both pages printed as one picture), blue card cover showing round the edge."""
+    w, h = .30, .21
+    start = len(parts)
+    box('Cover', (0, -.0045, 0), (w + .008, .002, h + .008), 'BinderBlue', .001)
+    for s in (-1, 1): box('Pages', (s * w / 4, -.002, 0), (w / 2 - .002, .004 + .001 * s, h), 'Paper', .001)
+    printed('Spread', 'StudentNote', (0, .0012, 0), w - .004, h - .002)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0055)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    finish('OpenNotebook')
 
 def water_dispenser():
     box('Cabinet', (0, 0, .5), (.32, .33, 1.0), 'PlasticWhite', .02, 3)
@@ -1756,7 +1828,8 @@ a4_notice('NoticeLights', 'Notice_Lights'); a4_notice('NoticeNoFood', 'Notice_No
 office_chair('OfficeChair', 'FabricCharcoal'); office_chair('LabChair', 'FabricMaroon')
 lab_workstation(); server_rack(); network_cabinet(); low_cabinet(); bookshelf()
 whiteboard('Whiteboard480', 4.8); whiteboard('Whiteboard400', 4.0); chalkboard('Chalkboard480', 4.8, 'Chalk_1')
-class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); key_shelf(); water_dispenser()
+class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); water_dispenser()
+key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
 projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
 corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3); carton('CartonOpen', .5, .38, .32, True); mop_bucket(); fire_door()

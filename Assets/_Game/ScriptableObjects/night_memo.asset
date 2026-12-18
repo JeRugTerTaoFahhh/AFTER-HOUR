@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: night_memo
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: night_memo
+  title: Memo to the night cleaning staff
+  body: 'MEMO - Building Services, Faculty of Engineering. 1 December 2569.
+
+    Subject: night-shift cleaning staff
+
+
+    1. Do not clean any room on floor 4 until further notice.
+
+    2. Finish and leave the building before 20:00.
+
+    3. If you hear someone calling names or taking attendance, do not answer.
+
+    4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.
+
+    5. Do not open the key cabinet outside the department office on floor 5.
+
+
+    Stamped CONFIDENTIAL. In red pen at the bottom: "No. 3 is real."'

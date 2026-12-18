@@ -931,6 +931,147 @@ def taped_night(w, h):
     o = p_hand('อย่าตอบถ้าเขาเรียกชื่อ', .016, (.45, .05, .05), 0, -.045, w - .03, 'CENTER', font=FONT_H, seed=422, slant=.2, wobble=2.6); o.rotation_euler.z = -.02
 make_print('Taped_Night', .21, .297, PAPER, taped_night, post=paper(.75, 415))
 
+# ------------------------------------------------------------------ story documents (readable in game; the HUD shows the same text)
+# The backstory, all fictional: on 11 Dec 2567 a fire broke out in power lab EE-417 on floor 4. Asst. Prof. Prasert
+# Sriwongchai died inside; four students got out. Floor 4 has been closed since. The four witnesses go missing one by one,
+# and staff hear someone calling the roll after hours.
+def fake_lines(x, y, w, n, pitch, size, rgb=GREY, seed=0, last=.6):
+    """Body copy too small to read at arm's length: grey word blocks with ragged line ends."""
+    rng = random.Random(seed)
+    for k in range(n):
+        ln = w * (last if k == n - 1 else rng.uniform(.86, 1)); xx = x
+        while xx < x + ln:
+            wd = min(rng.uniform(.012, .034) * size / .004, x + ln - xx)
+            p_rect(xx + wd / 2, y - k * pitch, wd, size * .55, rgb); xx += wd + size * .45
+
+
+def key_log(w, h):
+    """Key sign-out sheet hung beside the key cabinet: a ruled table filled in by hand, the last line written tonight."""
+    top = h / 2
+    p_text('ทะเบียนยืม-คืนกุญแจ', .0125, INK, 0, top - .02, w - .02, font=SB)
+    p_text('ภาควิชาวิศวกรรมไฟฟ้า  ·  ตู้กุญแจหน้าห้องภาควิชา ชั้น 5', .0068, GREY, 0, top - .034, w - .02, font=SR)
+    cols = (-w / 2 + .012, -.052, .005, .052, .078); heads = ('วันที่', 'กุญแจห้อง', 'ผู้ยืม', 'เวลายืม', 'คืน')
+    y = top - .052; p_rect(0, y, w - .016, .011, (.9, .9, .88))
+    for x, t in zip(cols, heads): p_text(t, .0062, INK, x, y, .05, 'LEFT', font=SB)
+    rows = (('8 ธ.ค.', 'EE-207', 'ฝน', '08.10', '16.30'), ('8 ธ.ค.', 'EE-509', 'อ.ธนา', '13.00', '16.05'),
+            ('9 ธ.ค.', 'EE-306', 'ช่างวิทย์', '09.20', '11.45'), ('10 ธ.ค.', 'EE-204', 'ฝน', '07.55', '17.10'),
+            ('11 ธ.ค.', 'EE-510', 'อ.วรรณ', '10.30', '12.00'), ('14 ธ.ค.', 'EE-207', 'ภาคฯ', '08.00', '17.00'),
+            ('15 ธ.ค.', 'ห้องภาคฯ', 'อ.ประเสริฐ', '00.05', ''))
+    for r, row in enumerate(rows):
+        yy = y - .016 - r * .0165
+        p_line([(-w / 2 + .008, yy - .0082), (w / 2 - .008, yy - .0082)], .0004, PALE)
+        last = r == len(rows) - 1
+        for k, (x, t) in enumerate(zip(cols, row)):
+            if t: p_hand(t, .0072, (.45, .04, .04) if last else PEN, x, yy, .046, 'LEFT', font=M, seed=700 + r * 7 + k, slant=.05, wobble=1.6 if last else .6)
+    for x in cols[1:]: p_line([(x - .004, y + .006), (x - .004, y - .016 - len(rows) * .0165)], .0004, PALE)
+    # Building services wrote the cabinet rule along the bottom in red ballpoint.
+    o = p_hand('เปลี่ยนรหัสตู้แล้ว = เลขห้องแล็บที่เกิดเหตุ', .0115, (.72, .05, .05), 0, -h / 2 + .058, w - .02, 'CENTER', font=M, seed=741, slant=.06); o.rotation_euler.z = .02
+    p_hand('ห้ามจดรหัสไว้ที่นี่เด็ดขาด!!  - งานอาคารฯ', .0098, (.72, .05, .05), 0, -h / 2 + .038, w - .03, 'CENTER', font=M, seed=742, slant=.06)
+    signature(.06, -h / 2 + .016, .03, 43)
+make_print('KeyLog', .21, .297, PAPER, key_log, ppm=2400, post=paper(.4, 520))
+
+
+def smoke_photo(n=180, seed=0):
+    """Grainy newsprint photo: a building at night with a lit window and smoke."""
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    img = np.ones((n, int(n * 1.4), 4)); yy, xx = np.mgrid[0:n, 0:int(n * 1.4)] / n
+    sky = .25 + .25 * yy; img[..., 0] = img[..., 1] = img[..., 2] = sky
+    bld = (xx > .15) & (xx < 1.25) & (yy < .62); img[..., :3][bld] = .16
+    for gx in np.arange(.22, 1.2, .1):
+        for gy in (.12, .26, .40, .54):
+            win = (abs(xx - gx) < .03) & (abs(yy - gy) < .04); img[..., :3][win] = .26
+    fire = (abs(xx - .72) < .035) & (abs(yy - .40) < .045); img[..., :3][fire] = .95
+    smoke = np.clip(_fbm(n, int(n * 1.4), seed, 3, 4) * 1.6 - .55, 0, 1) * np.clip((yy - .4) * 3, 0, 1) * np.exp(-((xx - .75) / .35) ** 2)
+    img[..., :3] = img[..., :3] * (1 - smoke[..., None] * .8) + .62 * smoke[..., None] * .8
+    img[..., :3] += np.random.default_rng(seed).normal(0, .05, img[..., :1].shape)
+    return np.clip(img, 0, 1)
+
+
+def newspaper(w, h):
+    """Front half of an old (fictional) regional daily, folded once, kept since the fire."""
+    top = h / 2
+    p_rect(0, top - .028, w - .016, .046, INK)
+    p_text('นครข่าว', .03, WHITE, -w / 2 + .02, top - .026, .14, 'LEFT', font=K)
+    p_text('ฉบับวันพฤหัสบดีที่ 12 ธันวาคม พ.ศ. 2567  ·  ราคา 10 บาท', .0058, PALE, w / 2 - .016, top - .04, .14, 'RIGHT', font=SR)
+    p_text('ไฟไหม้แล็บตึกวิศวฯ', .028, RED, 0, top - .074, w - .03, font=K)
+    p_text('อาจารย์ดับคาห้อง นศ. 4 คนหนีรอด', .019, INK, 0, top - .102, w - .03, font=K)
+    p_image(-.045, top - .168, .17, .12, smoke_photo(seed=5)); p_box(-.045, top - .168, .17, .12, .0012, INK)
+    p_text('เพลิงลุกไหม้ห้องปฏิบัติการไฟฟ้ากำลัง EE-417 ชั้น 4 ช่วงค่ำวันที่ 11 ธ.ค.', .0058, INK, -.045, top - .236, .17, font=SB)
+    col = w / 2 - .065
+    p_para(['ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', 'อายุ 58 ปี อาจารย์ประจำ', 'ภาควิชาวิศวกรรมไฟฟ้า', 'ถูกพบเสียชีวิต', 'ภายในห้อง EE-417'], .0068, INK, col, top - .118, .055, .011, font=SB)
+    fake_lines(col, top - .18, .052, 9, .0085, .0042, seed=11)
+    p_text('นศ. ปี 3 จำนวน 4 คนที่อยู่ในห้องขณะเกิดเหตุ', .0075, INK, -w / 2 + .015, -.056, w - .03, 'LEFT', font=SB)
+    p_text('หนีออกมาได้ทางหน้าต่าง ตร.เร่งตรวจสอบสาเหตุ คาดไฟฟ้าลัดวงจร', .0075, INK, -w / 2 + .015, -.069, w - .03, 'LEFT', font=SB)
+    for c in range(3): fake_lines(-w / 2 + .015 + c * .09, -.088, .08, 12, .0085, .0042, seed=20 + c)
+    p_line([(-w / 2 + .01, -.193), (w / 2 - .01, -.193)], .0008, INK)
+    fake_lines(-w / 2 + .015, -.2, w - .03, 2, .0085, .0042, seed=30, last=.3)
+    # Someone ringed the room number in pen and wrote over the photo.
+    p_box(-.03, top - .236, .028, .011, .0009, PEN)
+    o = p_hand('417', .012, PEN, .045, top - .214, .04, 'LEFT', font=M, seed=811); o.rotation_euler.z = .2
+    o = p_hand('เราปิดประตูตามหลัง', .015, PEN, -.045, top - .13, .16, 'CENTER', font=FONT_H, seed=812, slant=.15, wobble=1.8); o.rotation_euler.z = -.06
+make_print('Newspaper', .29, .40, (.90, .88, .82), newspaper, ppm=2200, post=paper(.85, 521, .03))
+
+
+def merit(w, h):
+    """Invitation to the second-anniversary merit-making, printed in black and white on the faculty copier."""
+    top = h / 2
+    # Black mourning band across the top-left corner, as on every Thai funeral/merit notice.
+    L, b = -w / 2, .011
+    p_poly([(L, top - .036), (L + .036, top), (L + .036 + b * 1.41, top), (L, top - .036 - b * 1.41)], INK)
+    p_text('ขอเชิญร่วมทำบุญอุทิศส่วนกุศล', .0135, INK, .012, top - .03, w - .06, font=K)
+    p_text('ครบรอบ 2 ปี', .012, INK, .012, top - .048, w - .06, font=SB)
+    photo = portrait(61, shirt=(.16, .16, .18), bg0=(.45, .45, .45), bg1=(.72, .72, .72), hair=(.1, .1, .1), skin=(.5, .44, .4))
+    photo[..., :3] = photo[..., :3].mean(axis=2, keepdims=True)  # photocopied in black and white
+    p_image(0, .04, .085, .1, photo)
+    p_box(0, .04, .093, .108, .003, INK)
+    p_text('ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', .0125, INK, 0, -.026, w - .03, font=SB)
+    p_text('11 ธันวาคม 2510 – 11 ธันวาคม 2567', .0075, GREY, 0, -.04, w - .03, font=SR)
+    p_para(['วันศุกร์ที่ 11 ธันวาคม 2569', 'เวลา 07.00 น. ตักบาตรพระสงฆ์ 9 รูป', 'ณ ลานหน้าอาคารวิศวกรรมไฟฟ้า', 'งดใช้ห้อง EE-417 ชั้น 4 (ปิดปรับปรุง)'], .0082, INK, 0, -.062, w - .04, .0135, 'CENTER', font=SR)
+    p_text('ภาควิชาวิศวกรรมไฟฟ้า', .0078, INK, 0, -h / 2 + .022, w - .03, font=SB)
+    o = p_hand('ทำไมยังได้ยินเสียงอาจารย์เช็คชื่อ', .0105, PEN, .0, -.124, w - .04, 'CENTER', font=FONT_H, seed=820, slant=.14, wobble=1.6); o.rotation_euler.z = .04
+make_print('Merit', .21, .297, WHITE, merit, ppm=2400, post=paper(.35, 522, .025))
+
+
+def student_note(w, h):
+    """An open lecture notebook: circuit notes on the left, the last page written fast on the right."""
+    for side in (-1, 1):
+        x0 = side * w / 4
+        for k in range(20): p_rect(x0, h / 2 - .022 - k * .0092, w / 2 - .01, .0004, (.62, .74, .9))
+    p_rect(0, 0, .002, h, (.78, .76, .72))
+    L = -w / 2 + .012
+    p_hand('EE301  วงจร 2   10/12', .0078, PEN, L, h / 2 - .016, .13, font=M, seed=830, wobble=.6)
+    for k, t in enumerate(('Thevenin: Vth = Voc', 'Rth = Vth / Isc', 'ไฟ 3 เฟส  VL = √3 Vp', 'P = √3 VL IL x PF', '', 'ส่งแล็บ 417 ไม่ได้แล้ว', 'อาจารย์ไม่อยู่แล้ว')):
+        if t: p_hand(t, .0072, PEN, L, h / 2 - .031 - k * .0092, .13, font=M, seed=831 + k, wobble=.7)
+    R = .008
+    lines = ('คืนนั้นเราสี่คนอยู่ในแล็บ 417', 'อาจารย์ไม่ให้ใครกลับจนกว่าจะเสร็จ', 'เบรกเกอร์ระเบิด ไฟลามเร็วมาก',
+             'เราพังหน้าต่างออกมาได้', 'อาจารย์ยังอยู่ข้างใน', 'แล้วเราก็ปิดประตูตามหลัง', '',
+             'ภูริหายไปแล้ว คนต่อไปคือใคร', 'ถ้าเขาเรียกชื่อ อย่าขาน', 'ถ้าต้องหลบ อย่าให้เขาเห็นตอนหลบ')
+    for k, t in enumerate(lines):
+        if t: p_hand(t, .0074, INK if k < 7 else (.45, .04, .04), R, h / 2 - .022 - k * .0092, w / 2 - .02, font=FONT_H, seed=850 + k, slant=.16, wobble=1.4 + k * .1)
+    p_hand('- ต้น', .0075, INK, w / 2 - .05, -h / 2 + .02, .04, font=FONT_H, seed=870)
+make_print('StudentNote', .30, .21, (.97, .96, .92), student_note, ppm=2600, post=paper(.3, 523, .02))
+
+
+def night_memo(w, h):
+    """Internal memo from building services to the night cleaning contractor."""
+    top = h / 2; emblem(-w / 2 + .03, top - .028, .014)
+    p_text('บันทึกข้อความ', .016, INK, .01, top - .026, w - .06, font=SB)
+    for k, (a, b) in enumerate((('ส่วนราชการ', 'งานอาคารสถานที่ คณะวิศวกรรมศาสตร์'), ('ที่', 'อว 0000.15/2569   วันที่ 1 ธันวาคม 2569'), ('เรื่อง', 'การปฏิบัติงานของแม่บ้านกะกลางคืน'))):
+        y = top - .052 - k * .013
+        p_text(a, .0078, INK, -w / 2 + .016, y, .04, 'LEFT', font=SB); p_text(b, .0076, INK, -w / 2 + .052, y, w - .07, 'LEFT', font=SR)
+    p_line([(-w / 2 + .014, top - .09), (w / 2 - .014, top - .09)], .0005, INK)
+    p_text('เรียน  หัวหน้าแม่บ้าน บริษัทผู้รับจ้าง', .0078, INK, -w / 2 + .016, top - .102, w, 'LEFT', font=SR)
+    items = ['๑. งดทำความสะอาดชั้น ๔ ทุกห้อง จนกว่าจะแจ้งเปลี่ยนแปลง', '๒. เลิกงานและออกจากอาคารก่อนเวลา ๒๐.๐๐ น.',
+             '๓. หากได้ยินเสียงเรียกชื่อ หรือเสียงเช็คชื่อ ห้ามขานรับ', '๔. หากจำเป็นต้องหลบ ให้หลบในจุดที่ไม่มีผู้ใดมองเห็น',
+             '    และอยู่นิ่งจนเสียงเดินผ่านไปแล้ว', '๕. ห้ามเปิดตู้กุญแจหน้าห้องภาควิชาฯ ชั้น ๕']
+    p_para(items, .0076, INK, -w / 2 + .024, top - .122, w - .04, .0135, font=SR)
+    p_text('จึงเรียนมาเพื่อโปรดทราบและถือปฏิบัติโดยเคร่งครัด', .0076, INK, -w / 2 + .03, top - .21, w, 'LEFT', font=SR)
+    signature(.04, -h / 2 + .06, .05, 48)
+    p_text('หัวหน้างานอาคารสถานที่', .007, INK, .04, -h / 2 + .036, .1, font=SR)
+    stamp('ลับ', w / 2 - .04, top - .03, .014, -.15)
+    o = p_hand('ข้อ 3 เรื่องจริง', .011, (.45, .04, .04), -w / 2 + .05, -h / 2 + .04, .09, font=M, seed=880, slant=.06); o.rotation_euler.z = .12
+make_print('NightMemo', .21, .297, WHITE, night_memo, ppm=2400, post=paper(.3, 524))
+
 # ------------------------------------------------------------------ the player's phone: lock screen, cracked glass
 def phone_lock(w, h):
     p_grad(0, 0, w, h, (.02, .03, .07), (.10, .12, .22))

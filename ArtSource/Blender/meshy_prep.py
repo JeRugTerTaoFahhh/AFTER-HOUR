@@ -4,7 +4,7 @@ Run headless from the project root:
   blender -b --factory-startup --python ArtSource/Blender/meshy_prep.py
 
 Reads   ArtSource/Downloads/Meshy/<Name>/*.glb   (raw, millions of faces, 2K textures; git-ignored)
-Writes  ArtSource/Meshy/<Name>/<Name>.glb         (reduced to a game budget, real size, 1K textures)
+Writes  ArtSource/Meshy/<Name>/<Name>.glb         (reduced to a light game budget, real size, 512-1K textures)
         ArtSource/Meshy/Compare_*.png             (Meshy model next to our own for review)
 
 Conventions match ArtSource/Handmade: origin at the base centre, front facing +Y, metres, real size.
@@ -18,13 +18,13 @@ from mathutils import Vector, Matrix
 ROOT = Path.cwd()
 RAW = ROOT / 'ArtSource/Downloads/Meshy'
 OUT = ROOT / 'ArtSource/Meshy'
-TEX = 1024
-
-# name: (size axis, size in metres, triangle budget)
+# Keep models light (owner's rule, 2026-12-18): small props <= 5k tris and 512 px textures,
+# medium props <= 8k tris and 1024 px. Nobody sees more detail than that by flashlight.
+# name: (size axis, size in metres, triangle budget, texture size)
 MODELS = {
-    'BuddhaMeshy':     ('z', .19, 20000),   # same height as ArtSource/Handmade/BuddhaSeated.glb
-    'MarigoldGarland': ('z', .42, 20000),   # phuang malai with its tassel, hung from a shrine shelf
-    'FruitOffering':   ('x', .30, 15000),   # small steel tray with bananas and oranges
+    'BuddhaMeshy':     ('z', .19, 8000, 1024),  # same height as ArtSource/Handmade/BuddhaSeated.glb
+    'MarigoldGarland': ('z', .42, 12000, 512),  # phuang malai: hundreds of loose petals, which shred into confetti below ~10k
+    'FruitOffering':   ('x', .30, 5000, 512),   # small steel tray with bananas and oranges
 }
 
 
@@ -33,7 +33,7 @@ def bounds(objs):
     return Vector([min(v[k] for v in vs) for k in range(3)]), Vector([max(v[k] for v in vs) for k in range(3)])
 
 
-def prep(name, axis, size, budget):
+def prep(name, axis, size, budget, TEX):
     raw = next((RAW / name).glob('*.glb'))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(raw))
@@ -75,8 +75,8 @@ def prep(name, axis, size, budget):
     print('MESHY', name, tris_in, '->', tris, 'tris, size cm', [round((hi[i] - lo[i]) * 100, 1) for i in range(3)])
 
 
-for name, (axis, size, budget) in MODELS.items():
-    prep(name, axis, size, budget)
+for name, (axis, size, budget, tex) in MODELS.items():
+    prep(name, axis, size, budget, tex)
 
 
 # ---------------------------------------------------------------- comparison renders

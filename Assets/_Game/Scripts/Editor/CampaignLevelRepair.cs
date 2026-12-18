@@ -167,24 +167,16 @@ namespace AfterHours.Editor
         static void RepairKey(CampaignDirector game)
         {
             var scene = game.gameObject.scene;
+            // The key hangs inside the combination-locked key cabinet beside the office door (FullGameBuilder.KeyCabinet).
             var key = InScene<CampaignInteractable>(scene).Single(i => i.id == "office_key");
-            var shelf = Named(scene, "Key shelf");
-            if (shelf == null || shelf.GetComponent<Collider>() == null) throw new InvalidOperationException("Existing Key shelf missing; no prop was added.");
-            var bounds = shelf.GetComponent<Collider>().bounds;
-            Undo.RecordObject(key.transform, "Hide key beneath existing shelf");
-            key.transform.position = new Vector3(bounds.center.x, bounds.min.y - .0295f, bounds.center.z + .1f);
-            key.transform.rotation = Quaternion.identity; key.transform.localScale = new Vector3(.2f, .055f, .08f);
-            var renderer = key.GetComponent<Renderer>(); Undo.RecordObject(renderer, "Non-emissive key");
-            renderer.sharedMaterial = Material("OfficeKey_Matte", new Color(.26f, .25f, .23f));
+            var cabinet = InScene<KeyCabinet>(scene).SingleOrDefault();
+            if (cabinet == null || !key.transform.IsChildOf(cabinet.transform)) throw new InvalidOperationException("Office key must hang inside the key cabinet.");
+            if (game.keyCabinet != cabinet) throw new InvalidOperationException("Campaign is not bound to the key cabinet.");
             var note = InScene<CampaignInteractable>(scene).First(i => i.id == "research_notice").document;
-            if (note == null) throw new InvalidOperationException("Research notice is missing.");
-            Undo.RecordObject(note, "Research note search clue");
-            note.body = note.body.Replace("The office spare key is kept beside the department notice board near the lift.", KeyClue)
-                .Replace("The office spare key is kept beside the department notice board beside the stair lobby.", KeyClue);
-            EditorUtility.SetDirty(note);
-            current.changes.Add("Office key stays beneath the existing shelf outside F5 electrical office; matte material, no marker/glow/pop-in. Research note describes looking underneath the front shelf edge; prompt/use require the note ledger flag.");
+            if (note == null || !note.body.Contains(KeyClue)) throw new InvalidOperationException("Research notice does not point to the key cabinet.");
+            current.changes.Add("Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from the key log + newspaper); pickup needs the cabinet open and the research notice read.");
         }
-        public const string KeyClue = "The office spare key is tucked under the front edge of the small shelf beneath the ELECTRICAL DEPARTMENT sign beside the stair lobby. Crouch and look underneath; it is not on top.";
+        public const string KeyClue = "The office spare key is kept in the grey key cabinet on the wall beside the office door. Building Services changed its code after the fire; see the key sign-out sheet.\nThe incident file is on the desk in the far corner of the office.";
         static bool Structural(Transform t)
         {
             string n = t.name.ToLowerInvariant();
@@ -268,7 +260,9 @@ namespace AfterHours.Editor
             // Existing stair lights have their own names; keep alternate landings lit.
             foreach (var light in all.Where(l => l.transform.IsChildOf(Named(scene, "Physical Stairwell"))))
                 if (Mathf.RoundToInt((light.transform.position.y - 2.5f) / 3.6f) % 2 == 0) chosen.Add(light);
-            int shadowBudget = 4;
+            // Once the environment pass turns the tubes into downward spots, each shadow costs one atlas tile, not six:
+            // ten lets the lit office, stairs and a few corridor tubes all throw real furniture shadows.
+            int shadowBudget = 10;
             foreach (var light in all)
             {
                 if (light == game.player.flashlight) continue;
@@ -413,18 +407,18 @@ namespace AfterHours.Editor
         static void CheckKey(Scene scene)
         {
             var key = InScene<CampaignInteractable>(scene).FirstOrDefault(i => i.id == "office_key");
-            var shelf = Named(scene, "Key shelf");
-            if (key == null || shelf == null) { current.errors.Add("Office key or original shelf missing."); return; }
-            var bounds = shelf.GetComponent<Collider>().bounds;
-            bool reachable = false;
-            foreach (float distance in new[] { .65f, .85f, 1.1f }) foreach (float offset in new[] { -.25f, 0, .25f })
-            {
-                Vector3 eye = new Vector3(bounds.center.x + offset, BuildingLayout.Y(5) + .9f, bounds.max.z + distance);
-                Vector3 delta = key.GetComponent<Collider>().bounds.center - eye;
-                if (delta.magnitude < 2.5f && Physics.Raycast(eye, delta.normalized, out var hit, delta.magnitude + .05f, ~0, QueryTriggerInteraction.Ignore) && hit.collider.GetComponentInParent<CampaignInteractable>() == key) reachable = true;
-            }
-            if (!reachable) current.errors.Add("Hidden key has no clear crouched interaction ray; inspect shelf occlusion.");
-            if (key.GetComponent<Renderer>().sharedMaterial.IsKeywordEnabled("_EMISSION")) current.errors.Add("Office key must not glow.");
+            var cabinet = InScene<KeyCabinet>(scene).FirstOrDefault();
+            var lockUse = InScene<CampaignInteractable>(scene).FirstOrDefault(i => i.action == CampaignInteractable.Action.KeyBox);
+            if (key == null || cabinet == null || lockUse == null || cabinet.door == null) { current.errors.Add("Office key, key cabinet or its lock missing."); return; }
+            if (cabinet.code != FullGameBuilder.KeyCabinetCode) current.errors.Add("Key cabinet code does not match the printed clues (" + FullGameBuilder.KeyCabinetCode + ").");
+            // A standing player in front of the cabinet must hit the closed lock first, and (door open) the key itself.
+            Vector3 eye = cabinet.transform.position - cabinet.transform.forward * .75f + Vector3.up * .2f;
+            Collider First(Vector3 target) { var d = target - eye; return Physics.Raycast(eye, d.normalized, out var hit, d.magnitude + .05f, ~0, QueryTriggerInteraction.Ignore) ? hit.collider : null; }
+            if (First(key.GetComponent<Collider>().bounds.center)?.GetComponentInParent<CampaignInteractable>() != lockUse) current.errors.Add("Closed key cabinet does not cover the key.");
+            var door = cabinet.doorCollider; door.enabled = false;
+            if (First(key.GetComponent<Collider>().bounds.center)?.GetComponentInParent<CampaignInteractable>() != key) current.errors.Add("Open key cabinet: no clear interaction ray to the key.");
+            door.enabled = true;
+            foreach (var r in key.GetComponentsInChildren<Renderer>()) foreach (var m in r.sharedMaterials) if (m != null && m.IsKeywordEnabled("_EMISSION")) current.errors.Add("Office key must not glow.");
         }
         static void CheckEnvelope(float y, int floor)
         {

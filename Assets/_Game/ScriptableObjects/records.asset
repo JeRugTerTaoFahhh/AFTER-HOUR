@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: records
   title: Missing student records
-  body: 'Incident review: an equipment failure in a teaching laboratory.
+  body: 'Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.
 
-    The department''s report names four student witnesses.
+    The department''s report names four student witnesses: Phuri, Ton, Mint and Kaew.
 
     Every later attendance sheet marks them absent.
 
 
-    In the margin: DO NOT LET HIM SEE YOU GET UNDER THE DESK.
+    In the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.
 
 
     No names or events refer to real people.'

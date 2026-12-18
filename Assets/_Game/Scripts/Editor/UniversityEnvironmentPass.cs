@@ -303,7 +303,7 @@ public static class UniversityEnvironmentPass
         }
         foreach(var l in lights){
             var level=l.GetComponentInParent<FloorVisibility>();
-            if(l.type!=LightType.Point || (!level && !PathOf(l.transform).Contains("Physical Stairwell")))continue;
+            if(l.type!=LightType.Point || l.name.StartsWith("Practical",StringComparison.Ordinal) || (!level && !PathOf(l.transform).Contains("Physical Stairwell")))continue;
             var parent=level?floors[level.floor]:stair;
             float deck=level?(level.floor-2)*3.6f:Mathf.Round((l.transform.position.y-2.9f)/3.6f)*3.6f;
             var p=l.transform.position;p.y=deck+2.96f;
