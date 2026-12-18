@@ -19,9 +19,10 @@ namespace AfterHours
         // from somewhere outside the building (tokay gecko, dogs, motorbikes, a guard's whistle).
         readonly List<AudioSource> beds = new List<AudioSource>();
         readonly List<string> distant = new List<string>();
-        float distantTimer = 8;
+        // A campus at 1 a.m. is mostly insects: a dog barks somewhere far off only once in a while.
+        float distantTimer = 45;
         readonly List<AudioSource> voices = new List<AudioSource>();
-        AudioSource ambience, breathing, ui, tension, serverFan, scare;
+        AudioSource ambience, breathing, ui, tension, serverFan, scare, scareHit;
         float duckUntil=-1;
         float gain=.7f, stepTimer, ghostStep;
         bool paused;
@@ -35,11 +36,12 @@ namespace AfterHours
                 if(!variants.TryGetValue(entry.cue,out var list))variants[entry.cue]=list=new List<AudioClip>();
                 list.Add(entry.clip); clips[entry.cue]=list[0];
             }
-            foreach(string name in new[]{"hum","breath","step","knock","chair","door","pickup","milestone","sting","click","stairs","fan"})if(!clips.ContainsKey(name)){var clip=Synthesize(name);clips[name]=clip;generated.Add(clip);}
+            foreach(string name in new[]{"hum","breath","step","knock","chair","door","pickup","milestone","sting","click","stairs","fan","door_locked","impact"})if(!clips.ContainsKey(name)){var clip=Synthesize(name);clips[name]=clip;generated.Add(clip);}
             ambience=Source("Building ambience",false); ambience.clip=Cue("night_ambience","hum"); ambience.loop=true; ambience.volume=.12f; ambience.Play();
             breathing=Source("Professor breathing",true); breathing.clip=clips["breath"]; breathing.loop=true; breathing.minDistance=1; breathing.maxDistance=16;
             ui=Source("UI",false); ui.ignoreListenerPause=true;
             scare=Source("Jumpscare",false); scare.ignoreListenerPause=true; scare.priority=0;
+            scareHit=Source("Jumpscare impact",false); scareHit.ignoreListenerPause=true; scareHit.priority=0;
             tension=Source("Chase tension",false);tension.clip=Cue("chase_tension","sting");tension.loop=true;tension.volume=.12f;
             serverFan=Source("Server ventilation",true);serverFan.transform.position=new Vector3(10,4.8f,10); foreach(var item in FindObjectsByType<CampaignInteractable>()) { if(item.action!=CampaignInteractable.Action.Terminal)continue; serverFan.transform.position=item.transform.position; break; }serverFan.clip=clips["fan"];serverFan.loop=true;serverFan.volume=0;serverFan.Play();
             for(int i=0;i<12;i++) voices.Add(Source("World voice "+i,true));
@@ -48,7 +50,7 @@ namespace AfterHours
                 if(cue.StartsWith("bed_")) { var bed=Source("Ambience bed "+cue.Substring(4),false); bed.clip=clips[cue]; bed.loop=true; bed.volume=0; bed.time=Random.Range(0,bed.clip.length*.9f); bed.Play(); beds.Add(bed); if(library!=null)bed.outputAudioMixerGroup=library.ambience; }
                 else if(cue.StartsWith("distant_")) distant.Add(cue);
             }
-            if(library!=null){ambience.outputAudioMixerGroup=library.ambience;serverFan.outputAudioMixerGroup=library.ambience;breathing.outputAudioMixerGroup=library.ghost;tension.outputAudioMixerGroup=library.ghost;ui.outputAudioMixerGroup=library.sfx;scare.outputAudioMixerGroup=library.sfx;}
+            if(library!=null){ambience.outputAudioMixerGroup=library.ambience;serverFan.outputAudioMixerGroup=library.ambience;breathing.outputAudioMixerGroup=library.ghost;tension.outputAudioMixerGroup=library.ghost;ui.outputAudioMixerGroup=library.sfx;scare.outputAudioMixerGroup=library.sfx;scareHit.outputAudioMixerGroup=library.sfx;}
             SetBusVolumes(PlayerPrefs.GetFloat("AH_SFX",.8f),PlayerPrefs.GetFloat("AH_Ambience",.8f),PlayerPrefs.GetFloat("AH_Ghost",.8f));
         }
         AudioClip Cue(string preferred, string fallback)
@@ -79,13 +81,18 @@ namespace AfterHours
             if(variants.TryGetValue(name,out var options)&&options.Count>1) clip=options[Random.Range(0,options.Count)];
             return clip;
         }
-        // Jumpscares cut through everything: full volume on their own 2D voice, with ambience, beds and chase music ducked for a moment.
-        public void PlayScare(string name="sting",float volume=1)
+        // Jumpscares cut through everything: full volume on their own 2D voices, with ambience, beds and chase music dropped
+        // to near silence for a few seconds so the hit lands in a hole. The recorded sting is stacked on a body-felt impact
+        // (sub drop, crack, string screech); heavy=false plays the sting alone.
+        public void PlayScare(string name="sting",float volume=1,bool heavy=true)
         {
-            var clip=Pick(name); if(clip==null) return;
-            scare.PlayOneShot(clip,Mathf.Clamp01(volume)*(mixerSfx?1:Mathf.Max(.5f,sfxVolume)));
-            duckUntil=Time.unscaledTime+2.5f;
+            float gain=Mathf.Clamp01(volume)*(mixerSfx?1:Mathf.Max(.6f,sfxVolume));
+            var clip=Pick(name); if(clip!=null) scare.PlayOneShot(clip,gain);
+            if(heavy&&name!="impact"&&clips.TryGetValue("impact",out var hit)) scareHit.PlayOneShot(hit,gain);
+            duckUntil=Time.unscaledTime+3.5f;
         }
+        // Someone tries a locked door: the lever goes down, the latch bolt knocks in the strike plate a few times.
+        public void PlayLockedDoor(Vector3 position) => PlayAt("door_locked",position,.75f,18);
         public void PlayAt(string name,Vector3 position,float volume=.5f,float reach=22)
         {
             var clip=Pick(name); if(clip==null) return;
@@ -108,7 +115,7 @@ namespace AfterHours
                 // Somewhere beyond the windows: 18-35 m away on a random bearing, so it pans and fades like a real outdoor sound.
                 float bearing=Random.value*Mathf.PI*2, range=Random.Range(18f,35f);
                 var at=player.transform.position+new Vector3(Mathf.Cos(bearing)*range,Random.Range(-2f,3f),Mathf.Sin(bearing)*range);
-                PlayAt(distant[Random.Range(0,distant.Count)],at,.9f,40); distantTimer=Random.Range(9f,26f);
+                PlayAt(distant[Random.Range(0,distant.Count)],at,.32f,40); distantTimer=Random.Range(75f,170f);
             }
             if(player!=null&&player.Noise>.1f)
             {
@@ -132,6 +139,8 @@ namespace AfterHours
         }
         static AudioClip Synthesize(string kind)
         {
+            if(kind=="door_locked") return LockedHandle();
+            if(kind=="impact") return Impact();
             const int rate=22050;
             float duration=kind=="fan"?4:kind=="hum"?4:kind=="breath"?2.5f:kind=="chair"?1.2f:kind=="door"?.9f:kind=="sting"?1.1f:kind=="milestone"?.6f:kind=="pickup"?.12f:kind=="click"?.04f:.35f;
             var data=new float[Mathf.CeilToInt(duration*rate)]; var random=new System.Random(79+kind.Length); float filtered=0;
@@ -159,6 +168,62 @@ namespace AfterHours
                 data[i]=Mathf.Clamp(s*edge,-.9f,.9f);
             }
             var clip=AudioClip.Create("AH_generated_"+kind,data.Length,1,rate,false); clip.SetData(data,0); return clip;
+        }
+        // Lever handle on a locked classroom door: a spring-loaded lever pressed down (dull click), then the latch bolt
+        // knocking against the strike plate as the door is pulled, twice hard and once half-hearted. Metal partials ring
+        // briefly over a wooden door thump.
+        static AudioClip LockedHandle()
+        {
+            const int rate=44100; float duration=1.05f;
+            var data=new float[Mathf.CeilToInt(duration*rate)]; var random=new System.Random(417);
+            var hits=new[]{(0f,.35f,true),(.2f,1f,false),(.38f,.9f,false),(.6f,.55f,false),(.86f,.4f,true)};
+            float lp=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/rate, n=(float)random.NextDouble()*2-1, s=0;
+                lp+=(n-lp)*.08f;
+                foreach(var (at,amp,lever) in hits)
+                {
+                    float u=t-at; if(u<0) continue;
+                    // Lever: short bright tick. Bolt: metal ring plus the door leaf thumping in its frame.
+                    float metal=lever
+                        ? (Mathf.Sin(2*Mathf.PI*3150*u)*.5f+Mathf.Sin(2*Mathf.PI*5230*u)*.3f)*Mathf.Exp(-u*140)
+                        : (Mathf.Sin(2*Mathf.PI*1870*u)*.45f+Mathf.Sin(2*Mathf.PI*2710*u)*.35f+Mathf.Sin(2*Mathf.PI*4090*u)*.2f+Mathf.Sin(2*Mathf.PI*6020*u)*.12f)*Mathf.Exp(-u*55);
+                    float thump=lever?0:(Mathf.Sin(2*Mathf.PI*(118+40*Mathf.Exp(-u*30))*u)*.8f+lp*1.6f)*Mathf.Exp(-u*32);
+                    float click=n*Mathf.Exp(-u*900)*.6f;
+                    s+=amp*(metal+thump+click);
+                }
+                float edge=Mathf.Min(1,(duration-t)/.02f);
+                data[i]=Mathf.Clamp(s*.55f*edge,-.95f,.95f);
+            }
+            var clip=AudioClip.Create("AH_generated_door_locked",data.Length,1,rate,false); clip.SetData(data,0); return clip;
+        }
+        // The body of a jumpscare: a sub-bass drop you feel, a hard broadband crack, and a dissonant string screech
+        // (six detuned saw voices around 1.2-1.7 kHz with fast vibrato) that rings out over two seconds.
+        static AudioClip Impact()
+        {
+            const int rate=44100; float duration=2.4f;
+            var data=new float[Mathf.CeilToInt(duration*rate)]; var random=new System.Random(1102);
+            float[] voices={1180,1245,1312,1390,1530,1661}; var phase=new float[voices.Length]; float boomPhase=0, lp=0, hp=0, prev=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/rate, n=(float)random.NextDouble()*2-1;
+                float f=32+58*Mathf.Exp(-t*3.2f); boomPhase+=2*Mathf.PI*f/rate;
+                float boom=Mathf.Sin(boomPhase)*Mathf.Min(1,t/.004f)*Mathf.Exp(-t*1.6f)*1.1f;
+                lp+=(n-lp)*.35f; hp=lp-prev; prev=lp;
+                float crack=(lp*.8f+hp*1.4f)*Mathf.Exp(-t*11);
+                float screech=0;
+                for(int v=0;v<voices.Length;v++)
+                {
+                    float fv=voices[v]*(1+.012f*Mathf.Sin(2*Mathf.PI*(6.3f+v*.7f)*t+v));
+                    phase[v]+=fv/rate; phase[v]-=Mathf.Floor(phase[v]);
+                    screech+=(phase[v]*2-1)/voices.Length;
+                }
+                screech*=Mathf.Min(1,t/.015f)*Mathf.Exp(-t*1.25f)*.9f;
+                float edge=Mathf.Min(1,(duration-t)/.05f);
+                data[i]=(float)System.Math.Tanh((boom+crack+screech)*1.4f)*.92f*edge;
+            }
+            var clip=AudioClip.Create("AH_generated_impact",data.Length,1,rate,false); clip.SetData(data,0); return clip;
         }
         void OnDestroy() { foreach(var clip in generated) if(clip!=null) Destroy(clip); AudioListener.pause=false; }
     }

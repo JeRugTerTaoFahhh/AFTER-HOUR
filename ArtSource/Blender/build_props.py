@@ -23,7 +23,9 @@ scene = bpy.context.scene
 import sys
 sys.path.insert(0, str(ROOT / 'ArtSource/Blender'))
 import prop_textures as ptex
-import numpy as np
+import numpy as np, os
+# AH_PRINTS_ONLY="Merit,Records": re-render just those pictures and stop after the prints (for reviewing a print change).
+_ONLY = {s.strip() for s in os.environ.get('AH_PRINTS_ONLY', '').split(',') if s.strip()}
 TEX = OUT / 'Textures'; TEX.mkdir(exist_ok=True)
 FONT = bpy.data.fonts.load('C:/Windows/Fonts/tahomabd.ttf')  # Thai-capable; glyphs are converted to mesh, no font file ships
 PALETTE = {
@@ -59,6 +61,7 @@ PALETTE = {
     'BottleBlue':   ((.45, .65, .85), 0, .1, 0, .45, 'glass', .3, 1),
     'Whiteboard':   ((.93, .94, .93), 0, .12, 0, 1, 'whiteboard', 2.0, 1),
     'Paper':        ((.92, .90, .84), 0, .8, 0, 1, 'paper', .3, 1),
+    'Manila':       ((.80, .66, .42), 0, .85, 0, 1, 'paper', .4, 1),
     'FeltGreen':    ((.06, .22, .16), 0, .95, 0, 1, 'felt', .8, 1),
     'BinderBlue':   ((.08, .22, .55), 0, .5, 0, 1, 'plastic', .5, 1),
     'BinderRed':    ((.55, .07, .07), 0, .5, 0, 1, 'plastic', .5, 1),
@@ -323,6 +326,8 @@ def p_qr(x, y, s, seed=0, rgb=(0, 0, 0)):
 
 def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparent=False, post=None):
     """Render draw(w, h) (metres, origin at the centre, +y up) to Prints/<name>.png and register AHP_Print_<name>."""
+    if _ONLY and name not in _ONLY:  # quick print review: keep the existing picture, register the material only
+        PRINT_SPECS[name] = (rough, emission, transparent); return
     s = min(ppm, 2048 / max(w, h))
     scene.render.resolution_x = max(16, round(w * s)); scene.render.resolution_y = max(16, round(h * s))
     pcam.data.ortho_scale = max(w, h); scene.camera = pcam
@@ -363,6 +368,7 @@ PCOL.objects.unlink(pcam); scene.collection.children.unlink(PCOL)
     {'name': 'AHP_Print_' + k, 'color': [1, 1, 1], 'metallic': 0, 'roughness': r, 'emission': e, 'alpha': 1, 'textured': False, 'print': k, 'transparent': t}
     for k, (r, e, t) in PRINT_SPECS.items()], indent=1))
 print('PRINTS DONE', len(PRINT_SPECS))
+if _ONLY: print('PRINTS ONLY', sorted(_ONLY)); sys.exit(0)
 
 
 def box_uv(o):
@@ -1306,15 +1312,65 @@ def exit_sign():
     finish('ExitSign')
 
 
+def paper_sheet(tex, w, h, seed, taped=('tl', 'tr'), lift=.009, wave=.0012, folds=(), flat=False, nx=14, nz=20, tape=True):
+    """A real sheet of paper, not a card: a grid that bellies off the wall, lifts and curls at its untaped corners and
+    keeps the ridges of the folds it came out of the envelope with. Printed face (+Y, UV 0..1) and a plain back face.
+    Corners: tl tr bl br (as seen from the front). flat=True lays the same sheet on a desk instead (+Z up)."""
+    corners = {'tl': (0, 1), 'tr': (1, 1), 'bl': (0, 0), 'br': (1, 0)}
+    free = [corners[k] for k in corners if k not in taped]
+    ph = random.Random(seed).random() * 6
+
+    def depth(u, v):
+        y = wave * (1 + .6 * math.sin(u * 4.7 + ph) * math.sin(v * 3.3 + ph * .7) + .4 * math.sin(u * 9.1 + v * 6.7 + ph * 2))
+        for cu, cv in free:
+            d = max(0., 1 - math.hypot((u - cu) * w, (v - cv) * h) / (.42 * min(w, h)))
+            y += lift * d * d * (1.4 if cv == 0 else 1)
+        for k, f in enumerate(folds):
+            y += .0016 * (1 if k % 2 == 0 else -.6) * max(0., 1 - abs(v - f) / .05) ** 2
+        return .0005 + max(0., y)
+
+    def build(name, mat, off, flip):
+        vs, fs, uvs = [], [], []
+        for j in range(nz + 1):
+            for i in range(nx + 1):
+                u, v = i / nx, j / nz
+                vs.append((w / 2 - u * w, depth(u, v) + off, (v - .5) * h)); uvs.append((u, v))
+        for j in range(nz):
+            for i in range(nx):
+                a = j * (nx + 1) + i; q = (a, a + 1, a + nx + 2, a + nx + 1)
+                fs.append(q[::-1] if flip else q)
+        me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs)
+        uv = me.uv_layers.new(name='UVMap')
+        for p in me.polygons:
+            for li in p.loop_indices: uv.data[li].uv = uvs[me.loops[li].vertex_index]
+        o = link(name, me, mat, smooth=True)
+        if flat: o.data.transform(Matrix.Rotation(math.pi / 2, 4, 'X'))  # face up, top of the page away from the reader
+        return o
+
+    build('Face', 'Print_' + tex, .0002, False)
+    build('Sheet', 'Paper', 0, True)
+    if not tape: return
+    # Clear tape over the corners that hold it.
+    rng = random.Random(seed + 1)
+    for k in taped:
+        cu, cv = corners[k]; x = w / 2 - cu * w + (.009 if cu == 0 else -.009); z = (cv - .5) * h + (-.006 if cv == 1 else .006)
+        box('Tape', (x, depth(cu, cv) + .0006, z), (.042, .0003, .017), 'Glass', 0, 1, (0, rng.uniform(.45, .75) * (1 if (cu == cv) else -1), 0))
+
+
 def poster(prop, w, h, tex='Blank', laminated=False):
     """Paper poster taped to a wall; picture swapped per instance. Origin at the wall plane."""
-    box('Sheet', (0, .0008, 0), (w, .0012, h), 'Paper', 0)
-    printed('Face', tex, (0, .0016, 0), w - .002, h - .002)
-    if laminated: box('Lamination', (0, .0024, 0), (w + .006, .0004, h + .006), 'Glass', 0)
     rng = random.Random(prop)
-    for x in (-w / 2 + .012, w / 2 - .012):
-        for z in (-h / 2 + .006, h / 2 - .006):
-            if rng.random() < .85: box('Tape', (x, .0026, z), (.045, .0004, .018), 'Glass', 0, 1, (0, .6 if x * z > 0 else -.6, 0))
+    if laminated:  # laminated sheets stay stiff: a slight bow, all four corners taped
+        paper_sheet(tex, w, h, rng.randint(0, 99), ('tl', 'tr', 'bl', 'br'), lift=.002, wave=.0008)
+    else:
+        taped = ('tl', 'tr', 'bl', 'br') if w > .25 else ('tl', 'tr')
+        paper_sheet(tex, w, h, rng.randint(0, 99), taped, lift=.006 if w > .25 else .011, wave=.0014)
+    finish(prop)
+
+
+def folded_notice(prop, w, h, tex='Blank'):
+    """An A4 memo that came folded in three (envelope folds still in it), taped at the top and one bottom corner."""
+    paper_sheet(tex, w, h, 17, ('tl', 'tr', 'bl'), lift=.01, wave=.0011, folds=(1 / 3, 2 / 3))
     finish(prop)
 
 
@@ -1652,13 +1708,28 @@ def office_key():
 
 
 def newspaper():
-    """A folded newspaper lying flat (printed front page up; the top of the page points away from the reader)."""
+    """A folded newspaper lying flat (printed front page up; the top of the page points away from the reader). The
+    inner pages show as a thin stack; the front page bellies a little and its loose corner lifts."""
     w, h = .29, .40
     start = len(parts)
-    box('Pages', (0, -.002, 0), (w, .004, h), 'Paper', .001)
-    printed('Front page', 'Newspaper', (0, .0005, 0), w - .002, h - .002)
-    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .004)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    box('Pages', (0, -.0025, 0), (w - .003, .004, h - .003), 'Paper', .001)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0045)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    start = len(parts)
+    paper_sheet('Newspaper', w, h, 41, ('tl', 'tr', 'bl'), lift=.006, wave=.0009, folds=(.5,), flat=True, nx=12, nz=16, tape=False)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0045)))
     finish('Newspaper')
+
+
+def desk_file(prop, tex):
+    """An A4 file lying on a desk: manila folder open under a printed page, one corner of the page lifting."""
+    w, h = .21, .297
+    start = len(parts)
+    box('Folder', (0, -.0015, 0), (w + .03, .002, h + .02), 'Manila', .001)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .002)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
+    start = len(parts)
+    paper_sheet(tex, w, h, len(prop), ('tl', 'bl', 'br'), lift=.007, wave=.0007, flat=True, nx=10, nz=14, tape=False)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0032)))
+    finish(prop)
 
 
 def open_notebook():
@@ -1830,6 +1901,7 @@ lab_workstation(); server_rack(); network_cabinet(); low_cabinet(); bookshelf()
 whiteboard('Whiteboard480', 4.8); whiteboard('Whiteboard400', 4.0); chalkboard('Chalkboard480', 4.8, 'Chalk_1')
 class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); water_dispenser()
 key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
+folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
 projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
 corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3); carton('CartonOpen', .5, .38, .32, True); mop_bucket(); fire_door()
@@ -1863,7 +1935,7 @@ LIFT = {'CeilingFan': 1.6, 'Projector': 2.4, 'ProjectorScreen': 2.6, 'NoticeBoar
 def lift(prop):
     if prop in LIFT: return LIFT[prop]
     if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
-    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
+    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
     if prop in ('WallFan', 'ShrineShelf'): return 2.0
     if prop in ('FireAlarm', 'ElectricPanel'): return 1.4
     return 0

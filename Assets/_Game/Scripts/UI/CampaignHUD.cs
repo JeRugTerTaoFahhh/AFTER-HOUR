@@ -67,6 +67,15 @@ namespace AfterHours
             for(int i=modal.childCount-1;i>=0;i--) Destroy(modal.GetChild(i).gameObject);
             bool open=shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
             modal.gameObject.SetActive(open); if(!open) return;
+            var modalImage=modal.GetComponent<Image>();
+            // Reading a sheet and looking at the phone are pictures, not text boxes: the printed paper itself, the phone in hand.
+            if(shown==CampaignDirector.Screen.Phone||(shown==CampaignDirector.Screen.Note&&game.NoteImage!=null))
+            {
+                modal.anchoredPosition=Vector2.zero;modal.sizeDelta=new Vector2(1920,1080);modalImage.color=new Color(0,0,0,.84f);
+                if(shown==CampaignDirector.Screen.Phone) PhoneView(); else NoteView();
+                return;
+            }
+            modalImage.color=panel;
             modal.anchoredPosition=new Vector2(390,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?-35:-95);modal.sizeDelta=new Vector2(1140,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?1010:880);
             string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Puzzle?"NETWORK RECOVERY":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Lock?"KEY CABINET":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
             Text(modal,"Heading",new Vector2(60,-35),new Vector2(1020,70),42,TextAnchor.MiddleLeft).text=heading;
@@ -95,12 +104,6 @@ namespace AfterHours
                 case CampaignDirector.Screen.Note:
                     Paragraph(game.NoteTitle+"\n\n"+game.NoteBody,140,570);
                     Button("CLOSE  [ESC]",755,()=>game.ClosePanel()); break;
-                case CampaignDirector.Screen.Phone:
-                    string connection=game.NetworkOnline?"CAMPUS WI-FI  /  CONNECTED":"NO SIGNAL  /  WI-FI OFFLINE";
-                    string messages=game.Stage>=CampaignStage.Escape?"You: I'm trapped in the engineering building. Please help.\n\nMESSAGE SENT\n\nUnknown: We're coming. Meet us at the east exit on floor 2.":"No outgoing messages.\n\n"+(game.CanSendHelp ? game.Objective : game.SendDisabledReason);
-                    Paragraph("00:17\n"+connection+"\n\n"+messages,140,420);
-                    sendButton=Button("SEND HELP MESSAGE",650,game.SendHelp); sendButton.interactable=game.CanSendHelp;
-                    Button("PUT PHONE AWAY",755,()=>game.ClosePanel()); break;
                 case CampaignDirector.Screen.Inventory:
                     string inventory="ITEMS\n";
                     foreach(var item in game.Inventory) inventory+="  - "+item.Replace('_',' ')+"\n";
@@ -127,6 +130,70 @@ namespace AfterHours
                     Paragraph("You were never safe.\n\nCreated by Chatchawal Labkim\nAFTER HOURS — prototype campaign\n\nAll characters, accidents and supernatural events are fictional.\nProcedural placeholder geometry and synthesized audio.\n\nThank you for playing.",150,480);
                     Button("PLAY AGAIN",675,()=>game.NewRun()); Button("TITLE",750,()=>game.ToTitle()); break;
             }
+        }
+        // The sheet itself, large on the left with a drop shadow and a slight tilt as if held; the English transcript beside it.
+        void NoteView()
+        {
+            var tex=game.NoteImage; float aspect=(float)tex.width/tex.height, maxH=980, maxW=1060, ih=maxH, iw=ih*aspect;
+            if(iw>maxW){iw=maxW;ih=iw/aspect;}
+            float x=80, y=50+(maxH-ih)/2;
+            var shadow=Image(modal,"Paper shadow",new Vector2(x+14,-y-14),new Vector2(iw,ih),new Color(0,0,0,.55f));shadow.rectTransform.localRotation=Quaternion.Euler(0,0,-.8f);
+            var paper=Raw(modal,"Paper",new Vector2(x,-y),new Vector2(iw,ih),tex);paper.rectTransform.localRotation=Quaternion.Euler(0,0,-.8f);
+            float cx=x+iw+70, cw=1920-cx-80;
+            var title=Text(modal,"Title",new Vector2(cx,-70),new Vector2(cw,90),32,TextAnchor.UpperLeft);title.text=game.NoteTitle;
+            Image(modal,"Accent",new Vector2(cx,-165),new Vector2(cw,3),accent);
+            var label=Text(modal,"Transcript label",new Vector2(cx,-180),new Vector2(cw,30),17,TextAnchor.UpperLeft);label.text="TRANSCRIPT";label.color=new Color(.55f,.57f,.55f);
+            var text=Text(modal,"Transcript",new Vector2(cx,-215),new Vector2(cw,700),cw<520?18:21,TextAnchor.UpperLeft);text.text=game.NoteBody;
+            Place(Button("CLOSE  [ESC]",0,()=>game.ClosePanel()),cx,960,cw);
+        }
+        // The phone in hand: its real lock screen (Prints/Phone_Lock); once the network is back, the messages app over it.
+        void PhoneView()
+        {
+            var tex=game.phoneWallpaper; float sh=880, sw=tex!=null?sh*tex.width/tex.height:sh*.466f, px=560, py=100;
+            Image(modal,"Phone body",new Vector2(px-18,-py+18),new Vector2(sw+36,sh+36),new Color(.035f,.035f,.04f));
+            Image(modal,"Phone bezel",new Vector2(px-4,-py+4),new Vector2(sw+8,sh+8),new Color(.01f,.01f,.012f));
+            if(tex!=null) Raw(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),tex); else Image(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),new Color(.06f,.07f,.1f));
+            if(game.NetworkOnline)
+            {
+                float top=sh*.44f;
+                Image(modal,"Messages",new Vector2(px,-py-top),new Vector2(sw,sh-top),new Color(.05f,.06f,.08f,.97f));
+                var head=Text(modal,"Messages header",new Vector2(px+22,-py-top-14),new Vector2(sw-44,40),20,TextAnchor.MiddleLeft);head.text="Messages   ·   CAMPUS-WIFI";
+                Image(modal,"Header rule",new Vector2(px,-py-top-62),new Vector2(sw,1),new Color(1,1,1,.12f));
+                float by=py+top+86;
+                if(game.Stage>=CampaignStage.Escape)
+                {
+                    by=Bubble("I'm trapped in the engineering building. Please help.",px,sw,by,true);
+                    var seen=Text(modal,"Delivered",new Vector2(px+22,-by+6),new Vector2(sw-44,24),14,TextAnchor.UpperRight);seen.text="Delivered";seen.color=new Color(.6f,.62f,.66f);
+                    Bubble("We're coming. Meet us at the east exit on floor 2.",px,sw,by+30,false);
+                }
+                else { var none=Text(modal,"No messages",new Vector2(px+22,-by),new Vector2(sw-44,60),17,TextAnchor.UpperLeft);none.text="No outgoing messages.";none.color=new Color(.6f,.62f,.66f); }
+            }
+            float cx=px+sw+110, cw=1920-cx-110;
+            var status=Text(modal,"Status",new Vector2(cx,-150),new Vector2(cw,60),30,TextAnchor.UpperLeft);
+            status.text=game.NetworkOnline?"CAMPUS WI-FI  ·  CONNECTED":"NO SIGNAL  ·  WI-FI OFFLINE";status.color=game.NetworkOnline?new Color(.55f,.85f,.6f):accent;
+            Image(modal,"Accent",new Vector2(cx,-205),new Vector2(cw,3),accent);
+            var info=Text(modal,"Phone info",new Vector2(cx,-235),new Vector2(cw,300),22,TextAnchor.UpperLeft);
+            info.text=game.Stage>=CampaignStage.Escape?"Message sent. They are coming.\nMeet them at the east exit on floor 2.":
+                game.NetworkOnline?(game.CanSendHelp?"You have a connection. Send the help message now.":game.SendDisabledReason):
+                "Battery 9%. Three missed calls from Mum.\nNo cellular network and the campus Wi-Fi is down.\n\nMaybe another department still has power.";
+            sendButton=Button("SEND HELP MESSAGE",0,game.SendHelp);sendButton.interactable=game.CanSendHelp;Place(sendButton,cx,640,cw);
+            Place(Button("PUT PHONE AWAY  [Q]",0,()=>game.ClosePanel()),cx,715,cw);
+        }
+        float Bubble(string message,float px,float sw,float y,bool mine)
+        {
+            float w=sw*.74f, h=24*Mathf.Ceil(message.Length*9.4f/(w-30))+26, x=mine?px+sw-w-16:px+16;
+            Image(modal,"Bubble",new Vector2(x,-y),new Vector2(w,h),mine?new Color(.16f,.42f,.86f):new Color(.2f,.22f,.26f));
+            var t=Text(modal,"Bubble text",new Vector2(x+14,-y-12),new Vector2(w-28,h-20),18,TextAnchor.UpperLeft);t.text=message;t.color=Color.white;
+            return y+h+10;
+        }
+        void Place(Button b,float x,float y,float w)
+        {
+            var r=(RectTransform)b.transform;r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,52);
+            ((RectTransform)b.transform.GetChild(0)).sizeDelta=new Vector2(w-36,52);
+        }
+        RawImage Raw(Transform parent,string name,Vector2 pos,Vector2 size,Texture texture)
+        {
+            var r=Rect(parent,name,pos,size); var image=r.gameObject.AddComponent<RawImage>(); image.texture=texture; image.raycastTarget=false; return image;
         }
         // Key cabinet combination lock: three wheels, each turned up or down, then the knob.
         void KeyLock()

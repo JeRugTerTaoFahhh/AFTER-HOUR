@@ -1,15 +1,15 @@
 {
     "scene": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
-    "timeUtc": "2026-12-18T13:38:00.5208554Z",
+    "timeUtc": "2026-12-18T14:46:12.7229495Z",
     "phase": "Validation complete; results are geometry/navigation checks, not Play Mode acceptance",
-    "backup": "Backups/BeforeTechnicalRepair_20261218_133757639.unity",
+    "backup": "Backups/BeforeTechnicalRepair_20261218_144610527.unity",
     "sceneSaved": true,
     "navMeshRebuilt": true,
     "playModeTested": false,
     "repairedSteps": 0,
     "missingColliders": 0,
     "duplicatePanels": 0,
-    "enabledLights": 28,
+    "enabledLights": 31,
     "totalLights": 80,
     "supportSamples": 12557,
     "headroomSamples": 402,
@@ -17,7 +17,7 @@
         "Stair treads keep their original top elevations; underside thickness is one riser. Added bottom/roof closure, inner rails and landing edge guards. No floor/ceiling collision disabled; no teleport added.",
         "Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from the key log + newspaper); pickup needs the cabinet open and the research notice read.",
         "Closed the solid west lobby/small-office envelope seam on F2/F3/F5. Split overlapping lobby floor/ceiling around the existing small-office slabs, preserving support and original object references. Exact duplicate structural cubes and missing cube colliders repaired where found.",
-        "Night: 28/80 ceiling fixtures enabled; no directional daylight, low flat ambient/reflections. Story-bound lamps and office/server anchors retained. At most four selected shadow lights; one local failure at a time with Reduced Flashing support."
+        "Night: 31/80 ceiling fixtures enabled; no directional daylight, low flat ambient/reflections. Story-bound lamps and office/server anchors retained. At most four selected shadow lights; one local failure at a time with Reduced Flashing support."
     ],
     "errors": [],
     "review": [

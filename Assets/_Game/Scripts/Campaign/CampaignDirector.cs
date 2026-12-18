@@ -39,6 +39,8 @@ namespace AfterHours
         public string Notice { get; private set; }
         public string NoteTitle { get; private set; }
         public string NoteBody { get; private set; }
+        public Texture2D NoteImage { get; private set; }
+        [Tooltip("Lock-screen wallpaper of the player's phone (Prints/Phone_Lock).")] public Texture2D phoneWallpaper;
         public string Subtitle { get; private set; }
         public float Fade { get; private set; }
         public readonly HashSet<string> Inventory = new HashSet<string>();
@@ -70,7 +72,9 @@ namespace AfterHours
                 audioDirector.PlayAt("knock", keyCabinet.transform.position, .2f); UIChanged?.Invoke(); return false;
             }
             Collected.Add("keybox_open"); keyCabinet.Open(); audioDirector.PlayDoor(true, keyCabinet.transform.position);
-            SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint(); return true;
+            SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint();
+            if (Events.Add("H12")) horror.Play("H12", OfficeDoorPosition);
+            return true;
         }
         public void DiscoverProfessorKey()
         {
@@ -175,8 +179,21 @@ namespace AfterHours
         }
         public void ClosePanel()
         {
+            bool fromNote = CurrentScreen == Screen.Note;
             SetScreen(Screen.Game);
             if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }
+            // Folding the newspaper away is when he is standing right behind you.
+            if (fromNote && lastNote == "newspaper_fire" && !GhostActive && Events.Add("H13")) horror.Play("H13", player.transform.position);
+            lastNote = null;
+        }
+        string lastNote;
+        Vector3 OfficeDoorPosition
+        {
+            get
+            {
+                foreach (var i in interactables) if (i != null && i.action == CampaignInteractable.Action.Door && i.requiredKey == "office_key") return i.transform.position;
+                return keyCabinet.transform.position + Vector3.back * 2.3f;
+            }
         }
         public void StartNew()
         {
@@ -251,8 +268,8 @@ namespace AfterHours
         public void InspectPhone()
         {
             Inventory.Add("phone"); Collected.Add("phone"); Advance(CampaignStage.Explore);
-            NoteTitle="No signal"; NoteBody="00:17\nNo cellular network.\nCampus Wi-Fi: unavailable.\n\nThe building is empty. Maybe another department still has power.";
-            SetScreen(Screen.Note); SaveCheckpoint(); audioDirector.PlayUI("pickup");
+            // Picking the phone up opens it straight onto its lock screen.
+            SetScreen(Screen.Phone); SaveCheckpoint(); audioDirector.PlayUI("pickup");
         }
         public bool Pickup(string id,string name)
         {
@@ -264,7 +281,7 @@ namespace AfterHours
         public void ReadNote(string id,CampaignDocument doc)
         {
             if (doc == null) return;
-            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; SetScreen(Screen.Note);
+            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; NoteImage=doc.image; lastNote=id; SetScreen(Screen.Note);
             if (id == "research_notice")
             {
                 Advance(CampaignStage.OfficeKey);
@@ -276,13 +293,14 @@ namespace AfterHours
         public void OpenJournal(CampaignDocument document)
         {
             if(document==null||!Collected.Contains(document.id)) return;
-            NoteTitle=document.title;NoteBody=document.body;SetScreen(Screen.Note);
+            NoteTitle=document.title;NoteBody=document.body;NoteImage=document.image;lastNote=null;SetScreen(Screen.Note);
         }
         public void ReadRecords(CampaignDocument doc)
         {
             if (!HasItem("office_key")) return;
             NoteTitle=doc != null ? doc.title : "Missing student records";
             NoteBody=doc != null ? doc.body : "The witnesses never returned.";
+            NoteImage=doc != null ? doc.image : null; lastNote="records";
             if (Stage == CampaignStage.Records)
             {
                 Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;

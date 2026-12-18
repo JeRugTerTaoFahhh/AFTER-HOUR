@@ -15,7 +15,8 @@ namespace AfterHours
         void Update()
         {
             var game=CampaignDirector.Instance;
-            if(game==null||game.InputBlocked||game.CurrentFloor!=floor||game.Stage<minimumStage) return;
+            // floor < 0: the stairwell, which belongs to no floor; the 3D distance alone decides.
+            if(game==null||game.InputBlocked||(floor>=0&&game.CurrentFloor!=floor)||game.Stage<minimumStage) return;
             float distance=Vector3.Distance(game.player.transform.position,transform.position);
             if(repeatKnocking)
             {

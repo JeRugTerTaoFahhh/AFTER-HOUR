@@ -581,7 +581,8 @@ namespace AfterHours.Editor
         {
             float left=room.West,right=room.East,south=room.South;
             var desk=Instantiate(deskPrefab,new Vector3(left+2.3f,y,south+1.4f),group);
-            var log=PickupObject("computer_log","Read terminal log",desk.transform.position+new Vector3(-.2f,.785f,0),group,paper);log.transform.localScale=new Vector3(.32f,.025f,.24f);log.action=CampaignInteractable.Action.Note;log.document=Document("computer_log","Network maintenance log","Backup power feeds the local network only.\nUse each patch lead exactly once.\nThe archive stores student records; it does not route traffic.\n\nIf the screens wake on their own, do not look at the reflection.");
+            Readable("computer_log","Read maintenance log","Network maintenance log","Backup power feeds the local network only.\nUse each patch lead exactly once.\nThe archive stores student records; it does not route traffic.\n\nIf the screens wake on their own, do not look at the reflection.",
+                Fixture("MaintLogFile","Network maintenance log",desk.transform.position+new Vector3(-.2f,.77f,0),172,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f));
             // Three rows of benches with a central aisle from the corridor door; monitors face the seats to the south.
             float aisleWest=-5.8f,aisleEast=-3f;var labRng=new System.Random(Seed(room.id,3));
             // Laminated notices inside, on the latch side of the corridor door.
@@ -639,8 +640,8 @@ namespace AfterHours.Editor
             // The incident file is on the desk in the far north-east corner, almost 30 m from the only door: when the
             // professor comes in, the player has to hide right there and let him walk the whole room towards them.
             Instantiate(deskPrefab,new Vector3(RecordsDesk.x,y,RecordsDesk.y),group);
-            var doc=PickupObject("records","Missing student records",new Vector3(RecordsDesk.x-.3f,y+.785f,RecordsDesk.y),group,paper);doc.action=CampaignInteractable.Action.Records;doc.transform.localScale=new Vector3(.34f,.03f,.26f);
-            doc.document=Document("records","Missing student records","Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.\nThe department's report names four student witnesses: Phuri, Ton, Mint and Kaew.\nEvery later attendance sheet marks them absent.\n\nIn the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.\n\nNo names or events refer to real people.");
+            var doc=Readable("records","Missing student records","Missing student records","Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.\nThe department's report names four student witnesses: Phuri, Ton, Mint and Kaew.\nEvery later attendance sheet marks them absent.\n\nIn the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.\n\nNo names or events refer to real people.",
+                Fixture("RecordsFile","Missing student records",new Vector3(RecordsDesk.x-.3f,y+.77f,RecordsDesk.y),8,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f));doc.action=CampaignInteractable.Action.Records;
             UniversityProps.Model("Binders","Binders",doc.transform.parent,Vector3.zero).transform.position=new Vector3(RecordsDesk.x+.45f,y+.765f,RecordsDesk.y+.1f);
             // The head of department faces the entrance; the name plate stands on the front edge of the desk.
             Instantiate(deskPrefab,new Vector3(left+4,y,-27.6f),group,180);
@@ -775,10 +776,12 @@ namespace AfterHours.Editor
         static void PlaceStory()
         {
             float y=BuildingLayout.Y(5);
-            float front=BuildingLayout.CorridorNorth-.12f,mid=BuildingLayout.CorridorNorth*.5f;
+            float mid=BuildingLayout.CorridorNorth*.5f;
             // Pinned to the meeting hall's corridor wall, between its two doors.
-            var notice=PickupObject("research_notice","Read research notice",new Vector3(42,y+1.35f,front),roots[5],paper);notice.transform.localScale=new Vector3(.5f,.707f,.02f);notice.GetComponent<Renderer>().sharedMaterial=UniversityProps.Finish("Print_Board_0");notice.action=CampaignInteractable.Action.Note;
-            notice.document=Document("research_notice","Electrical Department / research notice","The network room on floor 3 remains locked.\nThe access key is filed with the incident records in the large Electrical Department office.\n\n"+CampaignLevelRepair.KeyClue+"\n\nSomebody has scratched a line underneath:\nHE STILL CHECKS WHO IS HERE AFTER HOURS.");
+            // A real A4 department notice taped to the wall (paper sheet with curl and tape), not a flat board.
+            Readable("research_notice","Read research notice","Electrical Department / research notice","The network room on floor 3 remains locked.\nThe access key is filed with the incident records in the large Electrical Department office.\n\n"+CampaignLevelRepair.KeyClue+"\n\nSomebody has scratched a line underneath:\nHE STILL CHECKS WHO IS HERE AFTER HOURS.",
+                Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
+            game.phoneWallpaper=PrintTexture("Phone_Lock");
             KeyCabinet(y);
             StoryReadables();
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
@@ -808,6 +811,19 @@ namespace AfterHours.Editor
             var monitorEvent=Bind("H08",roomLights["3_computer"].ToArray(),reflection);monitorEvent.screen=hauntedMonitor;monitorEvent.screenOn=green;monitorEvent.screenOff=black;
             var monitorZone=Zone("H08",3,new Vector3(labDoor,c,7),CampaignStage.Network,3.5f);monitorZone.lookTarget=hauntedMonitor.transform;monitorZone.lookHeight=0;
             Bind("H09",roomLights["3_server"].ToArray());Zone("H10",3,new Vector3(labDoor,c,2.2f),CampaignStage.SendHelp,3.5f);
+            // H11: climbing from floor 3, he is standing on the floor 4 landing at the top of the next flight. The stairwell
+            // belongs to no floor (FloorVisibility would hide him), so he and his trigger live in their own root.
+            var stairRoot=new GameObject("Stairwell apparition").transform;
+            var stairGhost=Professor("H11 stair apparition",new Vector3(-36.7f,BuildingLayout.Y(4),-17.1f),stairRoot);Bind("H11",null,stairGhost);
+            var stairZone=Point("H11 trigger",new Vector3(-37.6f,c+1.8f,-23.1f),stairRoot).gameObject.AddComponent<HorrorZone>();
+            stairZone.eventId="H11";stairZone.floor=-1;stairZone.minimumStage=CampaignStage.Explore;stairZone.radius=1.9f;stairZone.lookTarget=stairGhost.transform;stairZone.lookHeight=1.5f;
+            // H12 (office door bangs once the key cabinet opens) needs no binding. H13: behind the player after the newspaper.
+            Bind("H13",null,Professor("H13 behind you",new Vector3(-24,y,-20),roots[5]));
+            // H14: floor 3, walking to the lab: he stands under a far tube, then the tubes die one by one towards the player.
+            var corridorLights=new List<Light>();
+            foreach(float x in new[]{5f,-1f,-7f,-13f}){var l=NearestLight(roots[3],new Vector3(x,c+2.8f,mid));if(l!=null&&!corridorLights.Contains(l))corridorLights.Add(l);}
+            var corridorGhost=Professor("H14 corridor figure",new Vector3(5,c,mid),roots[3]);Bind("H14",corridorLights.ToArray(),corridorGhost);
+            var corridorZone=Zone("H14",3,new Vector3(-15,c,mid),CampaignStage.Network,2.6f);corridorZone.lookTarget=corridorGhost.transform;corridorZone.lookHeight=1.5f;
         }
         // Grey steel key cabinet on the lobby side of the office's west wall, north of the door (the door plate is south of it).
         public const float KeyCabinetZ=-18.9f;
@@ -854,7 +870,7 @@ namespace AfterHours.Editor
             // F5 stair lobby: Building Services' memo to the night cleaners, next to the handwritten warning.
             Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
                 "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nStamped CONFIDENTIAL. In red pen at the bottom: \"No. 3 is real.\"",
-                Printed("TapedA4","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
+                Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
             // F5 lobby bench: the local paper from the morning after the fire, kept by someone, the lab number ringed.
             Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
                 "NAKHON KHAO - Thursday 12 December 2567\n\nFIRE IN ENGINEERING LAB: LECTURER DIES INSIDE, 4 STUDENTS ESCAPE\n\nFire broke out in power laboratory EE-417 on the 4th floor on the evening of 11 December.\nAsst. Prof. Dr. Prasert Sriwongchai, 58, a lecturer in the Electrical Engineering department, was found dead inside room EE-417.\nFour third-year students who were in the room escaped through a window. Police suspect a short circuit.\n\nSomeone has ringed \"EE-417\" in blue pen and written \"417\" beside the photo.\nAcross the picture, in the same pen: \"We shut the door behind us.\"",
@@ -867,11 +883,18 @@ namespace AfterHours.Editor
         static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { if(l.name.StartsWith("Practical",StringComparison.Ordinal)) continue;float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }
         static HorrorEventManager.EventBinding Bind(string id,Light[] lights=null,GameObject shadow=null,Transform moving=null) { var binding=new HorrorEventManager.EventBinding{id=id,lights=lights,shadow=shadow,movingObject=moving};bindings.Add(binding);return binding; }
         static HorrorZone Zone(string id,int f,Vector3 point,CampaignStage min,float radius,bool repeat=false) { var z=Point(id+" trigger",point,roots[f]).gameObject.AddComponent<HorrorZone>();z.eventId=id;z.floor=f;z.minimumStage=min;z.radius=radius;z.repeatKnocking=repeat;return z; }
+        // The printed sheet each story document is read from (Art/Props/Prints/<name>.png); the HUD shows it full size.
+        static readonly Dictionary<string,string> DocumentPrints=new Dictionary<string,string>{
+            {"research_notice","ResearchNotice"},{"keybox_log","KeyLog"},{"merit_flyer","Merit"},{"night_memo","NightMemo"},
+            {"newspaper_fire","Newspaper"},{"student_note","StudentNote"},{"records","Records"},{"computer_log","MaintLog"}};
+        public static Texture2D PrintTexture(string print)=>AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Art/Props/Prints/"+print+".png");
         static CampaignDocument Document(string id,string title,string body)
         {
+            var image=DocumentPrints.TryGetValue(id,out var print)?PrintTexture(print):null;
+            if(print!=null&&image==null) throw new Exception("Story print missing: Art/Props/Prints/"+print+".png (run build_props.py)");
             // The builder is the source of truth for story text: an existing asset is brought up to date, not kept stale.
-            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body){doc.id=id;doc.title=title;doc.body=body;EditorUtility.SetDirty(doc);}return doc;}
-            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;AssetDatabase.CreateAsset(doc,path);return doc;
+            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body||doc.image!=image){doc.id=id;doc.title=title;doc.body=body;doc.image=image;EditorUtility.SetDirty(doc);}return doc;}
+            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;doc.image=image;AssetDatabase.CreateAsset(doc,path);return doc;
         }
         static CampaignInteractable PickupObject(string id,string name,Vector3 position,Transform parent,Material mat) { var o=Box(name,position,new Vector3(.55f,.04f,.4f),mat,parent);var i=o.AddComponent<CampaignInteractable>();i.id=id;i.displayName=name;i.action=CampaignInteractable.Action.Pickup;return i; }
         static SlicePlayer CreatePlayer(Vector3 position)

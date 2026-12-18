@@ -403,6 +403,19 @@
   "textured": true
  },
  {
+  "name": "AHP_Manila",
+  "color": [
+   0.8,
+   0.66,
+   0.42
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
   "name": "AHP_FeltGreen",
   "color": [
    0.06,
@@ -2169,6 +2182,51 @@
   "transparent": false
  },
  {
+  "name": "AHP_Print_ResearchNotice",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "ResearchNotice",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Records",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Records",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_MaintLog",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.55,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "MaintLog",
+  "transparent": false
+ },
+ {
   "name": "AHP_Print_Phone_Lock",
   "color": [
    1,
@@ -2182,343 +2240,5 @@
   "textured": false,
   "print": "Phone_Lock",
   "transparent": false
- },
- {
-  "name": "AHP_Scan_Meshy_BuddhaMeshy",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_Meshy_MarigoldGarland",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_WetFloorSign_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_wall_clock",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_SchoolChair_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_plastic_monobloc_chair_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_metal_office_desk",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_fire_alarm",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_power_box_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_plastic_crate_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_plastic_bottle_gallon",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_trashbag",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_plastic_broom",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_clipboard",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_office_notepads",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_stationery_supplies",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_vintage_stapler",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_binder_notebook",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_worn_metal_rack",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_potted_plant_02_pot",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_potted_plant_02_leaves",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_multi_cleaner_bottle",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_bleach_bottle_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_projector_screen_frame",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_projector_screen",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
- },
- {
-  "name": "AHP_Scan_cardboard_box_01",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.5,
-  "emission": 0,
-  "alpha": 1,
-  "textured": true
  }
 ]

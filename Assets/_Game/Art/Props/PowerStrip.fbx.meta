@@ -232,6 +232,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Manila
+    second: {fileID: 2100000, guid: 6e9dcf3db8b779443a70167b3bd7a224, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Marigold
     second: {fileID: 2100000, guid: 0613ebbe80ee8be4d9eec36fc8bfbd71, type: 2}
   - first:
@@ -399,6 +404,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Level_5
     second: {fileID: 2100000, guid: 48c017eb967ad6449bb9600a1fe99069, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_MaintLog
+    second: {fileID: 2100000, guid: 3d140ecda9aa0114697a3ff7b2ffd718, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -644,6 +654,16 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Poster_Seminar
     second: {fileID: 2100000, guid: a977126abd254ed4998d99f122006305, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Records
+    second: {fileID: 2100000, guid: 9e19aec6a0e8f9d4e934c636cf55c65e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_ResearchNotice
+    second: {fileID: 2100000, guid: 64dd39f717473e741ad9fbe92fd1518e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

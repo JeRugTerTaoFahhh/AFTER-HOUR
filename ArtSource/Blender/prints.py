@@ -52,6 +52,112 @@ def paper(age=.0, seed=0, grain=.018):
     return f
 
 
+def copier(seed=0, strength=1.0, folds=(), skew=.35):
+    """Office photocopy / laser print on top of paper(): toner spreads a little and goes slightly grey and uneven, the
+    sheet sits a fraction of a degree crooked on the glass, the lid leaves a grey edge band, the drum drops a faint
+    streak and a scatter of toner specks; fold creases catch the light. Folds are fractions of the height (0 = bottom)."""
+    def f(a):
+        h, w = a.shape[:2]; rng = np.random.default_rng(seed); rgb = a[..., :3]
+        # Skew: resample the whole page by a tiny rotation about its centre (nearest pixel, a real copier is no better).
+        ang = np.radians(skew * (rng.random() * 2 - 1)); yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        cy, cx = h / 2, w / 2; sy = (yy - cy) * np.cos(ang) - (xx - cx) * np.sin(ang) + cy; sx = (yy - cy) * np.sin(ang) + (xx - cx) * np.cos(ang) + cx
+        inside = (sy >= 0) & (sy < h) & (sx >= 0) & (sx < w)
+        src = rgb[np.clip(sy.astype(int), 0, h - 1), np.clip(sx.astype(int), 0, w - 1)]
+        rgb = np.where(inside[..., None], src, rgb[0, 0])
+        # Toner: dark strokes thicken by a pixel and print a little short of black, patchily.
+        lum = rgb.mean(axis=2); dark = np.clip((.6 - lum) / .6, 0, 1)
+        spread = 1 - _blur(dark, 1) * .55 * strength
+        rgb = np.minimum(rgb, spread[..., None] * rgb.max(axis=2, keepdims=True) + (1 - spread[..., None]) * .1)
+        rgb = rgb + (dark * .09 * strength * (_fbm(h, w, seed + 3, 6, 3) - .3))[..., None]
+        # Lid band and drum streak.
+        edge = np.clip(1 - xx / (w * .025), 0, 1) ** 2 * .22 * strength
+        streak = np.exp(-((xx - w * (.2 + .6 * rng.random())) / 1.6) ** 2) * .05 * strength
+        rgb = rgb * (1 - (edge + streak)[..., None])
+        # Toner specks: a few hundred single dots and some 2-3 px clusters.
+        for _ in range(int(h * w * 1.2e-5 * strength) + 20):
+            y0, x0, r = rng.integers(0, h), rng.integers(0, w), rng.integers(1, 3)
+            rgb[max(0, y0 - r):y0 + r, max(0, x0 - r):x0 + r] *= .25 + .3 * rng.random()
+        # Fold creases: a thin bright ridge with a soft shadow on one side.
+        for k, fy in enumerate(folds):
+            d = (yy - fy * h) / max(1, h * .004)
+            rgb = rgb * (1 + (.06 * np.exp(-d * d) - .07 * np.exp(-((d - 2.2) / 1.6) ** 2) * (1 if k % 2 == 0 else -1)))[..., None]
+        a[..., :3] = rgb; return a
+    return f
+
+
+def chain(*fx):
+    def f(a):
+        for g in fx: a = g(a)
+        return a
+    return f
+
+
+PORTRAITS = ROOT / 'ArtSource/Blender/Portraits'
+
+
+def photo(name, aspect, bw=False, contrast=1.0, grain=.02, seed=0):
+    """An ID photo rendered by build_portraits.py (rows bottom-up, sRGB), cropped to width/height = aspect.
+    Falls back to the drawn placeholder if the portraits have not been rendered."""
+    path = PORTRAITS / f'{name}.png'
+    if not path.exists(): print('PORTRAIT MISSING', path); return portrait(seed)
+    img = bpy.data.images.load(str(path), check_existing=True); W, H = img.size
+    a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(H, W, 4).copy()
+    cw, ch = (W, int(W / aspect)) if W / H < aspect else (int(H * aspect), H)
+    x0, y0 = (W - cw) // 2, H - ch  # keep the top of the head
+    a = a[y0:y0 + ch, x0:x0 + cw]
+    if bw: a[..., :3] = (a[..., 0] * .3 + a[..., 1] * .59 + a[..., 2] * .11)[..., None]
+    a[..., :3] = np.clip((a[..., :3] - .5) * contrast + .5, 0, 1) + np.random.default_rng(seed).normal(0, grain, a[..., :1].shape)
+    a[..., 3] = 1
+    return np.clip(a, 0, 1)
+
+
+def halftone(img, cell=4.0, angle=45, k=3):
+    """Newsprint screen: the photo as black ink dots on a rotated grid, dot size by darkness (at k x the source size)."""
+    h, w = img.shape[:2]; big = np.repeat(np.repeat(img[..., :3].mean(axis=2), k, 0), k, 1)
+    yy, xx = np.mgrid[0:h * k, 0:w * k].astype(np.float32); t = np.radians(angle)
+    u = (xx * np.cos(t) - yy * np.sin(t)) / (cell * k); v = (xx * np.sin(t) + yy * np.cos(t)) / (cell * k)
+    dot = (np.cos(2 * np.pi * u) + np.cos(2 * np.pi * v)) * .25 + .5          # 0..1 screen
+    ink = np.clip(((1 - big) - (1 - dot)) * 6 + .5, 0, 1)                     # soft-edged dots
+    out = np.ones((h * k, w * k, 4), np.float32); out[..., :3] = (1 - ink * .88)[..., None] * np.array([.93, .91, .86])
+    return out
+
+
+# Plausible Thai body copy for columns and paragraphs too small to read in the world (fictional, no real names).
+FILLER = ('ด้านเจ้าหน้าที่ตำรวจสถานีตำรวจภูธรท้องที่ได้รับแจ้งเหตุเมื่อเวลาประมาณ 21.40 น. จึงประสานรถดับเพลิง '
+          'จำนวน 4 คันเข้าระงับเหตุ ใช้เวลากว่า 40 นาทีจึงสามารถควบคุมเพลิงไว้ได้ เบื้องต้นคาดว่าเกิดจากไฟฟ้าลัดวงจร '
+          'บริเวณตู้ควบคุมไฟฟ้าภายในห้องปฏิบัติการ ทั้งนี้เจ้าหน้าที่พิสูจน์หลักฐานจะเข้าตรวจสอบที่เกิดเหตุอย่างละเอียดอีกครั้ง '
+          'ในวันรุ่งขึ้น ขณะที่ผู้บริหารคณะฯ ได้สั่งปิดอาคารชั้น 4 ไม่มีกำหนด และงดการเรียนการสอนภาคปฏิบัติ '
+          'จนกว่าจะตรวจสอบระบบไฟฟ้าทั้งอาคารแล้วเสร็จ ด้านนักศึกษาทั้ง 4 รายได้รับบาดเจ็บเล็กน้อยจากการหนีออกทางหน้าต่าง '
+          'แพทย์ให้กลับบ้านได้ในคืนเดียวกัน ญาติของผู้เสียชีวิตเดินทางมารับศพเมื่อช่วงเช้า โดยจะประกอบพิธีทางศาสนา '
+          'ที่วัดใกล้บ้านเกิด เพื่อนร่วมงานต่างกล่าวถึงผู้ตายว่าเป็นอาจารย์ที่เข้มงวด ทุ่มเทให้กับงานสอน และมักอยู่ทำงาน '
+          'ในอาคารจนดึกเป็นประจำ ')
+
+
+_MARKS = set(range(0x0E31, 0x0E32)) | set(range(0x0E33, 0x0E3B)) | set(range(0x0E47, 0x0E4F)) | {0x0E30, 0x0E32, 0x0E45}
+_LEADING = set(range(0x0E40, 0x0E45))
+
+
+def _thai_break(text, start, chars):
+    """End index for a line of about `chars` characters: at a phrase space if one is near, otherwise never between a
+    consonant and its vowel / tone marks (a line must not start with a floating mark or end on a leading vowel)."""
+    end = start + chars; sp = text.rfind(' ', start + int(chars * .6), end)
+    if sp > 0: return sp + 1
+    for _ in range(4):
+        if ord(text[end]) in _MARKS or ord(text[end - 1]) in _LEADING: end += 1
+        else: break
+    return end
+
+
+def body_text(x, y, w, n, pitch, size, rgb=INK, seed=0, last=.6, font=None):
+    """Real running text (Thai filler) set in lines of width w: reads as print up close, unlike grey blocks."""
+    font = font or SR; per = max(8, int(w / (size * .43))); text = FILLER * 4
+    start = _thai_break(text, (seed * 97) % len(FILLER), 1)
+    for k in range(n):
+        chars = per if k < n - 1 else max(4, int(per * last))
+        end = _thai_break(text, start, chars); line = text[start:end].strip(); start = end
+        p_text(line, size, rgb, x, y - k * pitch, w if k < n - 1 else w * last, 'LEFT', bold=False, font=font)
+
+
 def acrylic(seed=0):
     def f(a):
         h, w = a.shape[:2]
@@ -702,7 +808,7 @@ def board(i, w, h):
         p_rect(w / 2 - .028, -h / 2 + .028, .042, .042, WHITE); p_qr(w / 2 - .028, -h / 2 + .028, .036, 6)
     elif i == 7:
         p_text('ประกาศตามหา', .026, RED, 0, top - .028, w - .02, font=K)
-        p_image(0, .058, .072, .085, portrait(17)); p_box(0, .058, .072, .085, .0015, INK)
+        p_image(0, .058, .072, .085, photo('Phuri', .072 / .085, bw=True, contrast=1.3, grain=.035, seed=17)); p_box(0, .058, .072, .085, .0015, INK)
         p_para(['นาย ภูริ (ไม่ทราบนามสกุล)', 'นักศึกษาชั้นปีที่ 3 วิศวกรรมไฟฟ้า', 'สวมชุดนักศึกษา เสื้อเชิ้ตขาว', 'พบเห็นครั้งสุดท้าย ชั้น 5 หลัง 18.00 น.'], .0082, INK, 0, .002, w - .03, .0145, 'CENTER', font=SB)
         p_round(0, -.066, w - .04, .02, .006, RED); p_text('หากพบเห็นโปรดแจ้ง รปภ. โทร 2222', .0082, WHITE, 0, -.066, w - .05, font=SB)
         o = p_hand('เขายังอยู่ในตึก', .011, (.12, .12, .14), .068, .03, .07, 'CENTER', font=M, seed=13); o.rotation_euler.z = .25
@@ -765,7 +871,7 @@ def seminar(w, h):
     p_text('สัมมนาวิชาการ  ภาควิชาวิศวกรรมไฟฟ้า', .011, WHITE, 0, h / 2 - .02, w - .02, font=SB)
     p_text('พลังงานทดแทน', .034, NAVY, -.035, .135, .2, font=K); p_text('กับระบบไฟฟ้ากำลังไทย', .019, BLUE, -.035, .1, .2, font=K)
     i_solar(.09, .085, .07, BLUE); i_turbine(.11, .15, .06, NAVY)
-    p_image(-.075, .0, .08, .09, portrait(5, shirt=(.15, .17, .22))); p_box(-.075, .0, .08, .09, .002, BLUE)
+    p_image(-.075, .0, .08, .09, photo('Nattawut', .08 / .09, seed=5)); p_box(-.075, .0, .08, .09, .002, BLUE)
     p_text('วิทยากรรับเชิญ', .009, BLUE, .045, .03, .14, font=SB); p_text('ดร.ณัฐวุฒิ แสงทอง', .013, INK, .045, .01, .14, font=SB)
     p_text('ผู้เชี่ยวชาญระบบโซลาร์ฟาร์ม', .0085, GREY, .045, -.008, .14, font=SR)
     facts(((i_cal, 'วันพุธที่ 17 ธันวาคม 2569'), (i_clock, '13.00 – 16.00 น.'), (i_pin, 'ห้องประชุม EE-507 ชั้น 5')), -w / 2 + .03, -.065, .028, .019, .011, BLUE, INK, .16)
@@ -790,12 +896,12 @@ make_print('Poster_Safety', .297, .42, WHITE, safety, post=paper(.3, 43))
 
 def missing(w, h):
     p_text('ประกาศตามหา', .042, RED, 0, h / 2 - .035, w - .02, font=K); p_text('MISSING', .016, INK, 0, h / 2 - .066, w, font=SB)
-    p_image(0, .065, .11, .13, portrait(23)); p_box(0, .065, .11, .13, .002, INK)
+    p_image(0, .065, .11, .13, photo('Phuri', .11 / .13, contrast=1.1, grain=.03, seed=23)); p_box(0, .065, .11, .13, .002, INK)
     p_para(['นาย ภูริ (ไม่ทราบนามสกุล)  อายุ 21 ปี', 'นักศึกษาชั้นปีที่ 3 สาขาวิศวกรรมไฟฟ้า', 'สูงประมาณ 172 ซม. สวมชุดนักศึกษา', 'พบเห็นครั้งสุดท้าย ชั้น 5 วันที่ 12 พ.ย. 2569'], .0112, INK, 0, -.02, w - .03, .018, 'CENTER', font=SB)
     p_round(0, -.1, w - .04, .03, .008, RED); p_text('หากพบเห็น โปรดแจ้ง รปภ. 2222 ทันที', .0115, WHITE, 0, -.1, w - .05, font=K)
     p_hand('อย่าอยู่หลัง 2 ทุ่ม', .016, (.1, .1, .12), .02, -.128, .2, 'CENTER', font=M, seed=19)
     tear_strips(w, h, 'แจ้ง รปภ. 2222', 9, RED)
-make_print('Poster_Missing', .297, .42, WHITE, missing, post=paper(.5, 44))
+make_print('Poster_Missing', .297, .42, WHITE, missing, post=chain(copier(44, .7), paper(.5, 44)))
 
 
 def club(w, h):
@@ -968,22 +1074,33 @@ def key_log(w, h):
     o = p_hand('เปลี่ยนรหัสตู้แล้ว = เลขห้องแล็บที่เกิดเหตุ', .0115, (.72, .05, .05), 0, -h / 2 + .058, w - .02, 'CENTER', font=M, seed=741, slant=.06); o.rotation_euler.z = .02
     p_hand('ห้ามจดรหัสไว้ที่นี่เด็ดขาด!!  - งานอาคารฯ', .0098, (.72, .05, .05), 0, -h / 2 + .038, w - .03, 'CENTER', font=M, seed=742, slant=.06)
     signature(.06, -h / 2 + .016, .03, 43)
-make_print('KeyLog', .21, .297, PAPER, key_log, ppm=2400, post=paper(.4, 520))
+make_print('KeyLog', .21, .297, PAPER, key_log, ppm=6800, post=chain(copier(520, .8), paper(.4, 520)))
 
 
-def smoke_photo(n=180, seed=0):
-    """Grainy newsprint photo: a building at night with a lit window and smoke."""
-    yy, xx = np.mgrid[0:n, 0:n] / n
-    img = np.ones((n, int(n * 1.4), 4)); yy, xx = np.mgrid[0:n, 0:int(n * 1.4)] / n
-    sky = .25 + .25 * yy; img[..., 0] = img[..., 1] = img[..., 2] = sky
-    bld = (xx > .15) & (xx < 1.25) & (yy < .62); img[..., :3][bld] = .16
-    for gx in np.arange(.22, 1.2, .1):
-        for gy in (.12, .26, .40, .54):
-            win = (abs(xx - gx) < .03) & (abs(yy - gy) < .04); img[..., :3][win] = .26
-    fire = (abs(xx - .72) < .035) & (abs(yy - .40) < .045); img[..., :3][fire] = .95
-    smoke = np.clip(_fbm(n, int(n * 1.4), seed, 3, 4) * 1.6 - .55, 0, 1) * np.clip((yy - .4) * 3, 0, 1) * np.exp(-((xx - .75) / .35) ** 2)
-    img[..., :3] = img[..., :3] * (1 - smoke[..., None] * .8) + .62 * smoke[..., None] * .8
-    img[..., :3] += np.random.default_rng(seed).normal(0, .05, img[..., :1].shape)
+def smoke_photo(n=400, seed=0):
+    """Night press photo of the fire: the building face in floodlight from below, one fourth-floor window burning with
+    a glow round it, a smoke plume rising lit from beneath, a fire-truck ladder and onlookers in silhouette."""
+    W = int(n * 1.4); yy, xx = np.mgrid[0:n, 0:W] / n
+    img = np.ones((n, W, 4)); g = .12 + .1 * yy                                   # night sky, lighter at the horizon? no: city glow below
+    g = .16 - .08 * yy
+    bld = (xx > .1) & (xx < 1.3) & (yy < .7)
+    g = np.where(bld, .3 - .22 * yy + .04 * _fbm(n, W, seed + 1, 8, 3), g)       # facade floodlit from the street
+    for gx in np.arange(.16, 1.26, .085):
+        for gy in (.1, .25, .4, .55):
+            win = (abs(xx - gx) < .026) & (abs(yy - gy) < .038); g = np.where(win & bld, .08, g)
+    fx, fy = .73, .55
+    glow = np.exp(-(((xx - fx) / .12) ** 2 + ((yy - fy) / .1) ** 2)); g = g + .55 * glow
+    fire = (abs(xx - fx) < .026) & (abs(yy - fy) < .038); g = np.where(fire, 1.0, g)
+    plume = np.clip(_fbm(n, W, seed, 4, 5) * 1.7 - .5, 0, 1) * np.clip((yy - fy) * 4, 0, 1) * np.exp(-((xx - fx - (yy - fy) * .5) / (.12 + (yy - fy) * .5)) ** 2)
+    g = g * (1 - plume * .75) + (.55 + .3 * np.clip(1 - (yy - fy) * 2, 0, 1)) * plume * .75
+    ladder = (abs((xx - .35) - (yy - .05) * .9) < .012) & (yy > .05) & (yy < .5)  # aerial ladder up to the third floor
+    truck = (xx > .18) & (xx < .55) & (yy < .1)
+    g = np.where(ladder | truck, .04, g)
+    for k in range(9):                                                           # onlookers along the bottom edge
+        r = random.Random(seed + k); cx = r.uniform(.6, 1.35); hh = r.uniform(.07, .1)
+        body = (((xx - cx) / .022) ** 2 + ((yy - hh * .45) / (hh * .5)) ** 2 < 1) | (((xx - cx) / .013) ** 2 + ((yy - hh) / .016) ** 2 < 1)
+        g = np.where(body, .03, g)
+    img[..., :3] = np.clip(g, 0, 1)[..., None] + np.random.default_rng(seed).normal(0, .03, (n, W, 1))
     return np.clip(img, 0, 1)
 
 
@@ -995,21 +1112,24 @@ def newspaper(w, h):
     p_text('ฉบับวันพฤหัสบดีที่ 12 ธันวาคม พ.ศ. 2567  ·  ราคา 10 บาท', .0058, PALE, w / 2 - .016, top - .04, .14, 'RIGHT', font=SR)
     p_text('ไฟไหม้แล็บตึกวิศวฯ', .028, RED, 0, top - .074, w - .03, font=K)
     p_text('อาจารย์ดับคาห้อง นศ. 4 คนหนีรอด', .019, INK, 0, top - .102, w - .03, font=K)
-    p_image(-.045, top - .168, .17, .12, smoke_photo(seed=5)); p_box(-.045, top - .168, .17, .12, .0012, INK)
+    p_image(-.045, top - .168, .17, .12, halftone(smoke_photo(seed=5), 2.4, k=2)); p_box(-.045, top - .168, .17, .12, .0012, INK)
     p_text('เพลิงลุกไหม้ห้องปฏิบัติการไฟฟ้ากำลัง EE-417 ชั้น 4 ช่วงค่ำวันที่ 11 ธ.ค.', .0058, INK, -.045, top - .236, .17, font=SB)
     col = w / 2 - .065
-    p_para(['ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', 'อายุ 58 ปี อาจารย์ประจำ', 'ภาควิชาวิศวกรรมไฟฟ้า', 'ถูกพบเสียชีวิต', 'ภายในห้อง EE-417'], .0068, INK, col, top - .118, .055, .011, font=SB)
-    fake_lines(col, top - .18, .052, 9, .0085, .0042, seed=11)
+    # The dead lecturer's staff-card photo, screened for newsprint, above his caption.
+    p_image(col + .026, top - .14, .044, .055, halftone(photo('Prasert', .8, bw=True, contrast=1.2), 2.6)); p_box(col + .026, top - .14, .044, .055, .0006, INK)
+    p_para(['ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', 'อายุ 58 ปี อาจารย์ประจำ', 'ภาควิชาวิศวกรรมไฟฟ้า'], .0058, INK, col, top - .176, .055, .0092, font=SB)
+    body_text(col, top - .207, .052, 6, .0072, .0042, seed=11)
     p_text('นศ. ปี 3 จำนวน 4 คนที่อยู่ในห้องขณะเกิดเหตุ', .0075, INK, -w / 2 + .015, -.056, w - .03, 'LEFT', font=SB)
     p_text('หนีออกมาได้ทางหน้าต่าง ตร.เร่งตรวจสอบสาเหตุ คาดไฟฟ้าลัดวงจร', .0075, INK, -w / 2 + .015, -.069, w - .03, 'LEFT', font=SB)
-    for c in range(3): fake_lines(-w / 2 + .015 + c * .09, -.088, .08, 12, .0085, .0042, seed=20 + c)
+    for c in range(3): body_text(-w / 2 + .015 + c * .09, -.086, .084, 14, .0072, .0042, seed=20 + c * 5)
     p_line([(-w / 2 + .01, -.193), (w / 2 - .01, -.193)], .0008, INK)
-    fake_lines(-w / 2 + .015, -.2, w - .03, 2, .0085, .0042, seed=30, last=.3)
+    body_text(-w / 2 + .015, -.199, w - .03, 1, .0072, .0042, seed=30, last=.8)
     # Someone ringed the room number in pen and wrote over the photo.
     p_box(-.03, top - .236, .028, .011, .0009, PEN)
     o = p_hand('417', .012, PEN, .045, top - .214, .04, 'LEFT', font=M, seed=811); o.rotation_euler.z = .2
-    o = p_hand('เราปิดประตูตามหลัง', .015, PEN, -.045, top - .13, .16, 'CENTER', font=FONT_H, seed=812, slant=.15, wobble=1.8); o.rotation_euler.z = -.06
-make_print('Newspaper', .29, .40, (.90, .88, .82), newspaper, ppm=2200, post=paper(.85, 521, .03))
+    # Written across the dark photo in correction pen, the only thing that shows on it.
+    o = p_hand('เราปิดประตูตามหลัง', .017, (.96, .96, .93), -.05, top - .2, .16, 'CENTER', font=FONT_H, seed=812, slant=.15, wobble=1.8); o.rotation_euler.z = .05
+make_print('Newspaper', .29, .40, (.90, .88, .82), newspaper, ppm=5100, post=chain(copier(521, .5, (.5,), .2), paper(.85, 521, .03)))
 
 
 def merit(w, h):
@@ -1020,16 +1140,15 @@ def merit(w, h):
     p_poly([(L, top - .036), (L + .036, top), (L + .036 + b * 1.41, top), (L, top - .036 - b * 1.41)], INK)
     p_text('ขอเชิญร่วมทำบุญอุทิศส่วนกุศล', .0135, INK, .012, top - .03, w - .06, font=K)
     p_text('ครบรอบ 2 ปี', .012, INK, .012, top - .048, w - .06, font=SB)
-    photo = portrait(61, shirt=(.16, .16, .18), bg0=(.45, .45, .45), bg1=(.72, .72, .72), hair=(.1, .1, .1), skin=(.5, .44, .4))
-    photo[..., :3] = photo[..., :3].mean(axis=2, keepdims=True)  # photocopied in black and white
-    p_image(0, .04, .085, .1, photo)
+    # His staff photo, photocopied in black and white with the contrast the copier always adds.
+    p_image(0, .04, .085, .1, photo('Prasert', .85, bw=True, contrast=1.35, grain=.03, seed=61))
     p_box(0, .04, .093, .108, .003, INK)
     p_text('ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', .0125, INK, 0, -.026, w - .03, font=SB)
     p_text('11 ธันวาคม 2510 – 11 ธันวาคม 2567', .0075, GREY, 0, -.04, w - .03, font=SR)
     p_para(['วันศุกร์ที่ 11 ธันวาคม 2569', 'เวลา 07.00 น. ตักบาตรพระสงฆ์ 9 รูป', 'ณ ลานหน้าอาคารวิศวกรรมไฟฟ้า', 'งดใช้ห้อง EE-417 ชั้น 4 (ปิดปรับปรุง)'], .0082, INK, 0, -.062, w - .04, .0135, 'CENTER', font=SR)
     p_text('ภาควิชาวิศวกรรมไฟฟ้า', .0078, INK, 0, -h / 2 + .022, w - .03, font=SB)
-    o = p_hand('ทำไมยังได้ยินเสียงอาจารย์เช็คชื่อ', .0105, PEN, .0, -.124, w - .04, 'CENTER', font=FONT_H, seed=820, slant=.14, wobble=1.6); o.rotation_euler.z = .04
-make_print('Merit', .21, .297, WHITE, merit, ppm=2400, post=paper(.35, 522, .025))
+    o = p_hand('ทำไมยังได้ยินเสียงอาจารย์เช็คชื่อ', .0105, PEN, .0, -.1135, w - .04, 'CENTER', font=FONT_H, seed=820, slant=.14, wobble=1.6); o.rotation_euler.z = .03
+make_print('Merit', .21, .297, WHITE, merit, ppm=6800, post=chain(copier(522, 1.0), paper(.35, 522, .025)))
 
 
 def student_note(w, h):
@@ -1049,7 +1168,7 @@ def student_note(w, h):
     for k, t in enumerate(lines):
         if t: p_hand(t, .0074, INK if k < 7 else (.45, .04, .04), R, h / 2 - .022 - k * .0092, w / 2 - .02, font=FONT_H, seed=850 + k, slant=.16, wobble=1.4 + k * .1)
     p_hand('- ต้น', .0075, INK, w / 2 - .05, -h / 2 + .02, .04, font=FONT_H, seed=870)
-make_print('StudentNote', .30, .21, (.97, .96, .92), student_note, ppm=2600, post=paper(.3, 523, .02))
+make_print('StudentNote', .30, .21, (.97, .96, .92), student_note, ppm=6800, post=paper(.3, 523, .02))
 
 
 def night_memo(w, h):
@@ -1070,30 +1189,171 @@ def night_memo(w, h):
     p_text('หัวหน้างานอาคารสถานที่', .007, INK, .04, -h / 2 + .036, .1, font=SR)
     stamp('ลับ', w / 2 - .04, top - .03, .014, -.15)
     o = p_hand('ข้อ 3 เรื่องจริง', .011, (.45, .04, .04), -w / 2 + .05, -h / 2 + .04, .09, font=M, seed=880, slant=.06); o.rotation_euler.z = .12
-make_print('NightMemo', .21, .297, WHITE, night_memo, ppm=2400, post=paper(.3, 524))
+make_print('NightMemo', .21, .297, WHITE, night_memo, ppm=6800, post=chain(copier(524, .9, (1 / 3, 2 / 3)), paper(.3, 524)))
+
+def research_notice(w, h):
+    """Department announcement taped up on floor 5: where the network-room key and the office spare key are kept."""
+    top = h / 2; emblem(0, top - .03, .016)
+    p_text('ประกาศภาควิชาวิศวกรรมไฟฟ้า', .0125, INK, 0, top - .062, w - .03, font=SB)
+    p_text('เรื่อง  การใช้ห้องเครือข่ายและห้องภาควิชาฯ นอกเวลาราชการ', .0085, INK, 0, top - .077, w - .03, font=SB)
+    p_line([(-.05, top - .086), (.05, top - .086)], .0005, INK)
+    p_para(['ตามที่ห้องเครือข่าย (Server) ชั้น ๓ ปิดปรับปรุงภายหลังเหตุเพลิงไหม้ห้อง EE-417', 'เพื่อความปลอดภัยของบุคลากรและทรัพย์สินของทางราชการ จึงขอแจ้งดังนี้'],
+           .0074, INK, -w / 2 + .02, top - .1, w - .04, .012, font=SR)
+    items = ['๑. ห้องเครือข่ายชั้น ๓ ปิดใช้งาน ห้ามบุคคลที่ไม่เกี่ยวข้องเข้าโดยเด็ดขาด',
+             '๒. กุญแจห้องเครือข่ายเก็บรวมไว้กับแฟ้มรายงานเหตุการณ์ ในห้องภาควิชาฯ ชั้น ๕',
+             '๓. กุญแจสำรองห้องภาควิชาฯ อยู่ในตู้กุญแจสีเทา ข้างประตูห้องภาควิชาฯ',
+             '๔. งานอาคารฯ เปลี่ยนรหัสตู้กุญแจแล้ว รายละเอียดดูที่ทะเบียนยืม-คืนกุญแจ',
+             '๕. แฟ้มรายงานเหตุการณ์วางอยู่บนโต๊ะมุมในสุดของห้องภาควิชาฯ']
+    p_para(items, .0072, INK, -w / 2 + .026, top - .132, w - .05, .0128, font=SR)
+    p_text('จึงประกาศมาเพื่อทราบโดยทั่วกัน', .0074, INK, -w / 2 + .03, top - .204, w, 'LEFT', font=SR)
+    p_text('ประกาศ ณ วันที่ ๑๔ ธันวาคม พ.ศ. ๒๕๖๙', .0072, INK, .035, -h / 2 + .095, .12, font=SR)
+    signature(.035, -h / 2 + .072, .045, 91)
+    p_text('(ผู้ช่วยศาสตราจารย์ ดร.ธนา วงศ์ประเสริฐ)', .0066, INK, .035, -h / 2 + .052, .13, font=SR)
+    p_text('หัวหน้าภาควิชาวิศวกรรมไฟฟ้า', .0066, INK, .035, -h / 2 + .041, .13, font=SR)
+    # Scratched into the paper underneath with a key or a pen pressed hard, over and over.
+    for k in range(3):
+        o = p_hand('เขายังเช็คชื่อคนที่อยู่หลังเลิกงาน', .0102, (.16, .14, .16), -.012 + k * .0004, -h / 2 + .02 + k * .0003, w - .03, 'CENTER', font=M, seed=930, slant=.1, wobble=2.2)
+        o.rotation_euler.z = -.035
+make_print('ResearchNotice', .21, .297, WHITE, research_notice, ppm=6800, post=chain(copier(930, 1.0, (1 / 3, 2 / 3)), paper(.25, 930)))
+
+
+def paperclip(x, y, s, rgb=(.62, .63, .66)):
+    pts = [(x, y - s * .9), (x, y + s * .45), (x + s * .22, y + s * .6), (x + s * .44, y + s * .45), (x + s * .44, y - s * .7),
+           (x + s * .3, y - s * .82), (x + s * .14, y - s * .7), (x + s * .14, y + s * .25)]
+    p_line(pts, s * .06, rgb)
+
+
+def records(w, h):
+    """A page from the department's incident file: the four student witnesses, their ID photos, and what became of them."""
+    top = h / 2
+    paperclip(-w / 2 + .03, top - .012, .03)
+    p_text('รายงานการสอบสวนข้อเท็จจริง', .0118, INK, .01, top - .022, w - .06, font=SB)
+    p_text('กรณีเพลิงไหม้ห้องปฏิบัติการไฟฟ้ากำลัง EE-417 ชั้น ๔  วันที่ ๑๑ ธันวาคม ๒๕๖๗', .0068, INK, .01, top - .036, w - .05, font=SR)
+    stamp('ลับ', w / 2 - .03, top - .03, .012, .12)
+    p_line([(-w / 2 + .012, top - .046), (w / 2 - .012, top - .046)], .0005, INK)
+    p_text('ส่วนที่ ๓  รายชื่อนักศึกษาผู้อยู่ในเหตุการณ์ (พยาน)', .0076, INK, -w / 2 + .014, top - .058, w, 'LEFT', font=SB)
+    people = (('Phuri', 'นายภูริ', '64010417'), ('Ton', 'นายต้น', '64010422'), ('Mint', 'น.ส.มินท์', '64010436'), ('Kaew', 'น.ส.แก้ว', '64010451'))
+    status = ('ขาดเรียนตั้งแต่ 12 พ.ย. 69', 'ขาดเรียนตั้งแต่ 3 ธ.ค. 69', 'ขาดเรียน', 'ขาดเรียน')
+    cw = (w - .03) / 4
+    for k, (who, name, sid) in enumerate(people):
+        x = -w / 2 + .015 + cw * (k + .5); y = top - .098
+        p_image(x, y, .036, .045, photo(who, .8, bw=True, contrast=1.25, grain=.035, seed=40 + k)); p_box(x, y, .036, .045, .0006, INK)
+        p_text(name, .0066, INK, x, y - .031, cw, font=SB); p_text(sid, .0058, GREY, x, y - .041, cw, font=SR)
+        p_text(status[k], .0052, INK, x, y - .05, cw - .004, font=SR)
+    # Someone in the office kept count, in red, over the photos.
+    o = p_hand('หาย', .012, (.72, .05, .05), -w / 2 + .015 + cw * .5, top - .085, .03, 'CENTER', font=M, seed=941); o.rotation_euler.z = .3
+    p_line([(-w / 2 + .015 + cw * .5 - .02, top - .076), (-w / 2 + .015 + cw * .5 + .02, top - .121)], .0009, (.72, .05, .05))
+    o = p_hand('?', .014, (.72, .05, .05), -w / 2 + .015 + cw * 1.5 + .016, top - .08, .02, 'CENTER', font=M, seed=942)
+    p_text('ส่วนที่ ๔  ข้อเท็จจริงจากการสอบปากคำ', .0076, INK, -w / 2 + .014, top - .168, w, 'LEFT', font=SB)
+    body_text(-w / 2 + .018, top - .182, w - .036, 8, .0088, .0062, seed=50)
+    p_text('สรุป: ไม่พบผู้กระทำผิด ให้ยุติเรื่อง', .0072, INK, -w / 2 + .018, top - .26, w, 'LEFT', font=SB)
+    o = p_hand('อย่าให้เขาเห็นตอนมุดใต้โต๊ะ', .0112, (.12, .1, .12), .0, -h / 2 + .013, w - .03, 'CENTER', font=FONT_H, seed=950, slant=.18, wobble=2.6)
+    o.rotation_euler.z = .05
+make_print('Records', .21, .297, WHITE, records, ppm=6800, post=chain(copier(940, 1.1), paper(.35, 940)))
+
+
+def maint_log(w, h):
+    """Server-room maintenance log on floor 3: a printed table filled in by the network technicians."""
+    top = h / 2
+    p_text('บันทึกการบำรุงรักษาระบบเครือข่าย', .0115, INK, 0, top - .02, w - .03, font=SB)
+    p_text('ห้อง Server ชั้น ๓  ·  ศูนย์คอมพิวเตอร์ คณะวิศวกรรมศาสตร์', .0066, GREY, 0, top - .033, w - .03, font=SR)
+    cols = (-w / 2 + .012, -.062, .068); y = top - .05
+    p_rect(0, y, w - .016, .011, (.9, .9, .88))
+    for x, t in zip(cols, ('วันที่', 'รายการ / หมายเหตุ', 'ผู้บันทึก')): p_text(t, .0062, INK, x, y, .06, 'LEFT', font=SB)
+    rows = (('2 ธ.ค.', 'UPS สำรองไฟ จ่ายเฉพาะเครือข่ายภายใน (LAN) เท่านั้น', 'วิทย์'),
+            ('4 ธ.ค.', 'สายแพทช์แต่ละเส้น ใช้ได้ครั้งเดียว ห้ามต่อซ้ำช่อง', 'วิทย์'),
+            ('5 ธ.ค.', 'ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อ traffic', 'ต่อ'),
+            ('8 ธ.ค.', 'ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ', 'ต่อ'),
+            ('9 ธ.ค.', 'จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 'วิทย์'))
+    for r, row in enumerate(rows):
+        yy = y - .017 - r * .02
+        p_line([(-w / 2 + .008, yy - .01), (w / 2 - .008, yy - .01)], .0004, PALE)
+        for k, (x, t) in enumerate(zip(cols, row)):
+            p_hand(t, .0066, PEN, x, yy, (.125 if k == 1 else .04), 'LEFT', font=M, seed=960 + r * 5 + k, slant=.05, wobble=.7)
+    for r in range(len(rows), 11):
+        yy = y - .017 - r * .02; p_line([(-w / 2 + .008, yy - .01), (w / 2 - .008, yy - .01)], .0004, PALE)
+    for x in cols[1:]: p_line([(x - .004, y + .006), (x - .004, y - .027 - 10 * .02)], .0004, PALE)
+    o = p_hand('ถ้าจอเปิดเอง อย่ามองเงาสะท้อนในจอ', .0105, (.72, .05, .05), 0, -h / 2 + .03, w - .03, 'CENTER', font=M, seed=990, slant=.08, wobble=2.0)
+    o.rotation_euler.z = -.03
+make_print('MaintLog', .21, .297, PAPER, maint_log, ppm=6800, post=chain(copier(960, .8), paper(.45, 960)))
+
 
 # ------------------------------------------------------------------ the player's phone: lock screen, cracked glass
+def bokeh_photo(W, H, seed=0):
+    """The wallpaper the owner picked: a night street shot thrown out of focus, so the lights are soft discs of sodium
+    orange, white and the odd shop sign green, darker towards the top, with lens noise. Rows bottom-up."""
+    rng = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    img = np.zeros((H, W, 3), np.float32) + np.array([.03, .03, .05]) + (1 - yy / H)[..., None] * np.array([.07, .05, .04])
+    cols = np.array([[1, .62, .25], [1, .78, .45], [.95, .95, .9], [.4, .9, .55], [.95, .3, .2], [.5, .7, 1]])
+    for k in range(70):
+        cx, cy = rng.random() * W, (rng.random() ** 1.7) * H * .75; r = W * (.025 + .07 * rng.random())
+        c = cols[rng.choice(6, p=[.36, .22, .16, .08, .1, .08])]; d = np.hypot(xx - cx, yy - cy) / r
+        disc = np.clip((1 - d) * 6, 0, 1) * (.75 + .25 * d) * (.08 + .22 * rng.random())   # brighter rim, like a real lens
+        img += disc[..., None] * c
+    img = img * (.55 + .45 * (1 - yy / H))[..., None]                                       # lock-screen dimming at the top
+    img += rng.normal(0, .012, img.shape)
+    out = np.ones((H, W, 4), np.float32); out[..., :3] = np.clip(img, 0, 1); return out
+
+
+def glass_crack(seed=77, ox=.06, oy=.18):
+    """Post: a dropped phone. Radial cracks branch out from an impact point near the lower-left corner, concentric
+    breaks ring the point, a frosted chip sits where it hit. Each crack is a bright edge with a dark twin a pixel off,
+    so it reads as broken glass over the screen rather than lines drawn on it."""
+    def f(a):
+        h, w = a.shape[:2]; rr = random.Random(seed); mask = np.zeros((h, w), np.float32)
+        def seg(x0, y0, x1, y1, v):
+            n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+            xs = np.clip(np.linspace(x0, x1, n).astype(int), 0, w - 1); ys = np.clip(np.linspace(y0, y1, n).astype(int), 0, h - 1)
+            mask[ys, xs] = np.maximum(mask[ys, xs], v)
+        X, Y = ox * w, oy * h; tips = []
+        for k in range(11):
+            ang = rr.uniform(-1.3, 1.45); x, y = X, Y; v = rr.uniform(.55, 1); step = w * .03
+            for s in range(rr.randint(6, 30)):
+                ang += rr.uniform(-.28, .28); nx_, ny_ = x + math.cos(ang) * step, y + math.sin(ang) * step
+                seg(x, y, nx_, ny_, v); x, y = nx_, ny_; v *= .97
+                if rr.random() < .2:                                      # side branch
+                    b = ang + rr.choice((-1, 1)) * rr.uniform(.5, 1.1); bx, by = x, y
+                    for t in range(rr.randint(2, 6)):
+                        b += rr.uniform(-.3, .3); ex, ey = bx + math.cos(b) * step * .7, by + math.sin(b) * step * .7; seg(bx, by, ex, ey, v * .7); bx, by = ex, ey
+                if not (0 <= x < w and 0 <= y < h): break
+            tips.append(ang)
+        for ring in (w * .05, w * .11, w * .2):                           # concentric breaks between the radials
+            a0 = rr.uniform(-1.3, -.6)
+            while a0 < 1.5:
+                a1 = a0 + rr.uniform(.15, .4)
+                if rr.random() < .7: seg(X + math.cos(a0) * ring, Y + math.sin(a0) * ring, X + math.cos(a1) * ring * rr.uniform(.9, 1.1), Y + math.sin(a1) * ring * rr.uniform(.9, 1.1), .6)
+                a0 = a1
+        rgb = a[..., :3]
+        dark = np.roll(np.roll(mask, 1, 0), 1, 1)
+        rgb = rgb * (1 - .45 * dark[..., None]) + (.85 * mask + .35 * _blur(mask, 2))[..., None]
+        chip = np.exp(-(((np.mgrid[0:h, 0:w][1] - X) / (w * .035)) ** 2 + ((np.mgrid[0:h, 0:w][0] - Y) / (w * .035)) ** 2))
+        rgb = rgb * (1 - .5 * chip[..., None]) + .55 * chip[..., None] * (.6 + .4 * _fbm(h, w, seed, 40, 3))[..., None]
+        a[..., :3] = np.clip(rgb, 0, 1); return a
+    return f
+
+
 def phone_lock(w, h):
-    p_grad(0, 0, w, h, (.02, .03, .07), (.10, .12, .22))
-    for k in range(40):  # a night-sky wallpaper the owner picked
-        rr = random.Random(500 + k); p_circle(rr.uniform(-w / 2, w / 2), rr.uniform(-.01, h / 2), rr.uniform(.0003, .0007), (.8, .82, .9), 8)
-    p_text('ไม่มีบริการ', .0032, (.85, .85, .88), -w / 2 + .012, h / 2 - .006, .03, 'LEFT', font=SR)
-    p_text('9%', .0034, RED, w / 2 - .015, h / 2 - .006, .01, font=SB)
-    p_round(w / 2 - .007, h / 2 - .006, .006, .003, .0008, RED)
-    p_text('อังคาร 15 ธันวาคม', .0048, (.9, .9, .93), 0, .045, w, font=SR)
-    p_text('02:47', .019, (.96, .96, .98), 0, .03, w, font=K)
-    for k, (who, what) in enumerate((('แม่', 'สายที่ไม่ได้รับ (3)'), ('แม่', 'ทำไมยังไม่กลับบ้าน ตอบแม่ด้วย'), ('ไม่ทราบชื่อ', 'ยังอยู่ที่ตึกใช่ไหม'))):
-        y = -.004 - k * .016
-        p_round(0, y, w - .008, .013, .003, (.22, .24, .3))
-        p_text(who, .0034, WHITE, -w / 2 + .01, y + .003, .04, 'LEFT', font=SB)
-        p_text(what, .0031, (.8, .82, .86), -w / 2 + .01, y - .0025, .055, 'LEFT', font=SR)
-    p_circle(-w / 2 + .012, -h / 2 + .012, .005, (.95, .95, .9)); p_circle(w / 2 - .012, -h / 2 + .012, .005, (.35, .36, .4))
-    p_round(0, -h / 2 + .004, .025, .0012, .0006, (.85, .85, .88))
-    # Cracked glass from a drop on the lower-left corner.
-    rr = random.Random(77); ox, oy = -w / 2 + .006, -h / 2 + .03
-    for k in range(7):
-        pts = [(ox, oy)]; a = rr.uniform(-.9, 1.3); x, y = ox, oy
-        for s in range(rr.randint(4, 9)):
-            a += rr.uniform(-.35, .35); x += math.cos(a) * .008; y += math.sin(a) * .008; pts.append((x, y))
-        p_line(pts, .00025, (.9, .92, .95))
-make_print('Phone_Lock', .068, .146, (0, 0, 0), phone_lock, ppm=12000, rough=.1, emission=1.1)
+    W = 400; p_image(0, 0, w, h, bokeh_photo(W, int(W * h / w), 31))
+    p_text('ไม่มีบริการ', .0028, (.9, .9, .92), -w / 2 + .012, h / 2 - .0062, .03, 'LEFT', font=SR)
+    p_text('9%', .0028, (.9, .9, .92), w / 2 - .0165, h / 2 - .0062, .01, font=SB)
+    p_box(w / 2 - .0075, h / 2 - .0062, .0062, .003, .00035, (.9, .9, .92))                  # battery outline
+    p_rect(w / 2 - .0075 - .0024, h / 2 - .0062, .0009, .0021, RED)                          # 9% charge, in red
+    p_rect(w / 2 - .0042, h / 2 - .0062, .0004, .0012, (.9, .9, .92))
+    p_text('อังคาร 15 ธันวาคม', .0042, (.92, .92, .94), 0, .049, w, font=SB)
+    p_text('02:47', .0205, (.96, .96, .98), 0, .033, w, font=K)
+    for k, (app, who, what, when) in enumerate((('call', 'แม่', 'สายที่ไม่ได้รับ (3)', '1 ชม.'), ('msg', 'แม่', 'ทำไมยังไม่กลับบ้าน ตอบแม่ด้วย', '38 นาที'),
+                                                ('msg', '+66 8x-xxx-0417', 'ยังอยู่ที่ตึกใช่ไหม', 'ตอนนี้'))):
+        y = -.006 - k * .0155
+        p_round(0, y, w - .007, .0135, .0032, (.24, .23, .25))
+        p_round(-w / 2 + .0085, y, .0068, .0068, .0016, (.2, .75, .35) if app == 'msg' else (.25, .8, .4))
+        if app == 'call': p_circle(-w / 2 + .0085, y, .0018, WHITE, 10)
+        else: p_round(-w / 2 + .0085, y + .0004, .0042, .003, .0012, WHITE)
+        p_text(who, .0029, WHITE, -w / 2 + .0145, y + .0028, .04, 'LEFT', font=SB)
+        p_text(when, .0024, (.7, .7, .72), w / 2 - .007, y + .0028, .02, 'RIGHT', font=SR)
+        p_text(what, .0028, (.88, .88, .9), -w / 2 + .0145, y - .0025, .05, 'LEFT', font=SR)
+    for sx in (-1, 1):                                                                       # torch and camera buttons
+        cx, cy = sx * (w / 2 - .011), -h / 2 + .013; p_circle(cx, cy, .0052, (.16, .16, .18), 24)
+        if sx < 0: p_rect(cx, cy - .0008, .0011, .0026, (.9, .9, .9)); p_poly([(cx - .0013, cy + .0005), (cx + .0013, cy + .0005), (cx + .0009, cy + .0016), (cx - .0009, cy + .0016)], (.9, .9, .9))
+        else: p_round(cx, cy, .0038, .0027, .0006, (.9, .9, .9)); p_circle(cx, cy, .0008, (.16, .16, .18), 12)
+    p_round(0, -h / 2 + .0035, .024, .0011, .0005, (.9, .9, .92))
+make_print('Phone_Lock', .068, .146, (0, 0, 0), phone_lock, ppm=12000, rough=.1, emission=1.1, post=glass_crack())

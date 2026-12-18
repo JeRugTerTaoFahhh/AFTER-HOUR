@@ -37,3 +37,4 @@ MonoBehaviour:
     "Cabinet code changed = the number of the lab where it happened.
 
     Do NOT write the code on this sheet! - Building Services"'
+  image: {fileID: 2800000, guid: 9ac0ca58b162b0f4382ea0113b8156c4, type: 3}

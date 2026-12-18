@@ -90,9 +90,10 @@ namespace AfterHours
         {
             var game = CampaignDirector.Instance;
             if (game == null || game.InputBlocked || !CanInteract(player)) return;
-            if (permanentlyLocked) { game.Notify("Locked. This room is outside the accessible area."); game.audioDirector.PlayAt("knock", transform.position, .35f); return; }
-            if (!string.IsNullOrEmpty(requiredKey) && !game.HasItem(requiredKey)) { game.Notify("Locked. You need the " + requiredKey.Replace('_', ' ') + "."); return; }
-            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.Notify("Survive the office encounter before unlocking floor 3.");return;}
+            // Every locked door answers with the handle: lever down, latch knocking in the strike plate.
+            if (permanentlyLocked) { game.Notify("Locked. This room is outside the accessible area."); game.audioDirector.PlayLockedDoor(transform.position); return; }
+            if (!string.IsNullOrEmpty(requiredKey) && !game.HasItem(requiredKey)) { game.Notify("Locked. You need the " + requiredKey.Replace('_', ' ') + "."); game.audioDirector.PlayLockedDoor(transform.position); return; }
+            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.Notify("Survive the office encounter before unlocking floor 3.");game.audioDirector.PlayLockedDoor(transform.position);return;}
             switch (action)
             {
                 case Action.Door:
