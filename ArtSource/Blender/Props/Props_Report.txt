@@ -47,7 +47,7 @@ SandalsBlue	1016 tris
 ShrineShelf	23476 tris
 TapedA4	62 tris
 CeilingFan	1152 tris
-WallAC	664 tris
+WallAC	1056 tris
 NoticeBoard	1058 tris
 CorridorTable	1400 tris
 TrashBin	292 tris
@@ -84,7 +84,7 @@ PushBroom	18736 tris
 Clipboard	6176 tris
 Notepads	666 tris
 Stationery	4412 tris
-Stapler	4370 tris
+Stapler	4314 tris
 Binders	18077 tris
 MetalRack	6372 tris
 PothosPot	69806 tris

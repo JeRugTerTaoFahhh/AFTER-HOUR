@@ -1071,13 +1071,20 @@ def ceiling_fan():
 
 # --- Split-type wall air conditioner. Origin: wall plane, unit centre.
 def wall_ac():
-    W, D, H = .92, .22, .3
+    # A 12,000 BTU indoor unit: 77-89 x 20-23 x 29-35 cm (REFERENCE_BOARD #2). The refrigerant pipes leave
+    # through the wall beside it inside a short white PVC trunking duct, the usual Thai install.
+    W, D, H = .82, .215, .3
     box('Body', (0, D / 2, 0), (W, D, H), 'PlasticWhite', .03, 4)
     box('Front panel', (0, D + .002, .03), (W - .04, .004, .2), 'PlasticWhite', .004)
+    box('Panel seam', (0, D + .001, -.072), (W - .05, .003, .004), 'PlasticGrey', 0)
+    for i in range(7):  # intake slats along the top, seen from the far side of the room
+        box('Intake slat', (0, .035 + i * .022, H / 2 + .0005), (W - .12, .009, .002), 'PlasticGrey', 0)
     box('Outlet', (0, D - .03, -H / 2 + .02), (W - .12, .06, .025), 'PlasticGrey', .004)
     box('Louver', (0, D - .01, -H / 2 + .005), (W - .14, .05, .006), 'PlasticWhite', .002)
     box('Display', (W / 2 - .12, D + .004, -.06), (.08, .003, .02), 'GlassDark', 0)
-    cyl('Pipe', (-W / 2 + .05, .03, -H / 2), (-W / 2 + .05, .03, -H / 2 - .2), .012, 'PlasticWhite', 8)
+    box('Duct', (-W / 2 - .13, .033, -H / 2 + .06), (.26, .066, .075), 'PlasticWhite', .004)
+    box('Duct cap', (-W / 2 - .265, .036, -H / 2 + .06), (.02, .072, .085), 'PlasticWhite', .004)
+    box('Wall plate', (-W / 2 - .2, .002, -H / 2 + .06), (.12, .004, .12), 'PlasticWhite', .002)
     finish('WallAC', body_name='AirConditioner')
 
 # --- Wall clock. Origin: wall plane.
@@ -1558,20 +1565,27 @@ def desk_divider():
 import shutil
 SCANS = ROOT / 'ArtSource/Downloads/PolyHaven'
 SCAN_SPECS = {}
+SCAN_STEMS = {}  # image datablock name -> original file stem, before it was re-saved as AHP_Scan_*
 def scan_finish(pid, mat):
     """Turns one imported glTF material into an AHP_Scan_* finish; returns the material to use."""
+    if mat.name.startswith('AHP_Scan_'):  # already converted for an earlier mesh of this scan
+        return mat
     imgs = {}
     for n in mat.node_tree.nodes:
         if n.type == 'TEX_IMAGE' and n.image:
-            stem = Path(n.image.filepath).stem.lower()
+            # Images are re-saved under AHP_ names below; a second material sharing them (a broom's bristles) must
+            # still see the original '_diff' name, or it falls back to glass.
+            stem = SCAN_STEMS.get(n.image.name, Path(n.image.filepath).stem).lower()
             for key in ('diff', 'nor_gl', 'arm', 'rough'):
                 if '_' + key in stem: imgs[key] = n.image
     if 'diff' not in imgs:  # untextured parts (a clock's glass) use the shared glass finish
         return MATS['Glass']
-    name = 'Scan_' + ''.join(c for c in Path(imgs['diff'].filepath).stem.replace('_diff_1k', '') if c.isalnum() or c == '_')
+    diff_stem = SCAN_STEMS.get(imgs['diff'].name, Path(imgs['diff'].filepath).stem)
+    name = 'Scan_' + ''.join(c for c in diff_stem.replace('_diff_1k', '') if c.isalnum() or c == '_')
     if name not in SCAN_SPECS:
         for key, suffix in (('diff', 'Albedo'), ('nor_gl', 'Normal')):  # re-encoded as real PNG (Unity picks the decoder by extension)
-            im = imgs[key]; im.filepath_raw = str(TEX / f'AHP_{name}_{suffix}.png'); im.file_format = 'PNG'; im.save()
+            im = imgs[key]; SCAN_STEMS[im.name] = Path(im.filepath).stem
+            im.filepath_raw = str(TEX / f'AHP_{name}_{suffix}.png'); im.file_format = 'PNG'; im.save()
         src = imgs.get('arm') or imgs.get('rough')
         w, h = src.size; px = np.array(src.pixels[:], dtype=np.float32).reshape(h, w, 4)
         if 'arm' in imgs: metal, rough = px[..., 2], px[..., 1]
@@ -1586,9 +1600,36 @@ def scan_finish(pid, mat):
     mat.name = 'AHP_' + name
     return mat
 
-def scanned(prop, pid, yaw=180, wall=False, scale=1.0, copies=((0, 0, 0, 0),)):
+def _bounds(o):
+    vs = [v.co for v in o.data.vertices]
+    return Vector([min(v[k] for v in vs) for k in range(3)]), Vector([max(v[k] for v in vs) for k in range(3)])
+
+def pens_in_cup(meshes):
+    """The stationery scan is a flat display: pens in a row beside an empty cup. Stand them in the cup, leaning out a
+    little, and lay the eraser on the desk beside it."""
+    cup = next(o for o in meshes if 'pencilcup' in o.name)
+    clo, chi = _bounds(cup); cc = (clo + chi) / 2; rr = min(chi.x - clo.x, chi.y - clo.y) * .2
+    pens = [o for o in meshes if o is not cup and 'eraser' not in o.name]
+    for i, o in enumerate(pens):
+        lo, hi = _bounds(o); size = hi - lo; me = o.data
+        me.transform(Matrix.Translation(-(lo + hi) / 2))
+        axis = max(range(3), key=lambda k: size[k])
+        if axis == 0: me.transform(Matrix.Rotation(math.radians(90), 4, 'Y'))
+        elif axis == 1: me.transform(Matrix.Rotation(math.radians(90), 4, 'X'))
+        a = i * 2.4 + .3
+        me.transform(Matrix.Rotation(math.radians(7 + 3 * (i % 3)), 4, Vector((-math.sin(a), math.cos(a), 0))))  # top leans outward
+        lo, hi = _bounds(o)
+        me.transform(Matrix.Translation(Vector((cc.x + math.cos(a) * rr, cc.y + math.sin(a) * rr, clo.z + .006 - lo.z))))
+    for o in meshes:
+        if 'eraser' in o.name:
+            lo, hi = _bounds(o)
+            o.data.transform(Matrix.Translation(Vector((clo.x - .04 - hi.x, cc.y - (lo.y + hi.y) / 2, clo.z - lo.z))))
+
+def scanned(prop, pid, yaw=180, wall=False, scale=1.0, copies=((0, 0, 0, 0),), drop=(), arrange=None):
     """Imports ArtSource/Downloads/PolyHaven/<pid>, faces it to +Y (the prop front), puts the origin on the floor
-    (wall=True: on the wall plane at the item's centre) and exports it as <prop>.fbx. copies: (dx, dy, dz, yaw deg) stack."""
+    (wall=True: on the wall plane at the item's centre) and exports it as <prop>.fbx. copies: (dx, dy, dz, yaw deg) stack.
+    scale: one number, or (sx, sy, sz) on the scan's own axes (yaw is 0/180 for every scan, so x stays width).
+    drop: mesh-name fragments to leave out; arrange(meshes): re-poses the parts (all in world space) before export."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(SCANS / pid / (pid + '.gltf')))
     new = [o for o in bpy.data.objects if o not in before]
@@ -1600,14 +1641,17 @@ def scanned(prop, pid, yaw=180, wall=False, scale=1.0, copies=((0, 0, 0, 0),)):
     for o in new:
         if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in [o for o in meshes if any(d in o.name for d in drop)]:  # loose bits of a display layout
+        meshes.remove(o); bpy.data.objects.remove(o, do_unlink=True)
     for o in meshes:
         for slot in o.material_slots:
             if slot.material: slot.material = scan_finish(pid, slot.material)
+    if arrange: arrange(meshes)
     pieces = []
     for dx, dy, dz, rz in copies:
         for o in meshes:
             c = o.copy(); c.data = o.data.copy(); scene.collection.objects.link(c)
-            c.rotation_mode = 'XYZ'; c.rotation_euler = (0, 0, math.radians(yaw + rz)); c.scale = (scale,) * 3; c.data.transform(Matrix.Translation((dx, dy, dz)))  # glTF import leaves quaternion mode on
+            c.rotation_mode = 'XYZ'; c.rotation_euler = (0, 0, math.radians(yaw + rz)); c.scale = scale if isinstance(scale, tuple) else (scale,) * 3; c.data.transform(Matrix.Translation((dx, dy, dz)))  # glTF import leaves quaternion mode on
             pieces.append(c)
     for o in meshes: bpy.data.objects.remove(o, do_unlink=True)
     bpy.ops.object.select_all(action='DESELECT')
@@ -1647,11 +1691,13 @@ corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3)
 scanned('WetFloorSign', 'WetFloorSign_01'); scanned('WallClock', 'wall_clock', wall=True)
 scanned('PlasticChair', 'SchoolChair_01')
 scanned('ChairStack', 'SchoolChair_01', copies=[(0, -k * .03, k * .085, 0) for k in range(5)])
-scanned('MonoblocChair', 'plastic_monobloc_chair_01'); scanned('SteelDesk', 'metal_office_desk')
+scanned('MonoblocChair', 'plastic_monobloc_chair_01'); scanned('SteelDesk', 'metal_office_desk', scale=(.79, .835, .94))  # scan is 200 x 95 x 79 cm; a Thai 5-ft steel desk is ~158 x 79 x 74 (REFERENCE_BOARD #1)
 scanned('FireAlarm', 'fire_alarm', wall=True); scanned('ElectricPanel', 'power_box_01', wall=True)
 scanned('CrateRed', 'plastic_crate_01'); scanned('WaterGallon', 'plastic_bottle_gallon'); scanned('TrashBag', 'trashbag')
 scanned('PushBroom', 'plastic_broom'); scanned('Clipboard', 'clipboard'); scanned('Notepads', 'office_notepads')
-scanned('Stationery', 'stationery_supplies'); scanned('Stapler', 'vintage_stapler'); scanned('Binders', 'binder_notebook')
+scanned('Stationery', 'stationery_supplies', arrange=pens_in_cup)
+scanned('Stapler', 'vintage_stapler', drop=('_staples', '_staple_single'))  # the loose staple strip floats above the scan
+scanned('Binders', 'binder_notebook')
 scanned('MetalRack', 'worn_metal_rack'); scanned('PothosPot', 'potted_plant_02'); scanned('CleanerBottle', 'multi_cleaner_bottle')
 scanned('BleachBottle', 'bleach_bottle'); scanned('TripodScreen', 'projector_screen'); scanned('CartonWorn', 'cardboard_box_01')
 _spec = json.loads((OUT / 'PropMaterials.json').read_text())

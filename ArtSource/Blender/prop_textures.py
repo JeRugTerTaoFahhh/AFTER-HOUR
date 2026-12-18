@@ -137,7 +137,8 @@ def finish(kind, rgb, metallic, roughness, seed, wear=1.0):
     rough = rough + (.04 if kind == 'paint' else .1) * (imp - .5)
     if kind in ('paint', 'brushed', 'plastic', 'laminate', 'wood', 'rubber'):
         dirt = _top(sm, .2) * min(wear, 1.6)  # smears on a fifth of the surface, not a wash over all of it
-        alb = alb * (1 - .12 * dirt)[..., None]; rough = rough + .08 * dirt
+        pale = kind == 'plastic' and float(np.mean(rgb)) > .5  # every mark shows on white plastic: keep smears faint
+        alb = alb * (1 - (.05 if pale else .12) * dirt)[..., None]; rough = rough + .08 * dirt
     if kind == 'paint':
         chip = _top(ch, .025 * min(wear, 1.6))
         alb = mix(alb, np.array([.16, .16, .165]), chip)
@@ -197,10 +198,15 @@ def _finish_base(kind, rgb, metallic, roughness, seed, wear=1.0):
     if kind == 'plastic':
         h = .1 * noise(seed, 170) + .04 * noise(seed + 1, 30)
         lum = float(np.mean(rgb))
-        alb = base * (1 + .04 * noise(seed + 2, 40))[..., None]
-        if lum > .5:  # old white plastic yellows and collects dust
-            alb = mix(alb, alb * np.array([1, .95, .82]), (.6 if REAL is None else .3) * unit(fbm(seed + 3, 3)))
-        alb *= (1 - .12 * grime)[..., None]
+        if lum > .5:
+            # Moulded white ABS is even in colour; mid-size blotches on it read as concrete or marble.
+            # Age shows as a broad, gentle yellow cast and a little dust, not as patches.
+            alb = base * (1 + .012 * noise(seed + 2, 10))[..., None]
+            alb = mix(alb, alb * np.array([1, .95, .82]), (.6 if REAL is None else .4) * unit(fbm(seed + 3, 2, 2)))
+            alb *= (1 - .04 * grime)[..., None]
+        else:
+            alb = base * (1 + .04 * noise(seed + 2, 40))[..., None]
+            alb *= (1 - .12 * grime)[..., None]
         scuff = blur(strokes(seed + 4, int(22 * wear), (10, 50), 2, .01), 2)
         scuff = np.clip(scuff * 1.6, 0, 1)
         target = np.minimum(base * 1.6 + .04, 1) if lum < .3 else np.minimum(base * 1.25 + .04, 1)

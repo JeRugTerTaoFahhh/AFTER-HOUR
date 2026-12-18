@@ -27,8 +27,8 @@ Purpose: real-world sizes and looks for the props in AFTER HOURS, so models are 
 
 | # | Object (Thai) | Real size (cm) | Game size (cm) | Verdict | Prio |
 |---|---|---|---|---|---|
-| 1 | Steel office desk (โต๊ะทำงานเหล็ก 5 ฟุต) | 159 × 79 × 74 | `SteelDesk` 200 × 95 × 79 | Too big: scale the scan by about 0.79 | **H** |
-| 2 | Wall air conditioner (แอร์ติดผนัง 12,000 BTU) | 77–89 × 20–23 × 29–35 | `WallAC` 92 × 23.5 × 50 (body ~30 + drain pipe) | Slightly wide; finish reads as grey concrete | **H** |
+| 1 | Steel office desk (โต๊ะทำงานเหล็ก 5 ฟุต) | 159 × 79 × 74 | `SteelDesk` 158 × 79 × 74 | **Fixed 2026-12-18** (was 200 × 95 × 79; drawers rendered as glass) | done |
+| 2 | Wall air conditioner (แอร์ติดผนัง 12,000 BTU) | 77–89 × 20–23 × 29–35 | `WallAC` body 82 × 21.5 × 30, plus duct | **Fixed 2026-12-18** (was 92 wide, concrete-like finish) | done |
 | 3 | Classroom door leaf (ประตูห้องเรียน) | single leaf 90 × 200, 3.2–3.5 thick | `ClassDoor` leaf 119 × 219 × 4.5 | Leaf is oversized for one leaf; verify against photos | M |
 | 4 | Ceiling fans (พัดลมเพดาน / พัดลมโคจร) | orbit fan 16″ (40.6 blade) | `CeilingFan` 125 span, 3 blades; `WallFan` 40 | Orbit fans are missing and very common in Thai rooms | M |
 | 5 | Building shell (ทางเดิน อาคารเรียน) | — | — | Breeze blocks and glass louvre windows are missing | M |
@@ -55,10 +55,12 @@ Purpose: real-world sizes and looks for the props in AFTER HOURS, so models are 
 - **Game:**
   - `SteelDesk` uses the Poly Haven `metal_office_desk` scan at scale 1.0, which gives 200 × 95 × 79.
   - It sits in the F5 office (FullGameBuilder `DepartmentOffice`).
-- **Action:**
-  - Pass `scale=.79` in `scanned('SteelDesk', ...)`, which gives about 158 × 75 × 62. Height then drops below 74, so check it.
-  - If height matters more, scale X/Y only: either add a non-uniform scale option to `scanned()`, or accept 0.79 and raise the top.
-  - Re-check the collider in FullGameBuilder (size 2 × .79 × .95 now).
+- **Done (2026-12-18):**
+  - `scanned()` takes a per-axis scale; the desk uses `(.79, .835, .94)` → 158 × 79 × 74.
+  - FullGameBuilder collider is now 1.58 × .74 × .79, and the items on the desk sit at y .741.
+  - Found on the way: `scan_finish()` turned every mesh after the first of a scan into glass (the desk drawers, the broom
+    bristles, pens, stapler, notepads, breaker switches, plant parts). Fixed; only the wall clock's real glass cover is left.
+    The pens are now stood in their cup (`pens_in_cup`) and the stapler's loose staple strip is dropped.
 
 ### 2. Wall air conditioner — **H**
 - **Real (12,000 BTU indoor units):**
@@ -75,11 +77,11 @@ Purpose: real-world sizes and looks for the props in AFTER HOURS, so models are 
 - **Game:**
   - `WallAC` is 92 wide.
   - The `PlasticWhite` finish renders blotchy grey, like concrete (see `ArtSource/Blender/Props/Prop_WallAC.png`).
-- **Action:**
-  - Set W to about 82 and H to 30.
-  - Add top intake slots and the trunking duct.
-  - Calm the white-plastic finish: lower the grime, add slight yellowing, keep it smooth and glossy.
-  - Same family of fix as the Gilt finish noted on 2026-12-17.
+- **Done (2026-12-18):**
+  - Body 82 × 21.5 × 30, with top intake slats, a panel seam and a short PVC trunking duct into the wall beside it.
+  - Pale plastics (`PlasticWhite`, `Ceramic`) in `prop_textures.py` lost the mid-size blotches. They now have a broad
+    yellow cast and faint smears. This changes every white-plastic prop slightly (switches, conduit, fans, signs).
+  - Still open: the Gilt finish (shrine statue) has the same blotchy look.
 
 ### 3. Classroom door — M
 - **Real:**
