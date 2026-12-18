@@ -81,7 +81,8 @@ Purpose: real-world sizes and looks for the props in AFTER HOURS, so models are 
   - Body 82 × 21.5 × 30, with top intake slats, a panel seam and a short PVC trunking duct into the wall beside it.
   - Pale plastics (`PlasticWhite`, `Ceramic`) in `prop_textures.py` lost the mid-size blotches. They now have a broad
     yellow cast and faint smears. This changes every white-plastic prop slightly (switches, conduit, fans, signs).
-  - Still open: the Gilt finish (shrine statue) has the same blotchy look.
+  - `Gilt` (shrine statue, lotus, incense pot) now has its own `gilt` kind: one even warm gold with tiny leaf flecks.
+    It has no brush streaks or smear patches, and fingerprints show only in the shine.
 
 ### 3. Classroom door — M
 - **Real:**

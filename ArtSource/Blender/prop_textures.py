@@ -148,6 +148,8 @@ def finish(kind, rgb, metallic, roughness, seed, wear=1.0):
         rough = rough - .1 * sc; h = h - .5 * sc - .4 * chip
     elif kind == 'brushed':
         rough = rough + .2 * fp * wear + .1 * _top(scr, .08)
+    elif kind == 'gilt':  # only touched by fingers when it is dusted or moved: prints show in the shine, not the colour
+        rough = rough + .06 * fp * wear
     elif kind == 'plastic':
         sc = _top(scr, .05) * wear
         alb = mix(alb, np.minimum(alb * 1.25 + .03, 1), .35 * sc)
@@ -186,6 +188,14 @@ def _finish_base(kind, rgb, metallic, roughness, seed, wear=1.0):
         alb = mix(alb, np.array([.22, .09, .03]), .8 * rust)
         rough += .3 * rust; h -= .4 * chip
         return alb, met, rough, h, 2.2
+
+    if kind == 'gilt':  # gold paint / gold leaf on a cast statue: one even warm colour, no brush streaks, no dirt patches
+        alb = base * (1 + .015 * noise(seed, 5))[..., None]  # a broad, barely-there shift between leaf sheets
+        flake = np.clip(noise(seed + 1, 200) - 2.3, 0, 1)  # tiny brighter flecks where leaf edges overlap
+        alb = mix(alb, np.minimum(base * 1.12, 1), .5 * flake)
+        rough = roughness + .03 * noise(seed + 2, 20) - .05 * flake
+        h = .03 * noise(seed + 3, 140)
+        return alb, met, rough, h, .6
 
     if kind == 'brushed':
         streak = noise(seed, 220, (14, 1))
