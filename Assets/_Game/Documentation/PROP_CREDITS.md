@@ -35,3 +35,17 @@ CC0 needs no attribution; it is listed here so the sources stay traceable.
 | Scratches005 | ambientCG | Lennart Demes | https://ambientcg.com/a/Scratches005 | CC0 |
 | Fingerprints002 | ambientCG | Lennart Demes | https://ambientcg.com/a/Fingerprints002 | CC0 |
 | Smear008 | ambientCG | Lennart Demes | https://ambientcg.com/a/Smear008 | CC0 |
+
+
+## Meshy AI generations (owner's own account, Private licence)
+
+Generated 2026-12-18 on meshy.ai by the project owner (Nano Banana Pro image, then Image to 3D with Meshy 7.5,
+Ultra 2K, texture on). Private licence: the owner holds the rights; no attribution is required. Prompts described
+generic, unbranded objects only. Raw downloads stay in `ArtSource/Downloads/Meshy/` (git-ignored); the reduced,
+real-size copies are made by `ArtSource/Blender/meshy_prep.py` into `ArtSource/Meshy/<Name>/`.
+
+| Model | Output | Raw tris -> game tris | Real size |
+|---|---|---|---|
+| Seated Buddha, Maravijaya, worn gilt | ArtSource/Meshy/BuddhaMeshy/BuddhaMeshy.glb | 1,117,628 -> 20,000 | 19 cm tall |
+| Marigold and jasmine garland with rose tassel | ArtSource/Meshy/MarigoldGarland/MarigoldGarland.glb | 7,931,424 -> 20,000 | 42 cm long |
+| Steel tray with bananas and oranges | ArtSource/Meshy/FruitOffering/FruitOffering.glb | 1,224,342 -> 15,000 | 30 cm across |

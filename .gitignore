@@ -44,5 +44,9 @@ __pycache__/
 /ArtSource/CharacterSource/Downloads/
 /ArtSource/CharacterSource/BlenderUser/
 
+# --- Raw Meshy AI downloads (40-250 MB each, millions of faces). The reduced copies that the game
+#     uses live in ArtSource/Meshy/<Name>/ and are tracked; ArtSource/Blender/meshy_prep.py makes them.
+/ArtSource/Downloads/Meshy/
+
 # --- Personal Claude settings ---
 .claude/settings.local.json

@@ -367,11 +367,11 @@ def box_uv(o):
     """World-scale box projection: texel density is the same on every prop, so wood grain and weave read at real size."""
     me = o.data
     names = [m.name[4:] if m else '' for m in me.materials]
-    keep = {}  # printed faces keep their 0..1 picture mapping
+    keep = {}  # printed faces and photo-textured (Scan_) faces keep their own mapping
     old = me.uv_layers.get('UVMap')
     if old:
         for p in me.polygons:
-            if names and names[p.material_index].startswith('Print_'):
+            if names and names[p.material_index].startswith(('Print_', 'Scan_')):
                 for li in p.loop_indices: keep[li] = tuple(old.data[li].uv)
     while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
     uv = me.uv_layers.new(name='UVMap')
@@ -380,7 +380,7 @@ def box_uv(o):
     verts = me.vertices
     for p in me.polygons:
         mat = names[p.material_index] if names else ''
-        if mat.startswith('Print_'):
+        if mat.startswith(('Print_', 'Scan_')):
             for li in p.loop_indices: uv.data[li].uv = keep.get(li, (0, 0))
             continue
         tile = TILE.get(mat, 1.0)
@@ -540,6 +540,69 @@ def handmade_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
     for m in imported:  # the glTF copies, now unused; the shared finishes stay
         if m.users == 0: bpy.data.materials.remove(m)
     print('HANDMADE', name, sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), 'tris')
+    return True
+
+# ---------------------------------------------------------------- Meshy parts
+# AI-generated models from the owner's Meshy account (Private licence), reduced to a game budget and real size by
+# ArtSource/Blender/meshy_prep.py into ArtSource/Meshy/<name>/<name>.glb (same origin/front rules as handmade parts).
+# Unlike handmade parts they keep their own baked textures: each glTF material becomes an AHP_Scan_Meshy_<name> finish
+# (albedo, URP metallic/smoothness, OpenGL normal), and box_uv leaves Scan_ faces on the model's own UVs.
+MESHY = ROOT / 'ArtSource/Meshy'
+SCAN_SPECS = {}
+def meshy_finish(name, mat):
+    if mat.name.startswith('AHP_Scan_'): return mat
+    imgs = {}
+    for n in mat.node_tree.nodes:
+        if n.type != 'TEX_IMAGE' or not n.image: continue
+        for l in (l for o in n.outputs for l in o.links):
+            t = l.to_node.type
+            if t == 'BSDF_PRINCIPLED' and l.to_socket.name == 'Base Color': imgs['diff'] = n.image
+            elif t == 'NORMAL_MAP': imgs['nor'] = n.image
+            elif t in ('SEPARATE_COLOR', 'SEPARATE_RGB'): imgs['mr'] = n.image  # glTF: G roughness, B metallic
+    if 'diff' not in imgs: raise RuntimeError(f'Meshy {name}: material "{mat.name}" has no base colour texture')
+    key = 'Scan_Meshy_' + name
+    for k, suffix in (('diff', 'Albedo'), ('nor', 'Normal')):  # copied pixel for pixel: GLB images are packed
+        if k in imgs:
+            im = imgs[k]; cw, ch = im.size
+            cp = bpy.data.images.new(f'AHP_{key}_{suffix}', cw, ch, alpha=False)
+            cp.colorspace_settings.name = im.colorspace_settings.name
+            cp.pixels.foreach_set(np.array(im.pixels[:], dtype=np.float32))
+            cp.filepath_raw = str(TEX / f'AHP_{key}_{suffix}.png'); cp.file_format = 'PNG'; cp.save(); bpy.data.images.remove(cp)
+    w, h = imgs['diff'].size
+    if 'mr' in imgs:
+        src = imgs['mr']; w, h = src.size; px = np.array(src.pixels[:], dtype=np.float32).reshape(h, w, 4)
+        metal, rough = px[..., 2], px[..., 1]
+    else:
+        metal, rough = np.zeros((h, w), np.float32), np.full((h, w), .5, np.float32)
+    out = bpy.data.images.new(f'AHP_{key}_MS', w, h, alpha=True); out.colorspace_settings.name = 'Non-Color'
+    out.pixels.foreach_set(np.ascontiguousarray(np.dstack([metal, metal, metal, 1 - rough]), dtype=np.float32).ravel())
+    out.filepath_raw = str(TEX / f'AHP_{key}_MS.png'); out.file_format = 'PNG'; out.save(); bpy.data.images.remove(out)
+    SCAN_SPECS[key] = {'name': 'AHP_' + key, 'color': [1, 1, 1], 'metallic': 0, 'roughness': .5, 'emission': 0, 'alpha': 1, 'textured': True}
+    mat.name = 'AHP_' + key
+    return mat
+
+def meshy_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
+    """Adds ArtSource/Meshy/<name>/<name>.glb to the current prop; False when the file is missing."""
+    path = MESHY / name / (name + '.glb')
+    if not path.exists(): return False
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']
+    if not meshes: raise RuntimeError(f'{path.name} has no mesh')
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+    for o in new:
+        if o.type != 'MESH': bpy.data.objects.remove(o, do_unlink=True)
+    place = Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Scale(scale, 4)
+    for o in meshes:
+        me = o.data; me.transform(place @ o.matrix_world); o.matrix_world = Matrix.Identity(4)
+        for i, m in enumerate(me.materials):
+            if m: me.materials[i] = meshy_finish(name, m)
+        o.name = name; parts.append(o)
+    print('MESHY', name, sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), 'tris')
     return True
 
 # ---------------------------------------------------------------- prop assembly
@@ -1022,8 +1085,9 @@ def shrine_shelf():
         o = sphere(name, (0, 0, 0), 1, mat, seg); o.data.transform(Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*r, 1))); return o
     cx, cy = 0, .14
     box('Plinth', (cx, cy, .03), (.18, .13, .03), 'WoodRed', .004)
-    # The statue (lotus base included) stands on the plinth top. ArtSource/Handmade/BuddhaSeated.glb wins when present.
-    if not handmade_part('BuddhaSeated', (cx, cy, .045)):
+    # The statue (lotus base included) stands on the plinth top. The Meshy statue (worn gilt, own textures) wins, then
+    # ArtSource/Handmade/BuddhaSeated.glb, then the scripted blobs below.
+    if not meshy_part('BuddhaMeshy', (cx, cy, .045)) and not handmade_part('BuddhaSeated', (cx, cy, .045)):
         cyl('Lotus', (cx, cy, .045), (cx, cy, .06), .05, 'Gilt', 20, .056)
         for k in range(12):
             a = 2 * math.pi * k / 12
@@ -1564,7 +1628,6 @@ def desk_divider():
 # its photographed textures; they become AHP_Scan_* finishes (albedo, URP metallic/smoothness, OpenGL normal).
 import shutil
 SCANS = ROOT / 'ArtSource/Downloads/PolyHaven'
-SCAN_SPECS = {}
 SCAN_STEMS = {}  # image datablock name -> original file stem, before it was re-saved as AHP_Scan_*
 def scan_finish(pid, mat):
     """Turns one imported glTF material into an AHP_Scan_* finish; returns the material to use."""

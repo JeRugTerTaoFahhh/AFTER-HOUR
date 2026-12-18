@@ -2083,6 +2083,19 @@
   "transparent": false
  },
  {
+  "name": "AHP_Scan_Meshy_BuddhaMeshy",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
   "name": "AHP_Scan_WetFloorSign_01",
   "color": [
    1,
