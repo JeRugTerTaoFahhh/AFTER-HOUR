@@ -73,6 +73,15 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | sting | scare_scream_4.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
 | impact | scare_impact_1.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
 | impact | scare_impact_2.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
+| chair_drag | chair_drag_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| chair_drag | chair_drag_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| chair_drag | chair_drag_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| chair_crash | chair_crash_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| chair_crash | chair_crash_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| door_pound | door_pound_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| door_pound | door_pound_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| door_pound | door_pound_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| door_pound | door_pound_4.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | chase_tension | chase_tension_eerie.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | night_ambience | night_room_tone.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | fan | fan_server_loop.wav | Kresiek The Furry | CC0 | https://opengameart.org/content/sound-effect-large-fan-loop |

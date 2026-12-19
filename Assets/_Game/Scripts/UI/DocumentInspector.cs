@@ -9,16 +9,18 @@ namespace AfterHours
     {
         const float Near = .34f, FieldOfView = 30f, DegreesPerPixel = .32f;
         static readonly Vector3 Stage = new Vector3(0, -400, 0);
-        // Props lie flat with the top of the page at local -Z: this stands the page up facing the camera.
+        // Things that lie on a desk have the top of the page at local -Z: this stands the page up facing the camera.
+        // Things that hang on a wall (sheets, posters, the key, the phone) already face it.
         static readonly Quaternion Upright = Quaternion.LookRotation(Vector3.down, Vector3.back);
         // Held slightly off square, so it reads as an object and not as a picture.
-        static readonly Quaternion Rest = Quaternion.Euler(9, -9, 1.2f) * Upright;
+        static readonly Quaternion Tilt = Quaternion.Euler(9, -9, 1.2f);
+        Quaternion rest;
 
         GameObject rig, source, held;
         Camera eye;
         RenderTexture view;
         Quaternion target, shown;
-        float distance, shownDistance, fit;
+        float distance, shownDistance, fit, near;
 
         public Texture View => view;
         public bool IsOpen => rig != null && rig.activeSelf;
@@ -37,8 +39,9 @@ namespace AfterHours
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) { bounds.Encapsulate(r.bounds); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             copy.transform.position -= bounds.center - held.transform.position;
-            // The page's long side fills nine tenths of the view height.
-            fit = Mathf.Max(bounds.size.x, bounds.size.z) * .5f / .9f / Mathf.Tan(FieldOfView * .5f * Mathf.Deg2Rad);
+            // Nine tenths of the view height, or the width left beside the description, whichever fills first.
+            bool flat = bounds.size.y < bounds.size.z; rest = flat ? Tilt * Upright : Tilt; float tall = flat ? bounds.size.z : bounds.size.y;
+            fit = Mathf.Max(tall, bounds.size.x / 1.02f) * .5f / .9f / Mathf.Tan(FieldOfView * .5f * Mathf.Deg2Rad); near = Mathf.Min(Near, fit * .5f);
             ResetView(); shown = target; shownDistance = distance; Apply();
         }
 
@@ -49,10 +52,10 @@ namespace AfterHours
             held = source = null; rig.SetActive(false);
         }
 
-        public void ResetView() { target = Rest; distance = fit; }
+        public void ResetView() { target = rest; distance = fit; }
         // Dragging turns the paper the way the hand moves, whatever side is showing.
         public void Turn(Vector2 pixels) { target = Quaternion.Euler(pixels.y * DegreesPerPixel, -pixels.x * DegreesPerPixel, 0) * target; }
-        public void Zoom(float steps) { distance = Mathf.Clamp(distance * Mathf.Pow(.88f, steps), Near, fit * 1.35f); }
+        public void Zoom(float steps) { distance = Mathf.Clamp(distance * Mathf.Pow(.88f, steps), near, fit * 1.35f); }
         public void Flip() { target = Quaternion.Euler(0, 180, 0) * target; }
 
         void Update()

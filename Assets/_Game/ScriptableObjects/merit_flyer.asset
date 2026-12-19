@@ -14,16 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: merit_flyer
   title: Merit-making notice
-  body: 'The department invites everyone to make merit for the second anniversary of the passing of
+  body: '<color=#E67A2E>WHAT IT IS</color>
 
-    ASST. PROF. DR. PRASERT SRIWONGCHAI (11 December 2510 - 11 December 2567).
-
-
-    Friday 11 December 2569, 07:00 - alms for nine monks in front of the Electrical Engineering building.
-
-    Room EE-417 on floor 4 stays closed (under renovation).
+    An invitation to make merit for a lecturer, on the second anniversary of his death.
 
 
-    Department of Electrical Engineering'
+    <color=#E67A2E>WHO</color>
+
+    Asst. Prof. Dr. Prasert Sriwongchai
+
+    11 December 2510 - 11 December 2567
+
+
+    <color=#E67A2E>WHEN AND WHERE</color>
+
+    Friday 11 December 2569, 07:00. Alms for nine monks in front of the Electrical Engineering building.
+
+
+    <color=#E67A2E>AT THE BOTTOM</color>
+
+    Room EE-417 on floor 4 stays closed (under renovation).'
   image: {fileID: 2800000, guid: fbf6138e5084b0645bd9abb422d2a05d, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 6907013303012297685, guid: 88bfde70197551f4c811ecb7b05f2661, type: 3}

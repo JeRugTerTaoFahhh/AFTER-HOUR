@@ -14,34 +14,30 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: student_note
   title: Lab booklet (EE301)
-  body: 'EE301 CIRCUITS II / LAB SHEET, ROOM EE-417
+  body: '<color=#E67A2E>WHAT IT IS</color>
 
-    Thevenin equivalent, three-phase power, a circuit diagram.
-
-    In a box: no reports for lab 417 until further notice.
+    A lab booklet for Circuits II, room EE-417. A student has filled the facing page by hand.
 
 
-    The facing page:
+    <color=#E67A2E>WHAT HE WROTE</color>
 
-    That night the four of us were in lab 417.
+    "That night the four of us were in lab 417. The professor wouldn''t let anyone leave until we finished.
 
-    The professor wouldn''t let anyone leave until we finished.
-
-    The breaker blew. The fire spread so fast.
-
-    We broke the window and got out.
+    The breaker blew. The fire spread so fast. We broke the window and got out.
 
     The professor was still inside.
 
-    And we shut the door behind us.
+    And we shut the door behind us."
 
 
-    Phuri is gone. Who is next?
+    <color=#E67A2E>HIS WARNING</color>
+
+    "Phuri is gone. Who is next?
 
     If he calls your name, don''t answer.
 
-    If you have to hide, don''t let him see you hide.
+    If you have to hide, don''t let him see you hide."
 
     - Ton'
   image: {fileID: 2800000, guid: 7ca20f95a3ec3894291d8d1a19a1a41a, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 3489180995580970577, guid: fdac8427c8d76df4092aa287c026b701, type: 3}

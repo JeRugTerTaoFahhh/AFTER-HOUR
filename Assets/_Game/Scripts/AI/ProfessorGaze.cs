@@ -8,6 +8,7 @@ namespace AfterHours
     {
         const float Far=2.6f,Near=1.4f,FaceAboveHeadBone=.03f,MaxLift=.6f;
         public Transform eyes;   // what he stares into
+        public bool pressed;     // up against a pane of glass: fully risen at any distance, or the pane would show only his hair
         Transform head,model;
         Vector3 face;            // the way the face points, in the head bone's own axes
         float lift;
@@ -26,7 +27,7 @@ namespace AfterHours
         {
             if(head==null||eyes==null) return;
             var away=eyes.position-transform.position; away.y=0;
-            float near=Mathf.SmoothStep(0,1,Mathf.InverseLerp(Far,Near,away.magnitude));
+            float near=pressed?1:Mathf.SmoothStep(0,1,Mathf.InverseLerp(Far,Near,away.magnitude));
             float wanted=Mathf.Clamp(eyes.position.y-FaceAboveHeadBone-(head.position.y-lift),0,MaxLift)*near;
             model.localPosition+=Vector3.up*(wanted-lift); lift=wanted;
             var turn=Quaternion.FromToRotation(head.rotation*face,(eyes.position-head.position-Vector3.up*FaceAboveHeadBone).normalized);

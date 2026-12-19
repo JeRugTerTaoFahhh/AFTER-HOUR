@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: office_key
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: office_key
+  title: Department office key
+  body: '<color=#E67A2E>WHAT IT IS</color>
+
+    The spare key to the large Electrical Department office, on its red tag.
+
+
+    <color=#E67A2E>WHERE IT FITS</color>
+
+    The office door right beside this cabinet, floor 5.'
+  image: {fileID: 0}
+  model: {fileID: 1718977093063379436, guid: a7c6d6b72c6736b45a8df2fcb6c90400, type: 3}

@@ -14,30 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: keybox_log
   title: Key sign-out sheet
-  body: 'ELECTRICAL ENGINEERING DEPARTMENT / KEY SIGN-OUT, FLOOR 5 KEY CABINET
+  body: '<color=#E67A2E>WHAT IT IS</color>
+
+    Who took which key from the floor 5 key cabinet, 8 to 15 December.
 
 
-    8 Dec    EE-207    Fon    08:10 - 16:30
+    <color=#E67A2E>THE LAST LINE</color>
 
-    8 Dec    EE-509    Dr Thana    13:00 - 16:05
+    15 December, 00:05. Department office key.
 
-    9 Dec    EE-306    Technician Wit    09:20 - 11:45
-
-    10 Dec    EE-204    Fon    07:55 - 17:10
-
-    11 Dec    EE-510    Dr Wan    10:30 - 12:00
-
-    14 Dec    EE-207    Department office    08:00 - 17:00
-
-    15 Dec    DEPT. OFFICE    Asst. Prof. Prasert    00:05 - (not returned)
+    Taken by: Asst. Prof. Prasert. Not returned.
 
 
-    NOTE
+    <color=#E67A2E>NOTE AT THE BOTTOM</color>
 
-    The cabinet code has been changed. The new code is the number of the lab where it happened.
-
-    Do not write the code on this sheet.
+    "The cabinet code has been changed. The new code is the number of the lab where it happened. Do not write the code on this sheet."
 
     Building Services'
   image: {fileID: 2800000, guid: 9ac0ca58b162b0f4382ea0113b8156c4, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 4702822012338294234, guid: 9f6d701d4a32376418f1c79640a71b81, type: 3}

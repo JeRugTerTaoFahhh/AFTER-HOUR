@@ -96,7 +96,9 @@ Never promote after a failed or stale walk.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
 - `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
 
-**Reading UI**: a `CampaignDocument` with a `model` (last argument of `Readable`) is held up and turned by the player (`DocumentInspector`), and its body is the description. `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
+**Reading UI**: everything readable is held up and turned by the player (`DocumentInspector`), and its body is the description, opened with E. `Readable` (story papers) and `Look` (posters, notices, calendar, patch chart; texts in the `Papers` table) save a copy of the placed prop to `Prefabs/Held/<id>.prefab` for this. The office key and the phone without a signal use the same view. A description must fit its panel (about 24 lines). `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
+
+**Things that move at run time** (the thrown chair, door leaves) must have every static flag cleared in the builder: a statically batched mesh stays where it was built while its transform moves.
 
 **Jump scares**: `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
 

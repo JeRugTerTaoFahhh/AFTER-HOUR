@@ -37,6 +37,8 @@ namespace AfterHours
                 list.Add(entry.clip); clips[entry.cue]=list[0];
             }
             foreach(string name in new[]{"hum","breath","step","knock","chair","door","pickup","milestone","sting","click","stairs","fan","door_locked","impact"})if(!clips.ContainsKey(name)){var clip=Synthesize(name);clips[name]=clip;generated.Add(clip);}
+            // Heavier recordings for the two furniture scares; without them the plain cue still plays.
+            foreach(var (cue,plain) in new[]{("chair_drag","chair"),("chair_crash","impact"),("door_pound","knock")}) if(!clips.ContainsKey(cue)) clips[cue]=clips[plain];
             ambience=Source("Building ambience",false); ambience.clip=Cue("night_ambience","hum"); ambience.loop=true; ambience.volume=.12f; ambience.Play();
             breathing=Source("Professor breathing",true); breathing.clip=clips["breath"]; breathing.loop=true; breathing.minDistance=1; breathing.maxDistance=16;
             ui=Source("UI",false); ui.ignoreListenerPause=true;

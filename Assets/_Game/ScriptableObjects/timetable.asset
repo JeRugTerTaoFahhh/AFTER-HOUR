@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: timetable
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: timetable
+  title: Room timetable, semester 2/2569
+  body: '<color=#E67A2E>WHAT IT SAYS</color>
+
+    Which electrical engineering class uses the room, Monday to Friday, 08:00 to 17:00.
+
+    Nothing is ever booked after 17:00.
+
+
+    <color=#E67A2E>WRITTEN IN RED</color>
+
+    "Friday 18 December: no class (exam)."'
+  image: {fileID: 0}
+  model: {fileID: 7204955909844217921, guid: e68cdeaff73f08e4db1f63229f25df56, type: 3}

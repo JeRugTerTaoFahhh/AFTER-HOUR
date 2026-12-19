@@ -333,6 +333,7 @@ def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparen
     """Render draw(w, h) (metres, origin at the centre, +y up) to Prints/<name>.png and register AHP_Print_<name>."""
     if _ONLY and name not in _ONLY:  # quick print review: keep the existing picture, register the material only
         PRINT_SPECS[name] = (rough, emission, transparent); return
+    if name.startswith(('Poster_', 'Notice_', 'Taped_')) or name in ('Timetable', 'PatchChart'): ppm = 1180 / max(w, h)  # held up and read close
     s = min(ppm, _PRINT_MAX / max(w, h))
     scene.render.resolution_x = max(16, round(w * s)); scene.render.resolution_y = max(16, round(h * s))
     pcam.data.ortho_scale = max(w, h); scene.camera = pcam
@@ -1732,11 +1733,24 @@ def key_cabinet_door():
 
 def office_key():
     """The department office's spare key on a ring with a maroon tag. Origin at the ring top (it hangs on a hook)."""
-    cyl('Ring', (0, -.0015, -.008), (0, .0015, -.008), .008, 'Chrome', 12, smooth=False)
-    bow = slab('Bow', [(-.011, 0), (.011, 0), (.013, .012), (0, .02), (-.013, .012)], -.0012, .0012, 'BrassKey', .0005)
-    blade = slab('Blade', [(-.0045, 0), (.0045, 0), (.0045, -.034), (.001, -.04), (-.0045, -.036)], -.001, .001, 'BrassKey', .0003)
-    for o in (bow, blade): o.data.transform(Matrix.Translation((0, 0, -.036)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    box('Tag', (.016, .0, -.03), (.022, .003, .036), 'BinderRed', .002)
+    # Held up to the eyes, so it is a real key: split ring, round bow with its hole, a cut blade with a milled groove, a plastic tag.
+    def circle(r, cx, cy, n, cw=False): return [(cx + r * math.cos(math.pi / 2 + (-1 if cw else 1) * 2 * math.pi * k / n), cy + r * math.sin(math.pi / 2 + (-1 if cw else 1) * 2 * math.pi * k / n)) for k in range(n + 1)]
+    for turn, off in ((.45, 0), (.45, .0013)):
+        ring = tube('Ring', [(x, 0, z) for x, z in circle(.0095, 0, -.0095, 28)], .00062, 'Chrome', 0)
+        ring.data.transform(Matrix.Rotation(turn, 4, 'Z') @ Matrix.Translation((0, off - .0006, 0)))
+    up = Matrix.Translation((0, 0, -.036)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    bow = slab('Bow', circle(.0118, 0, .0095, 30) + circle(.0030, 0, .0168, 14, True), -.0011, .0011, 'BrassKey', 0)
+    cuts = [(.0042, .002), (.0042, -.006), (.0022, -.0078), (.0022, -.0092), (.0036, -.0108), (.0014, -.0132), (.0014, -.0146), (.0032, -.0166), (.0018, -.0184), (.0018, -.0198), (.0038, -.022), (.0012, -.0248), (.0012, -.026), (.0034, -.0284), (.0034, -.031), (0, -.0345)]
+    blade = slab('Blade', [(-.0042, .002)] + cuts + [(-.0042, -.031)], -.00095, .00095, 'BrassKey', .00015)
+    shoulder = slab('Shoulder', rounded_rect(.0125, .0052, .0012, 3, 0, .0012), -.0012, .0012, 'BrassKey', .0002)
+    for o in (bow, blade, shoulder): o.data.transform(up)
+    for s in (-1, 1): box('Groove', (-.0021, s * .00096, -.0495), (.0009, .0002, .0235), 'SteelBlack', 0)
+    start = len(parts)
+    slab('Tag', rounded_rect(.021, .036, .0035, 5), -.0013, .0013, 'PlasticRed', .0004)
+    for s in (-1, 1):
+        slab('Tag card', rounded_rect(.0155, .0205, .001, 2, 0, -.0048), s * .0013 - .00012, s * .0013 + .00012, 'Paper', 0)
+        slab('Tag eyelet', circle(.0026, 0, .0132, 16) + circle(.0014, 0, .0132, 10, True), s * .0014 - .00025, s * .0014 + .00025, 'Chrome', 0)
+    for o in parts[start:]: o.data.transform(Matrix.Translation((.0215, .0024, -.0275)) @ Matrix.Rotation(-.42, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'X'))
     finish('OfficeKey')
 
 

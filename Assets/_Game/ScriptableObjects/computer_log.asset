@@ -14,22 +14,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: computer_log
   title: Network maintenance log
-  body: 'SERVER ROOM, FLOOR 3 / NETWORK MAINTENANCE LOG
+  body: '<color=#E67A2E>WHAT IT IS</color>
+
+    Network maintenance log, server room, floor 3.
 
 
-    2 Dec    Backup power (UPS) feeds the local network only.    Wit
+    <color=#E67A2E>WHAT THE TECHNICIANS WROTE</color>
 
-    4 Dec    One patch lead per port. Never two leads in one port.    Wit
+    2 Dec: backup power (UPS) feeds the local network only.
 
-    5 Dec    ARCHIVE stores student records. It does not route traffic.    Tor
+    4 Dec: one patch lead per port. Never two leads in one port.
 
-    8 Dec    Checked the cooling fans, cabinet R17. Normal.    Tor
+    5 Dec: ARCHIVE stores student records. It does not route traffic.
 
-    9 Dec    The lab screens switched themselves on at 2 a.m. again.    Wit
+    8 Dec: cooling fans checked, cabinet R17. Normal.
+
+    9 Dec: the lab screens switched themselves on at 2 a.m. again.
 
 
-    Printed in a box at the bottom:
+    <color=#E67A2E>IN A BOX AT THE BOTTOM</color>
 
     If a screen turns on by itself, do not look at the reflection in it.'
   image: {fileID: 2800000, guid: 7c4b0a196a7227440bbba31d0934de86, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 2085556433170542844, guid: 5f1929f7e3b5cf34f85c31adb2e2c2e7, type: 3}

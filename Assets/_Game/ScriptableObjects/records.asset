@@ -14,23 +14,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: records
   title: Missing student records
-  body: 'Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.
+  body: '<color=#E67A2E>WHAT IT IS</color>
 
-    The department''s report names four student witnesses: Phuri, Ton, Mint and Kaew.
-
-    Phuri: absent since 12 November 2569. Ton: absent since 3 December. Mint and Kaew: absent.
+    The department''s own review of the fire in power laboratory EE-417, 11 December 2567.
 
 
-    All four left through the window. None of them reported that someone was still inside.
+    <color=#E67A2E>THE FOUR WITNESSES</color>
+
+    Phuri: absent since 12 November 2569.
+
+    Ton: absent since 3 December.
+
+    Mint and Kaew: absent.
+
+
+    <color=#E67A2E>WHAT IT ADMITS</color>
+
+    All four left through the window. None of them said that someone was still inside.
 
     The laboratory door was found shut.
 
     Finding: no offence. Case closed.
 
 
-    Caution in this room: do not let him see you hide under a desk.
+    <color=#E67A2E>AT THE BOTTOM</color>
 
-
-    No names or events refer to real people.'
+    In this room: do not let him see you hide under a desk.'
   image: {fileID: 2800000, guid: 9323b5216973e7445b4d31c8b6774799, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 9015625296892157626, guid: f7dc5dcbaf7dbe041a15d4fc929d1519, type: 3}

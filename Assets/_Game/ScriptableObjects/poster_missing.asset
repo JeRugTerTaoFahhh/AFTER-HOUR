@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: poster_missing
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: poster_missing
+  title: Missing person
+  body: '<color=#E67A2E>WHO</color>
+
+    Phuri, 21. Third-year electrical engineering student.
+
+    About 172 cm tall, in student uniform.
+
+
+    <color=#E67A2E>LAST SEEN</color>
+
+    Floor 5 of this building, 12 November 2569.
+
+
+    <color=#E67A2E>IF YOU SEE HIM</color>
+
+    Call campus security on 2222 immediately.
+
+
+    <color=#E67A2E>WRITTEN UNDERNEATH BY HAND</color>
+
+    "Don''t stay after eight."'
+  image: {fileID: 0}
+  model: {fileID: 5944364286508808535, guid: a56a26e01461f6a4ebe62d8d9271da32, type: 3}

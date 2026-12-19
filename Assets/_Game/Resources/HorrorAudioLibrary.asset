@@ -427,6 +427,60 @@ MonoBehaviour:
     author: psychhead_
     license: CC0
     licenseVerified: 1
+  - cue: chair_drag
+    clip: {fileID: 8300000, guid: 9129e34acb50b6444b48ffdf453a4fe6, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair_drag
+    clip: {fileID: 8300000, guid: 95a04cc3b7eeadd4cba3846d091c3dd2, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair_drag
+    clip: {fileID: 8300000, guid: 70a4b904536a54340bc3b0bd5bccbfae, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair_crash
+    clip: {fileID: 8300000, guid: 91279a13d758794439db6b9ee4588739, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: chair_crash
+    clip: {fileID: 8300000, guid: 33259279dd593d443b1af95a7e58891e, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: door_pound
+    clip: {fileID: 8300000, guid: 062db318391b35245a2e7b13ae571206, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: door_pound
+    clip: {fileID: 8300000, guid: 0139aea88b0d11443a74012bd7c50fea, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: door_pound
+    clip: {fileID: 8300000, guid: 18d4ec8f9c280ca4590be081e64ddee5, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: door_pound
+    clip: {fileID: 8300000, guid: 4b342fb2180e6ad46807b0159a9c4c5d, type: 3}
+    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
   - cue: chase_tension
     clip: {fileID: 8300000, guid: 4a350f1b75be4e641b969856c29a6552, type: 3}
     sourceUrl: https://opengameart.org/content/4-atmospheric-ghostly-loops

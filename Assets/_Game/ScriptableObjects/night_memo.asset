@@ -14,10 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: night_memo
   title: Memo to the night cleaning staff
-  body: 'MEMO - Building Services, Faculty of Engineering. 1 December 2569.
+  body: '<color=#E67A2E>WHAT IT IS</color>
 
-    Subject: night-shift cleaning staff
+    Building Services to the night cleaners, 1 December 2569.
 
+
+    <color=#E67A2E>THE RULES</color>
 
     1. Do not clean any room on floor 4 until further notice.
 
@@ -30,6 +32,8 @@ MonoBehaviour:
     5. Do not open the key cabinet outside the department office on floor 5.
 
 
-    The line for the signature of the Head of Building Services is empty.'
+    <color=#E67A2E>THE SIGNATURE</color>
+
+    The line for the Head of Building Services is empty.'
   image: {fileID: 2800000, guid: bac79e96c02850941b6786f28cc6bd80, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 1550821560824869485, guid: 249d4441fbf365b4fbb031f11a2dbaa2, type: 3}

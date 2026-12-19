@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: poster_engday
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: poster_engday
+  title: 'Poster: Engineering Day 2026'
+  body: '<color=#E67A2E>WHAT</color>
+
+    Exhibition, robot contest, open lab and live music.
+
+
+    <color=#E67A2E>WHEN AND WHERE</color>
+
+    15 - 16 December 2569, 09:00 - 20:00.
+
+    Activity court, Electrical Engineering building.
+
+
+    <color=#E67A2E>WORTH NOTING</color>
+
+    It opens in a few hours. Until then the building is empty.'
+  image: {fileID: 0}
+  model: {fileID: 6499488576828637427, guid: 936357a914deb924b817465da8f498b6, type: 3}

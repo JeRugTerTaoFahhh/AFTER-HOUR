@@ -18,6 +18,8 @@ namespace AfterHours.Editor
     {
         const string Flag = "AfterHours.DocumentInspect", Log = "Logs/DocumentInspect.txt";
 
+        static readonly System.Collections.Generic.HashSet<string> Story = new System.Collections.Generic.HashSet<string> { "research_notice", "merit_flyer", "night_memo", "keybox_log", "newspaper_fire", "student_note", "records", "computer_log" };
+
         public static void Batch()
         {
             EditorSceneManager.OpenScene("Assets/_Game/Scenes/Environment/AfterHours_FullGame_EnvironmentPass.unity");
@@ -68,7 +70,15 @@ namespace AfterHours.Editor
             var keys = InputSystem.AddDevice<Keyboard>(); keys.MakeCurrent();
             game.SetScreen(CampaignDirector.Screen.Game);
             foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
-                if (i.document != null || i.action == CampaignInteractable.Action.KeyBox || i.action == CampaignInteractable.Action.Terminal) Must(Reachable(i, out var how), "a standing player can press " + i.id + " / " + i.name + how);
+                if (Story.Contains(i.id) || i.action == CampaignInteractable.Action.KeyBox || i.action == CampaignInteractable.Action.Terminal) Must(Reachable(i, out var how), "a standing player can press " + i.id + " / " + i.name + how);
+            // Posters and small notices hang in many places, some behind furniture: one of each kind within reach is enough.
+            var papers = new System.Collections.Generic.Dictionary<string, (CampaignDocument document, int all, int within)>();
+            foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
+            {
+                if (i.document == null || Story.Contains(i.id) || i.action != CampaignInteractable.Action.Note) continue;
+                papers.TryGetValue(i.id, out var n); papers[i.id] = (i.document, n.all + 1, n.within + (Reachable(i, out _) ? 1 : 0));
+            }
+            foreach (var p in papers) Must(p.Value.within > 0, p.Key + ": " + p.Value.within + " of " + p.Value.all + " within reach");
             var shots = PuzzleShots(game, hud); while (shots.MoveNext()) yield return shots.Current;   // stepped here, so Guard sees its failures
             game.SetScreen(CampaignDirector.Screen.Game); yield return Frames(2);
             paper.Use(game.player);
@@ -87,8 +97,20 @@ namespace AfterHours.Editor
             Must(game.Events.Contains("H13"), "the scare after putting it back still fires");
             game.OpenJournal(paper.document); yield return Frames(3);
             Must(hud.Inspector.IsOpen, "the journal opens the same view"); game.ClosePanel(); yield return Frames(2);
-            foreach (var d in game.documents)
-                if (d.id == "keybox_log") { game.ReadNote(d.id, d); yield return Frames(3); Must(!hud.Inspector.IsOpen, "flat documents keep the sheet view"); Shoot(hud, "Inspect_6_flat_sheet"); game.ClosePanel(); }
+            // Everything readable is held up the same way; its description must fit beside it. OpenJournal never writes the player's save.
+            var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) all.Add(p.Value.document);
+            Must(all.Count >= 9 + 12, all.Count + " things to hold");
+            foreach (var d in all)
+            {
+                Must(d.model != null, d.id + " has a model to hold"); game.Collected.Add(d.id); game.OpenJournal(d); yield return Frames(3);
+                Must(hud.Inspector.IsOpen, d.id + " is held up in 3D"); hud.Inspector.Flip(); hud.Inspector.Turn(new Vector2(12, 6)); yield return Frames(2); hud.Inspector.ResetView();
+                yield return Press(keys, Key.E); Must(hud.Describing, d.id + " opens its description with E"); yield return Wait(.6f);
+                foreach (var t in hud.GetComponentsInChildren<UnityEngine.UI.Text>())
+                    if (t.name == "Description") Must(t.preferredHeight <= t.rectTransform.rect.height, d.id + " description fits (" + t.preferredHeight.ToString("F0") + " of " + t.rectTransform.rect.height.ToString("F0") + ")");
+                Shoot(hud, "Held_" + d.id); game.ClosePanel(); yield return Frames(2);
+            }
+            game.SetScreen(CampaignDirector.Screen.Phone); yield return Frames(3); Must(hud.Inspector.IsOpen, "the phone is held in 3D while there is no signal"); yield return Wait(.5f); Shoot(hud, "Held_phone");
+            hud.Inspector.Flip(); yield return Wait(.8f); Shoot(hud, "Held_phone_back"); game.ClosePanel(); yield return Frames(2); Must(!hud.Inspector.IsOpen, "the phone goes away");
             Note("INSPECT PASS");
         }
 
@@ -114,6 +136,8 @@ namespace AfterHours.Editor
         static IEnumerator PuzzleShots(CampaignDirector game, CampaignHUD hud)
         {
             game.OpenKeyLock(); yield return Frames(3); Must(hud.Puzzles.IsOpen, "the key cabinet opens the lock close-up");
+            foreach (var b in hud.Puzzles.GetComponentsInChildren<UnityEngine.UI.Button>())
+                if (b.name.StartsWith("Wheel") || b.name.StartsWith("Turn")) Must(b.colors.highlightedColor.a == 0 && b.colors.pressedColor.a == 0, "nothing lights up under the pointer on " + b.name);
             Points(hud, new Vector2(513, 440), "Wheel 0 down"); Points(hud, new Vector2(513, 690), "Wheel 0 up"); Points(hud, new Vector2(1040, 690), "Wheel 2 up"); Points(hud, new Vector2(1405, 574), "Turn knob");
             hud.Puzzles.Turn(0, 1); hud.Puzzles.Turn(0, 1); hud.Puzzles.Turn(1, -1); yield return Wait(.07f); Shoot(hud, "Puzzle_1_turning");
             yield return Wait(.8f); Must(game.LockDigits[0] == 2 && game.LockDigits[1] == 9, "wheels turn both ways");

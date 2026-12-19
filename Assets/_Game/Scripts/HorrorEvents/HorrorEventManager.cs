@@ -19,7 +19,7 @@ namespace AfterHours
         public void Restore(HashSet<string> completed)
         {
             if(completed.Contains("H01")&&byId.TryGetValue("H01",out var first)&&first.lights!=null) foreach(var light in first.lights)SwitchOff(light);
-            if(completed.Contains("H02")&&byId.TryGetValue("H02",out var second)&&second.movingObject!=null)second.movingObject.position+=Vector3.right*.9f;
+            if(completed.Contains("H02")&&byId.TryGetValue("H02",out var second)&&second.movingObject!=null)LieDown(second.movingObject,ChairRestX,0);
             if(byId.TryGetValue("H08",out var monitor)&&monitor.screen!=null)monitor.screen.sharedMaterial=monitor.screenOff;
         }
         public void Play(string id,Vector3 position)
@@ -39,11 +39,9 @@ namespace AfterHours
                 case "H01":
                     if(b!=null&&b.lights!=null) foreach(var l in b.lights) SwitchOff(l);
                     game.Caption("[The classroom lights click off.]"); game.audioDirector.PlayAt("click",position,.85f); break;
-                case "H02":
-                    game.audioDirector.PlayAt("chair",position,.95f); game.Caption("[A chair scrapes behind you.]");
-                    yield return new WaitForSeconds(.7f);
-                    if(b?.movingObject!=null) b.movingObject.position+=Vector3.right*.9f; break;
-                case "H03": game.audioDirector.PlayAt("knock",position,.9f); game.Caption("[Knocking from the locked classroom.]"); break;
+                case "H02": yield return ThrownChair(b); break;
+                case "H03": yield return BehindTheDoor(b,position+Vector3.up*1.2f); break;
+                case "H03K": game.audioDirector.PlayAt("knock",position+Vector3.up*1.2f,.85f,28); game.Caption("[Slow knocking from a locked classroom.]"); break;
                 case "H08":
                     if(b?.screen!=null) b.screen.sharedMaterial=b.screenOn;
                     yield return new WaitForSeconds(.8f);
@@ -97,6 +95,137 @@ namespace AfterHours
         static void StareAt(GameObject who,Transform eyes)
         {
             var gaze=who.GetComponent<ProfessorGaze>(); if(gaze==null) gaze=who.AddComponent<ProfessorGaze>(); gaze.eyes=eyes;
+        }
+        static bool Looking(Vector3 at,float within)
+        {
+            var view=CampaignDirector.Instance.player.view.transform; return Vector3.Angle(view.forward,at-view.position)<within;
+        }
+        public const float ChairStartX=-31.3f, ChairRestX=-28.4f, ChairRestZ=.78f;
+        // The chair on its back against the window side, clear of the walking line. The lowest point of the model ends on the floor.
+        static void LieDown(Transform chair,float x,float ground)
+        {
+            chair.SetPositionAndRotation(new Vector3(x,ground,ChairRestZ),Quaternion.Euler(0,68,0)*Quaternion.Euler(90,0,0));
+            float low=float.MaxValue; foreach(var r in chair.GetComponentsInChildren<Renderer>()) low=Mathf.Min(low,r.bounds.min.y);
+            chair.position+=Vector3.up*(ground+.004f-low);
+        }
+        // H02. The player has walked past an empty chair. Three pulls, each longer than the last, bring it after them across the floor.
+        // Then nothing. When they look round, or lose their nerve and do not, it is hurled at their back and the tube above goes out.
+        // Whoever turns round now finds him standing there.
+        IEnumerator ThrownChair(EventBinding b)
+        {
+            var game=CampaignDirector.Instance; var chair=b?.movingObject; if(chair==null||b.shadow==null) yield break;
+            var audio=game.audioDirector; var hit=chair.GetComponent<Collider>(); float ground=chair.position.y, yaw=chair.eulerAngles.y;
+            audio.DuckAmbience=true; game.Caption("[A chair drags across the floor behind you.]");
+            float[] pulls={.25f,.4f,.6f}, rests={.55f,.3f,0};
+            for(int i=0;i<pulls.Length;i++)
+            {
+                var from=chair.position; audio.PlayAt("chair_drag",from+Vector3.up*.3f,1,30);
+                for(float t=0;t<.5f;t+=Time.deltaTime)
+                {
+                    // Steel feet on terrazzo catch and let go: it judders forwards instead of gliding.
+                    float p=Mathf.Clamp01(t/.46f), step=p+.035f*Mathf.Sin(p*44)*(1-p);
+                    chair.SetPositionAndRotation(from+Vector3.right*(pulls[i]*step),Quaternion.Euler(0,yaw+(i%2==0?9:-9)*Mathf.Sin(p*Mathf.PI)+Mathf.Sin(t*75)*1.6f,0)); yield return null;
+                }
+                chair.SetPositionAndRotation(from+Vector3.right*pulls[i],Quaternion.Euler(0,yaw,0));
+                if(rests[i]>0) yield return new WaitForSeconds(rests[i]);
+            }
+            for(float t=0;t<1.7f;t+=Time.deltaTime) { if(Looking(chair.position+Vector3.up*.5f,38)) { yield return new WaitForSeconds(.28f); break; } yield return null; }
+            // The throw.
+            if(hit!=null) hit.enabled=false;
+            var player=game.player.transform; float x=ChairRestX; if(Mathf.Abs(player.position.x-x)<1&&player.position.z<1.7f) x-=1.1f;
+            var start=chair.position; var turned=chair.rotation; LieDown(chair,x,ground); var end=chair.position; var lying=chair.rotation;
+            for(float t=0;t<.34f;t+=Time.deltaTime)
+            {
+                float p=t/.34f; chair.SetPositionAndRotation(Vector3.Lerp(start,end,p)+Vector3.up*(Mathf.Sin(p*Mathf.PI)*.95f),Quaternion.Euler(0,0,-380*(1-p))*Quaternion.Slerp(turned,lying,p)); yield return null;
+            }
+            chair.SetPositionAndRotation(end,lying); if(hit!=null) hit.enabled=true;
+            audio.PlayAt("chair_crash",end,1,40); audio.PlayScare("impact",.75f,false); game.Caption("[The chair is thrown at you.]");
+            var lamps=b.lights; var lit=Switch(lamps,null); var torch=game.player.flashlight; bool was=torch!=null&&torch.enabled;
+            if(torch!=null) torch.enabled=false; yield return new WaitForSeconds(.3f);
+            var who=b.shadow.transform; Behind(who,chair.position,2.1f); b.shadow.SetActive(true); if(torch!=null) torch.enabled=was;
+            audio.PlayAt("breath",who.position+Vector3.up*1.5f,1,9);
+            bool seen=false; float glimpse=0;
+            for(float t=0;t<6&&!seen;t+=Time.deltaTime)
+            {
+                // The scream waits until he is really in front of their eyes, not at the edge of the torch beam.
+                var gap=who.position-player.position; gap.y=0; var face=who.position+Vector3.up*1.4f;
+                if(Looking(face,42)) glimpse+=Time.deltaTime;
+                if(glimpse>.6f||Looking(face,16)) seen=true;
+                else if(gap.magnitude>3.2f&&glimpse<=0) Behind(who,who.position,2.1f);   // they walk on without looking: he keeps the same distance
+                yield return null;
+            }
+            if(seen)
+            {
+                audio.PlayScare("sting",1); game.Caption("[He is standing right behind you.]");
+                yield return Hold(who,1.2f,.4f);
+                // He comes into the middle of their view, whichever way they are facing, and stays there long enough to be seen.
+                var from=who.position;
+                for(float t=0;t<.5f;t+=Time.deltaTime)
+                {
+                    var ahead=game.player.view.transform.forward; ahead.y=0; var at=player.position+ahead.normalized*.98f; at.y=from.y;
+                    who.position=Vector3.Lerp(from,at,Mathf.SmoothStep(0,1,t/.16f)); Face(who,player.position); yield return null;
+                }
+                yield return TorchCut(.45f);
+            }
+            b.shadow.SetActive(false); yield return new WaitForSeconds(1.2f); Switch(lamps,lit); audio.DuckAmbience=false;
+        }
+        // Turns the lamps off and returns what they were; give that back to restore them (never one the story has killed).
+        bool[] Switch(Light[] lamps,bool[] back)
+        {
+            if(lamps==null) return null; var state=new bool[lamps.Length];
+            for(int i=0;i<lamps.Length;i++) if(lamps[i]!=null) { state[i]=lamps[i].enabled; lamps[i].enabled=back!=null&&back[i]&&!permanentlyOff.Contains(lamps[i]); }
+            return state;
+        }
+        // Stands him out of the player's sight in the direction of 'towards', or straight behind their back when that is in view.
+        static void Behind(Transform who,Vector3 towards,float distance)
+        {
+            var player=CampaignDirector.Instance.player; var look=player.view.transform.forward; look.y=0; var away=towards-player.transform.position; away.y=0;
+            if(away.sqrMagnitude<.04f||away.magnitude>6) away=-look;
+            away.Normalize();
+            if(Physics.SphereCast(player.transform.position+Vector3.up*1.2f,.22f,away,out var wall,distance+.4f,~0,QueryTriggerInteraction.Ignore)) distance=Mathf.Max(1.2f,wall.distance-.2f);
+            var at=player.transform.position+away*distance; who.position=at; Face(who,player.transform.position);
+        }
+        // H03. Four blows on the locked door, the handle thrashing. Silence. When the player looks at the glass his face hits it.
+        IEnumerator BehindTheDoor(EventBinding b,Vector3 door)
+        {
+            var game=CampaignDirector.Instance; var leaf=b?.movingObject; if(leaf==null||b.shadow==null) yield break;
+            var audio=game.audioDirector; var home=leaf.localPosition; var still=leaf.localRotation; var who=b.shadow.transform; var stand=who.position; var glass=door+Vector3.up*.35f;
+            audio.DuckAmbience=true; audio.PlayScare("impact",.8f,false); game.Caption("[Something throws itself against the door.]");
+            float[] gaps={.42f,.3f,.26f,.5f};
+            for(int i=0;i<gaps.Length;i++)
+            {
+                audio.PlayAt("door_pound",door,1,40); if(i%2==1) audio.PlayLockedDoor(door);
+                yield return Shake(leaf,home,still,gaps[i],.022f);
+            }
+            bool seen=false; float stare=0;
+            for(float t=0;t<4.5f&&!seen;t+=Time.deltaTime)
+            {
+                var gap=door-game.player.transform.position; gap.y=0;
+                stare=gap.magnitude<3.4f&&Looking(glass,30)?stare+Time.deltaTime:0; seen=stare>.4f; yield return null;
+            }
+            if(seen)
+            {
+                var lit=Switch(b.lights,null); var inside=stand+Vector3.forward*.9f; who.position=inside; Face(who,game.player.transform.position); who.GetComponent<ProfessorGaze>().pressed=true; b.shadow.SetActive(true);
+                for(float t=0;t<.1f;t+=Time.deltaTime) { who.position=Vector3.Lerp(inside,stand,t/.1f); yield return null; }
+                who.position=stand; audio.PlayScare("sting",1); game.Caption("[His face hits the glass.]");
+                for(int i=0;i<5;i++) { audio.PlayAt("door_pound",door,1,40); yield return Shake(leaf,home,still,.24f,.028f,who,stand); }
+                yield return TorchCut(.45f); b.shadow.SetActive(false); audio.PlayLockedDoor(door);
+                yield return new WaitForSeconds(1.4f); Switch(b.lights,lit);
+            }
+            else game.Events.Remove("H03");   // they ran past without looking: it can happen again next time
+            who.position=stand; audio.DuckAmbience=false;
+        }
+        // The leaf jumps in its frame and settles; the man behind it is thrown forward with every blow.
+        static IEnumerator Shake(Transform leaf,Vector3 home,Quaternion still,float seconds,float size,Transform who=null,Vector3 stand=default)
+        {
+            for(float t=0;t<seconds;t+=Time.deltaTime)
+            {
+                float amount=size*Mathf.Exp(-t*13), swing=Mathf.Sin(t*95);
+                leaf.localPosition=home+new Vector3(0,0,amount*swing); leaf.localRotation=still*Quaternion.Euler(0,amount*swing*38,0);
+                if(who!=null) who.position=stand+new Vector3(amount*.8f*Mathf.Sin(t*61),0,Mathf.Lerp(0,.12f,Mathf.Clamp01(t/seconds)));
+                yield return null;
+            }
+            leaf.localPosition=home; leaf.localRotation=still;
         }
         // The dead monitor fills with his face, rushing up to the glass from the inside. A small camera films him in a dark place
         // far under the building and the picture is laid over the screen.

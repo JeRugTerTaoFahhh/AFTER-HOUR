@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: patchchart
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: patchchart
+  title: Patch schedule, floor 3 server room
+  body: '<color=#E67A2E>WHICH PORT FEEDS WHAT</color>
+
+    R17 (orange): perimeter feed, the cameras around the building.
+
+    D12 (blue): workstation bank, the machines in the lab.
+
+    S04 (green): archive vault, the student records.
+
+
+    <color=#E67A2E>SMALL PRINT</color>
+
+    Backup power feeds the internal network only.
+
+    One connection per lead. Do not unplug without permission.
+
+
+    <color=#E67A2E>WRITTEN BY HAND</color>
+
+    "Do NOT swap D12!!"'
+  image: {fileID: 0}
+  model: {fileID: 9184803182419402166, guid: c4c733bd14ccd314087dc30ef667b86c, type: 3}

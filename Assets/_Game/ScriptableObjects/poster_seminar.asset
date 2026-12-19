@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: poster_seminar
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: poster_seminar
+  title: 'Poster: renewable energy seminar'
+  body: '<color=#E67A2E>WHAT</color>
+
+    Renewable energy and the Thai power system.
+
+    Guest speaker: Dr. Natthawut Saengthong.
+
+
+    <color=#E67A2E>WHEN AND WHERE</color>
+
+    17 December 2569, 13:00 - 16:00.
+
+    Meeting room EE-507, floor 5. Free of charge.'
+  image: {fileID: 0}
+  model: {fileID: 7078111922545088071, guid: 9787c7fa9f4205941bbe88fe2bc79182, type: 3}

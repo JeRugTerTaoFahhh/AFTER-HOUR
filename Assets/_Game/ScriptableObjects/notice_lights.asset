@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: notice_lights
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: notice_lights
+  title: 'Notice: save energy'
+  body: '<color=#E67A2E>WHAT IT SAYS</color>
+
+    Last one out of the room?
+
+    Lights off, air conditioning off, fans off.
+
+
+    <color=#E67A2E>SIGNED</color>
+
+    Building Services, Faculty of Engineering.'
+  image: {fileID: 0}
+  model: {fileID: 3799401557171351562, guid: ed3d88dd42f01ff449c8a2028b23da8e, type: 3}

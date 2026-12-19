@@ -42,6 +42,7 @@ namespace AfterHours
         public Texture2D NoteImage { get; private set; }
         public GameObject NoteModel { get; private set; }
         [Tooltip("Lock-screen wallpaper of the player's phone (Prints/Phone_Lock).")] public Texture2D phoneWallpaper;
+        [Tooltip("The handset the player turns round while there is no signal.")] public GameObject phoneModel;
         public string Subtitle { get; private set; }
         public float Fade { get; private set; }
         public readonly HashSet<string> Inventory = new HashSet<string>();

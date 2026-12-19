@@ -25,6 +25,8 @@ namespace AfterHours
         public DocumentInspector Inspector => inspector;
         public bool Describing => describing;
         bool Inspecting => game.CurrentScreen==CampaignDirector.Screen.Note&&game.NoteModel!=null;
+        // Without a signal the phone is just a thing in the hand: turned round like everything else. Online it becomes the messages app.
+        bool PhoneInHand => game.CurrentScreen==CampaignDirector.Screen.Phone&&!game.NetworkOnline&&game.phoneModel!=null;
         public string SendButtonState => sendButton == null || shown != CampaignDirector.Screen.Phone ? "closed" : sendButton.interactable.ToString();
         void Start()
         {
@@ -67,14 +69,15 @@ namespace AfterHours
             objective.text="FLOOR "+game.CurrentFloor+"  /  "+game.Objective;
             prompt.text=game.player.Prompt;
             notice.text=game.Notice;
-            subtitle.text=game.Subtitles?game.Subtitle:"";
+            subtitle.text=game.Subtitles&&!Inspecting&&!PhoneInHand?game.Subtitle:"";   // never half hidden behind a paper
             mic.text=game.microphone.Status+"  |  Level "+game.microphone.Level.ToString("F3")+"\nWASD  Move    E  Interact    F  Flashlight    Q  Phone    Tab  Inventory    Esc  Pause";
             blackout.color=new Color(0,0,0,game.Fade);
         }
         void Rebuild()
         {
             dirty=false; shown=game.CurrentScreen;
-            if(!Inspecting){describing=false;if(inspector!=null) inspector.Close();}
+            if(!Inspecting) describing=false;
+            if(!Inspecting&&!PhoneInHand&&inspector!=null) inspector.Close();
             for(int i=modal.childCount-1;i>=0;i--) Destroy(modal.GetChild(i).gameObject);
             // The lock and the server rack are close-up pictures with their own controls (PuzzleScreens).
             bool closeUp=shown==CampaignDirector.Screen.Lock||shown==CampaignDirector.Screen.Puzzle;
@@ -123,13 +126,13 @@ namespace AfterHours
                     foreach(var item in game.Inventory) inventory+="  - "+item.Replace('_',' ')+"\n";
                     inventory+="\nCOLLECTED DOCUMENTS";
                     Paragraph(inventory,140,210);
-                    // Up to eight documents in two columns, so the list never runs into the CLOSE button.
+                    // Up to ten things in two columns, so the list never runs into the CLOSE button.
                     int listed=0;
                     if(game.documents!=null) foreach(var document in game.documents)
                     {
                         var entry=document;
                         if(entry==null||!game.Collected.Contains(entry.id)) continue;
-                        var b=Button("READ  /  "+entry.title,385+(listed/2)*62,()=>game.OpenJournal(entry));
+                        var b=Button((entry.image!=null?"READ  /  ":"LOOK AT  /  ")+entry.title,385+(listed/2)*62,()=>game.OpenJournal(entry));
                         var r=(RectTransform)b.transform;r.sizeDelta=new Vector2(500,52);r.anchoredPosition=new Vector2(60+(listed%2)*520,r.anchoredPosition.y);
                         ((RectTransform)b.transform.GetChild(0)).sizeDelta=new Vector2(470,52);listed++;
                     }
@@ -166,9 +169,13 @@ namespace AfterHours
             {
                 Place(Button("READ DESCRIPTION  [E]",0,ToggleDescriptionQuietly),1440,890,400);
                 Place(Button("PUT IT BACK  [ESC]",0,()=>game.ClosePanel()),1440,960,400);
-                var keys=Text(modal,"Inspect controls",new Vector2(80,-900),new Vector2(420,120),19,TextAnchor.UpperLeft);keys.color=new Color(.6f,.62f,.6f);
-                keys.text="Drag mouse / WASD   Turn\nScroll   Closer / further\nF   Turn over\nR   Straighten";
+                InspectKeys();
             }
+        }
+        void InspectKeys()
+        {
+            var keys=Text(modal,"Inspect controls",new Vector2(80,-900),new Vector2(420,120),19,TextAnchor.UpperLeft);keys.color=new Color(.6f,.62f,.6f);
+            keys.text="Drag mouse / WASD   Turn\nScroll   Closer / further\nF   Turn over\nR   Straighten";
         }
         void ToggleDescriptionQuietly() { describing=!describing; dirty=true; }  // the button already clicked
         // The sheet itself, large on the left with a drop shadow and a slight tilt as if held; the English transcript beside it.
@@ -190,9 +197,18 @@ namespace AfterHours
         void PhoneView()
         {
             var tex=game.phoneWallpaper; float sh=880, sw=tex!=null?sh*tex.width/tex.height:sh*.466f, px=560, py=100;
-            Image(modal,"Phone body",new Vector2(px-18,-py+18),new Vector2(sw+36,sh+36),new Color(.035f,.035f,.04f));
-            Image(modal,"Phone bezel",new Vector2(px-4,-py+4),new Vector2(sw+8,sh+8),new Color(.01f,.01f,.012f));
-            if(tex!=null) Raw(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),tex); else Image(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),new Color(.06f,.07f,.1f));
+            if(PhoneInHand)
+            {
+                modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
+                if(inspector==null) inspector=gameObject.AddComponent<DocumentInspector>();
+                inspector.Open(game.phoneModel); Raw(modal,"Held phone",new Vector2(-300,0),new Vector2(1920,1080),inspector.View); InspectKeys();
+            }
+            else
+            {
+                Image(modal,"Phone body",new Vector2(px-18,-py+18),new Vector2(sw+36,sh+36),new Color(.035f,.035f,.04f));
+                Image(modal,"Phone bezel",new Vector2(px-4,-py+4),new Vector2(sw+8,sh+8),new Color(.01f,.01f,.012f));
+                if(tex!=null) Raw(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),tex); else Image(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),new Color(.06f,.07f,.1f));
+            }
             if(game.NetworkOnline)
             {
                 float top=sh*.44f;

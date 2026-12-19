@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: poster_club
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: poster_club
+  title: 'Poster: music club'
+  body: '<color=#E67A2E>WHAT</color>
+
+    The international music club is looking for new members, all years.
+
+    No experience needed. Instruments can be borrowed.
+
+
+    <color=#E67A2E>WHEN AND WHERE</color>
+
+    Practice every Wednesday, 17:00, room EE-207.'
+  image: {fileID: 0}
+  model: {fileID: 8001665263463160441, guid: 439f5ba02caf27540a9fa19f82f617a0, type: 3}

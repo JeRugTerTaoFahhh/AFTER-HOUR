@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: poster_safety
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: poster_safety
+  title: 'Poster: electrical safety'
+  body: '<color=#E67A2E>FOUR RULES FOR THE LAB</color>
+
+    1. Never touch equipment with wet hands.
+
+    2. Cut the power before you wire anything.
+
+    3. Never plug one power strip into another.
+
+    4. Damaged cable? Tell the technician at once.
+
+
+    <color=#E67A2E>IN AN EMERGENCY</color>
+
+    Electric shock: call 1669, and campus security on 2222.'
+  image: {fileID: 0}
+  model: {fileID: 757061802993649217, guid: 33ad0ae09367ed342b55d342999906ba, type: 3}

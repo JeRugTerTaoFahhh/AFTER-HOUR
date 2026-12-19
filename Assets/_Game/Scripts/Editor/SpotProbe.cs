@@ -12,8 +12,8 @@ namespace AfterHours.Editor
     {
         static readonly (string name, Vector3 at, Vector3 look)[] Views =
         {
-            ("F3_exit_bench", new Vector3(-30.2f, 1.65f, -18.6f) + F3, new Vector3(-.6f, -.45f, 1)),
-            ("F3_newspaper", new Vector3(-31.35f, 1.65f, -17.6f) + F3, new Vector3(0, -1.2f, .9f)),
+            ("F2_exit_bench", new Vector3(-30.2f, 1.65f, -18.6f), new Vector3(-.6f, -.45f, 1)),
+            ("F2_newspaper", new Vector3(-31.35f, 1.65f, -17.6f), new Vector3(0, -1.2f, .9f)),
             ("F5_door_glass", new Vector3(ClassE, 1.65f, 2.3f) + F5, new Vector3(0, -.02f, 1)),
             ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
             ("F3_stair_figure", new Vector3(-36.1f, 1.65f + 2.7f, -21.1f) + F3, new Vector3(0, -.12f, 1)),
@@ -21,7 +21,7 @@ namespace AfterHours.Editor
         static Vector3 F3 => Vector3.up * BuildingLayout.Y(3);
         static Vector3 F5 => Vector3.up * BuildingLayout.Y(5);
         static float ClassE => BuildingLayout.ClassroomDoor(-45 + 4 * BuildingLayout.ClassroomWidth);
-        public static Vector3 Min = new Vector3(-33f, BuildingLayout.Y(3) - .2f, -18f), Max = new Vector3(-30f, BuildingLayout.Y(3) + 2f, -16f);
+        public static Vector3 Min = new Vector3(-33f, BuildingLayout.Y(2) - .2f, -18f), Max = new Vector3(-30f, BuildingLayout.Y(2) + 2f, -16f);
 
         public static void Batch()
         {

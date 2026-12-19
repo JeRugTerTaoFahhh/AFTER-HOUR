@@ -96,6 +96,7 @@ public static class UniversityWalkCheck
         var code=AfterHours.Editor.FullGameBuilder.KeyCabinetCode;if(!game.TryKeyCode(code[0]-'0',code[1]-'0',code[2]-'0'))throw new Exception("Key cabinet code rejected");
         yield return new WaitForSecondsRealtime(1.2f);Use(CampaignInteractable.Action.Pickup);
         if(!game.HasItem("office_key"))throw new Exception("Office key not taken from the cabinet");
+        if(game.CurrentScreen!=CampaignDirector.Screen.Note||game.NoteModel==null)throw new Exception("The office key is not held up after taking it");game.ClosePanel();
         yield return Path(office-1.2f,aisle);yield return Door();
         // The records are on the desk in the far north-east corner; hide under that desk and let him walk the room.
         var records=AfterHours.Editor.FullGameBuilder.RecordsDesk;

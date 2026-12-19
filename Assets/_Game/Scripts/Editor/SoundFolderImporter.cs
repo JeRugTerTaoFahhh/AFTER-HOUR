@@ -26,7 +26,7 @@ namespace AfterHours.Editor
         // Cues the game plays. Anything starting with bed_ loops quietly; anything starting with distant_ plays now and then outside.
         public static readonly string[] KnownCues =
         {
-            "night_ambience", "hum", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "pickup", "click",
+            "night_ambience", "hum", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "chair_drag", "chair_crash", "door_pound", "pickup", "click",
             "milestone", "sting", "impact", "breath", "chase_tension", "ghost_heavy_breath", "ghost_patrol_breath", "ghost_run", "ghost_distant_step", "ghost_close_step"
         };
 

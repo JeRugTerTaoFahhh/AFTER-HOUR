@@ -100,7 +100,7 @@ namespace AfterHours
                     if (IsOpen && Vector3.Distance(transform.position, player.transform.position) < .85f) { game.Notify("Step clear of the doorway before closing it."); return; }
                     if (!IsOpen) PushFrom(player.transform.position);
                     IsOpen = !IsOpen; game.audioDirector.PlayDoor(IsOpen, transform.position); break;
-                case Action.Pickup: if (game.Pickup(id, displayName)) gameObject.SetActive(false); break;
+                case Action.Pickup: if (game.Pickup(id, displayName)) { gameObject.SetActive(false); if (document != null) game.OpenJournal(document); } break;  // and look at it
                 case Action.Note: game.ReadNote(id, document); break;
                 case Action.Phone: game.InspectPhone(); gameObject.SetActive(false); break;
                 case Action.Records: game.ReadRecords(document); break;

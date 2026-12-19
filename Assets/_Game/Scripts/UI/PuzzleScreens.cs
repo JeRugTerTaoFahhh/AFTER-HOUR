@@ -73,7 +73,7 @@ namespace AfterHours
                 Press(root, "Wheel " + i + " down", new Rect(r.x, r.y, r.width, r.height * .42f), () => Turn(w, -1));
                 Press(root, "Wheel " + i + " up", new Rect(r.x, r.y + r.height * .42f, r.width, r.height * .58f), () => Turn(w, 1));
             }
-            wheelMark = Solid(root, "Selected wheel", new Rect(0, 0, 208, 4), Accent);
+            wheelMark = Solid(root, "Selected wheel", new Rect(0, 0, 208, 4), new Color(.78f, .77f, .73f, .8f)); wheelMark.enabled = false;   // only for players on the arrow keys
             knob = Picture(root, "Knob", KnobRect, "LockKnob"); knob.uvRect = KnobFrame(0);
             Press(root, "Turn knob", KnobRect, TurnKnob);
             Solid(root, "Caption shade", new Rect(0, 900, 1920, 180), new Color(0, 0, 0, .62f));
@@ -108,6 +108,7 @@ namespace AfterHours
             var k = Keyboard.current; var m = Mouse.current; float dt = Time.unscaledDeltaTime;
             if (!KnobBusy && k != null)
             {
+                if (k.leftArrowKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame) wheelMark.enabled = true;
                 if (k.leftArrowKey.wasPressedThisFrame) selectedWheel = (selectedWheel + 2) % 3;
                 if (k.rightArrowKey.wasPressedThisFrame) selectedWheel = (selectedWheel + 1) % 3;
                 if (k.upArrowKey.wasPressedThisFrame) Turn(selectedWheel, 1);
@@ -309,12 +310,13 @@ namespace AfterHours
             Solid(parent, name, new Rect(r.x, r.y, r.width, t), c); Solid(parent, name, new Rect(r.x, r.yMax - t, r.width, t), c);
             Solid(parent, name, new Rect(r.x, r.y, t, r.height), c); Solid(parent, name, new Rect(r.xMax - t, r.y, t, r.height), c);
         }
-        // An invisible area over the picture; it lights up faintly under the pointer, with an optional label beside it.
+        // An invisible area over the picture, with an optional label beside it. Nothing lights up under the pointer on the lock:
+        // the wheels themselves answer. The rack's controls get a faint neutral sheen.
         // No fade: the screens are redrawn on every click, and a fresh button would flash white while it faded in.
         Button Press(Transform parent, string name, Rect at, Action act, string tip = null, bool right = false, bool strong = false)
         {
             var i = Solid(parent, name, at, Color.white); i.raycastTarget = true; var b = i.gameObject.AddComponent<Button>(); b.targetGraphic = i; var n = b.navigation; n.mode = Navigation.Mode.None; b.navigation = n;
-            var c = b.colors; c.normalColor = c.selectedColor = new Color(1, 1, 1, 0); c.highlightedColor = new Color(1, .85f, .6f, strong ? .22f : .07f); c.pressedColor = new Color(1, .85f, .6f, .25f); c.fadeDuration = 0; b.colors = c;
+            var c = b.colors; c.normalColor = c.selectedColor = new Color(1, 1, 1, 0); float sheen = mode == CampaignDirector.Screen.Lock ? 0 : strong ? .16f : .06f; c.highlightedColor = new Color(1, 1, 1, sheen); c.pressedColor = new Color(1, 1, 1, sheen * 1.4f); c.fadeDuration = 0; b.colors = c;
             b.onClick.AddListener(() => { if (mode == CampaignDirector.Screen.Puzzle) game.audioDirector.PlayUI("click"); act(); });
             if (tip != null) { var t = Words(parent, name + " tip", new Rect(right ? at.xMax + 312 : at.x, at.y, 420, at.height), 26, Accent, TextAnchor.MiddleLeft, tip, true); t.raycastTarget = false; }
             return b;

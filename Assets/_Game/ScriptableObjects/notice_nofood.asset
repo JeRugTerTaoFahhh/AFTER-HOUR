@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20f2abba136387c4aa503192aa9ec919, type: 3}
+  m_Name: notice_nofood
+  m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
+  id: notice_nofood
+  title: 'Notice: no food or drink'
+  body: '<color=#E67A2E>WHAT IT SAYS</color>
+
+    No food or drink in the laboratory.
+
+    Breaking this rule costs five conduct points. Bottles with a lid are allowed.'
+  image: {fileID: 0}
+  model: {fileID: 4796515532548030631, guid: 8c95d353368e7ac46b8d7df04b0b49fe, type: 3}

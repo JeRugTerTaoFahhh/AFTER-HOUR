@@ -14,18 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: research_notice
   title: Electrical Department / research notice
-  body: 'The network room on floor 3 remains locked.
+  body: '<color=#E67A2E>WHAT IT SAYS</color>
 
-    The access key is filed with the incident records in the large Electrical Department office.
+    The network room on floor 3 stays locked. Its key is filed with the incident records in the large Electrical Department office, on this floor.
 
+
+    <color=#E67A2E>GETTING INTO THE OFFICE</color>
 
     The office spare key is kept in the grey key cabinet on the wall beside the office door. Building Services changed its code after the fire; see the key sign-out sheet.
 
     The incident file is on the desk in the far corner of the office.
 
 
-    Announced on 14 December 2569.
+    <color=#E67A2E>SIGNED</color>
 
-    Asst. Prof. Dr. Thana Wongprasert, Head of Department'
+    Asst. Prof. Dr. Thana Wongprasert, Head of Department. 14 December 2569.'
   image: {fileID: 2800000, guid: 6b8ed3f68eaea324da504418736284a0, type: 3}
-  model: {fileID: 0}
+  model: {fileID: 1188697964204613169, guid: 6dda10cdc0914884d84f20bf08d863e7, type: 3}

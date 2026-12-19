@@ -177,6 +177,28 @@ for i, (low, slam) in enumerate((('Bassy 5.wav', 'impactMetal_heavy_000.ogg'), (
     parts = [(0, decay(layer(low, 1.0, 1.0, .3, 3.0), .9)), (0, layer(slam, .42, .9)), (0, layer('impactPunch_heavy_001.ogg', .55, 1.0)), (0, layer('jumpscare.wav', .6, .5, **HIT))]
     emit('impact', f'scare_impact_{i + 1}', scare(parts, 2.4, drive=2.0, peak=-3, wet=.2), 'oga_horrorhit',
          f'{low} (Horror Hit Soundpack 1) with jumpscare.wav (Orcblood Finegold, opengameart.org/content/jumpscare-sound) and {slam}, impactPunch_heavy_001 (Kenney Impact Sounds)')
+# The thrown chair. Steel feet dragged over terrazzo: stick-slip (a train of tiny catches whose rate wanders), the frame groaning
+# on top. Then the crash: steel and shell hitting the floor, bouncing twice.
+def drag(seconds, rate_hz, seed):
+    n = int(seconds * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE; noise = rng.standard_normal(n).astype(np.float32)[:, None]
+    scrape = at.lowpass_fast(noise, RATE, 3800) - at.lowpass_fast(noise, RATE, 420)
+    wander = np.interp(t, np.linspace(0, seconds, 9), rng.uniform(.75, 1.3, 9)); phase = np.cumsum(rate_hz * wander) / RATE
+    catch = (1 - (phase % 1)) ** 3 * rng.uniform(.5, 1, int(phase[-1]) + 2)[phase.astype(int)]
+    squeal = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .03 * (wander - 1))) / RATE) * g for f, g in ((742, .5), (1183, .32), (1961, .16)))
+    body = np.sin(np.pi * np.clip(t / seconds, 0, 1) ** .6)[:, None]
+    return at.normalize_peak((scrape * .9 + (squeal * .22)[:, None]) * catch[:, None] * body, 0).astype(np.float32)
+
+
+for i, (hz, creak, pitch) in enumerate(((46, 'wood_squeak_01.ogg', .62), (58, 'creak3.ogg', .7), (39, 'wood_squeak_02.ogg', .55))):
+    emit('chair_drag', f'chair_drag_{i + 1}', scare([(0, drag(.5, hz, 60 + i)), (.02, layer(creak, pitch, .55)), (0, layer('impactMetal_light_00%d.ogg' % i, .7, .35))], 1.15, drive=1.5, peak=-2, wet=.22), 'oga_woodmetal',
+         f'{creak} (rubberduck / Kenney RPG) over a synthesized steel-on-terrazzo scrape, impactMetal_light (Kenney); layered, corridor reverb')
+for i, (metal, wood) in enumerate((('metal_falling_01.ogg', 'wood_falling_05.ogg'), ('metal_falling_02.ogg', 'wood_falling_06.ogg'))):
+    parts = [(0, layer('impactMetal_heavy_00%d.ogg' % i, .6, 1.0)), (0, layer('wood_slam_02.ogg', .7, .9)), (.01, layer(metal, .85, .9)), (.05, layer(wood, .8, .7)), (.27, layer('impactMetal_medium_00%d.ogg' % i, .75, .5)), (.43, layer('impactMetal_light_00%d.ogg' % i, .8, .3))]
+    emit('chair_crash', f'chair_crash_{i + 1}', scare(parts, 1.9, drive=2.2, peak=-.5, wet=.3), 'oga_woodmetal', f'{metal} + {wood} + wood_slam_02.ogg (rubberduck) with impactMetal (Kenney Impact Sounds); layered, pitched, corridor reverb')
+# A body against a locked classroom door: the leaf booms, the latch and the glass rattle a moment later.
+for i in range(4):
+    parts = [(0, layer('wood_slam_0%d.ogg' % (i + 1), .58 + .04 * i, 1.0)), (0, layer('impactPunch_heavy_00%d.ogg' % i, .5, .9)), (0, layer('impactWood_heavy_00%d.ogg' % i, .45, .8)), (.035, layer('metalLatch.ogg', .85 + .06 * i, .4)), (.05, layer('impactGlass_light_00%d.ogg' % i, .7, .16))]
+    emit('door_pound', f'door_pound_{i + 1}', scare(parts, 1.1, drive=2.4, peak=-.5, wet=.26), 'oga_woodmetal', f'wood_slam_0{i + 1}.ogg (rubberduck) with impactPunch, impactWood, impactGlass (Kenney Impact Sounds) and metalLatch.ogg (Kenney RPG Audio); layered, pitched, corridor reverb')
 # Loops.
 emit('chase_tension', 'chase_tension_eerie', bed('atmoseerie01.mp3.flac', rms=-20, cross=1.5), 'oga_ghostly', 'atmoseerie01 (looped)')
 emit('night_ambience', 'night_room_tone', bed('atmoseerie04.mp3.flac', rms=-26, cross=1.5), 'oga_ghostly', 'atmoseerie04 (looped)')
