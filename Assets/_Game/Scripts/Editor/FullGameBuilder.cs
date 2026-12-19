@@ -221,6 +221,7 @@ namespace AfterHours.Editor
         }
         // Corridors are furnished like a working faculty: benches and study tables on the window side, lockers, extinguishers
         // and posters on the room fronts, odds and ends at the dead end, and wear on floors and ceilings.
+        static Vector3? exitTable;   // the study table by the F2 exit, where the old newspaper lies
         static void CorridorDressing(int f,float y,Transform root)
         {
             var rng=new System.Random(Seed("corridor",f));
@@ -239,6 +240,7 @@ namespace AfterHours.Editor
                 else
                 {
                     var table=Prop("FoldingTable","Study table",new Vector3(x,y,.45f),0,group,new Vector3(0,.37f,0),new Vector3(1.8f,.74f,.6f));
+                    if(f==2&&slot==38) exitTable=table.transform.position;
                     foreach(float dx in new[]{-.45f,.45f})
                     {
                         if(rng.NextDouble()<.15) continue;
@@ -497,7 +499,7 @@ namespace AfterHours.Editor
             Dado(paint,line,group,y,false,left+.084f,south+.08f,north-.08f,Vector3.right,none);
             Dado(paint,line,group,y,false,right-.084f,south+.08f,north-.08f,Vector3.left,none);
             Fixture("SwitchConduit","Light switch",new Vector3(door+.9f,y,south+.08f),180,group);
-            Look(Fixture("NoticeDoor","Notice / door",new Vector3(door-.95f,y+1.5f,south+.08f),180,group),"Notice_Door");
+            Fixture("NoticeDoor","Notice / door",new Vector3(door-.95f,y+1.5f,south+.08f),180,group);
             Printed("PosterWide","Timetable","Timetable",new Vector3(door-2.1f,y+1.6f,south+.08f),180,group);
             Printed("Poster","Poster",PosterPrints[rng.Next(PosterPrints.Length)],new Vector3(right-.08f,y+1.55f,cz-2.6f),90,group);
             foreach(float z in new[]{south+1.2f,cz-1.2f,north-1.5f}) Fixture("PowerOutlet","Outlet",new Vector3(right-.08f,y,z),90,group);
@@ -563,7 +565,7 @@ namespace AfterHours.Editor
             if(rng.NextDouble()<.65) foreach(float z in new[]{south+1.0f,north-1.0f}) Fixture("WallFan","Wall fan",new Vector3(right-.08f,y+2.45f,z),90,group);
             Fixture("PowerStrip","Power strip",new Vector3(left+.08f,y,cz+2.1f),-90,group);
             if(style==1||style==3) UniversityProps.Stain("peel",new Vector3(right-.088f,y+2.6f,north-2.2f),Vector3.left,new Vector2(1.2f,.9f),group,1,rng.Next(0,360));
-            Look(Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,cz+2.6f),90,group),"Calendar");
+            Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,cz+2.6f),90,group);
             // Wear: dirty skirting, tracked dirt inside the door, water stains on the ceiling; the shabbier rooms also leak and grow mould.
             Grime(group,y,true,south+.088f,left+.08f,right-.08f,Vector3.forward,new[]{door});
             Grime(group,y,false,right-.088f,south+.08f,north-.08f,Vector3.left,none);
@@ -598,10 +600,10 @@ namespace AfterHours.Editor
             float aisleWest=-5.8f,aisleEast=-3f;var labRng=new System.Random(Seed(room.id,3));
             // Laminated notices inside, on the latch side of the corridor door.
             float labDoor=BuildingLayout.X(room.doors.First(d=>d.side==DoorPlacement.Side.South&&!d.passageOnly).pixel);
-            Look(Fixture("NoticeLights","Notice / lights",new Vector3(labDoor+.95f,y+1.5f,south+.08f),180,group),"Notice_Lights");
-            Look(Fixture("NoticeNoFood","Notice / food",new Vector3(labDoor+1.25f,y+1.5f,south+.08f),180,group),"Notice_NoFood");
+            Fixture("NoticeLights","Notice / lights",new Vector3(labDoor+.95f,y+1.5f,south+.08f),180,group);
+            Fixture("NoticeNoFood","Notice / food",new Vector3(labDoor+1.25f,y+1.5f,south+.08f),180,group);
             // South of the server-room doorway (z 5.8-7.0 in this wall): at 6.2 it hung in the open door.
-            Look(Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,4.7f),90,group),"Calendar");
+            Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,4.7f),90,group);
             foreach(float z in new[]{7.6f,9.8f,12.0f})
             {
                 foreach(var (from,to) in new[]{(left+.6f,aisleWest),(aisleEast,right-1.2f)})
@@ -691,7 +693,7 @@ namespace AfterHours.Editor
             var officeRng=new System.Random(Seed(room.id,5));
             foreach(var spot in new[]{new Vector3(left+1.15f,y,-16.95f),new Vector3(left+5.5f,y,-29.5f),new Vector3(left+7.6f,y,south+.35f)})
                 Prop("SnakePlant","Potted plant",spot,officeRng.Next(0,360),group,new Vector3(0,.3f,0),new Vector3(.32f,.6f,.32f));
-            Look(Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,-25.6f),90,group),"Calendar");
+            Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,-25.6f),90,group);
             Glow("shrine lamp",Fixture("ShrineShelf","Shrine shelf",new Vector3(right-.08f,y+2.1f,-28.4f),90,group).transform,new Vector3(0,.12f,-.2f),new Color(1f,.14f,.07f),.2f,1.2f);
             foreach(float z in new[]{-18.0f,-24.0f}) Fixture("WallFan","Wall fan",new Vector3(right-.08f,y+2.45f,z),90,group);
             Prop("StoolRed","Plastic stool",new Vector3(left+.9f,y,-18.0f),officeRng.Next(0,90),group,new Vector3(0,.23f,0),new Vector3(.4f,.46f,.4f));
@@ -903,24 +905,12 @@ namespace AfterHours.Editor
             }
             var held=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(held==null) throw new Exception("Held copy missing: "+path);return held;
         }
-        // Everything else made of paper - posters, taped sheets, laminated notices, the calendar, the patch chart - can be taken
-        // down and looked at too: print name -> prompt; title and description are in StoryTexts. Screwed-on plates and exit signs stay put.
+        // Of everything else on the walls only the sheets that carry the story or a puzzle can be taken down and looked at (the owner's
+        // choice): print name -> prompt; title and description are in StoryTexts. Other posters, notices and calendars are dressing.
         static readonly Dictionary<string,string> Papers=new Dictionary<string,string>{
-            {"Taped_Toilet","Look at toilet notice"},
-            {"Taped_Lost","Look at lost property notice"},
             {"Taped_Night","Look at handwritten note"},
-            {"Taped_Quiet","Look at exam notice"},
-            {"Poster_EngDay","Look at poster"},
-            {"Poster_Seminar","Look at poster"},
-            {"Poster_Safety","Look at poster"},
-            {"Poster_Club","Look at poster"},
             {"Poster_Missing","Look at missing person poster"},
-            {"Timetable","Look at timetable"},
-            {"Calendar","Look at calendar"},
-            {"PatchChart","Look at patch schedule"},
-            {"Notice_Door","Look at notice"},
-            {"Notice_Lights","Look at notice"},
-            {"Notice_NoFood","Look at notice"}};
+            {"PatchChart","Look at UPS circuit chart"}};
         static GameObject Look(GameObject prop,string print)
         {
             string id=print.ToLowerInvariant();var held=Held(id,prop);
@@ -942,14 +932,14 @@ namespace AfterHours.Editor
             // F5 stair lobby: Building Services' memo to the night cleaners, next to the unsigned warning.
             Readable("night_memo","Read Building Services memo",
                 Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
-            // F2 stair lobby, on a bench right beside the exit door (the way in and out of the floor): the local paper from the morning
-            // after the fire, kept by someone, 417 written on it. Laid along the seat (a full broadsheet is deeper than the bench).
-            // E holds it up; the description gives only what matters to the story. This bench has a seat-high collider and a separate
-            // backrest: the usual bench box is taller than the paper and would swallow the player's interaction ray.
+            // F2 stair lobby: a bench beside the stair door.
             var exitBench=Prop("CorridorBench","Bench / exit",new Vector3(-31.6f,y2,-16.7f),0,roots[2],new Vector3(0,.22f,0),new Vector3(1.8f,.44f,.44f));
             var backrest=exitBench.AddComponent<BoxCollider>();backrest.center=new Vector3(0,.64f,.19f);backrest.size=new Vector3(1.8f,.4f,.06f);
+            // F2 corridor, on the study table by the way out of the building: the local paper from the morning after the fire, kept by
+            // someone, 417 written on it, the right way up for whoever sits down there. E holds it up.
+            if(exitTable==null) throw new Exception("No study table by the F2 exit for the newspaper.");
             Readable("newspaper_fire","Read old newspaper",
-                Fixture("Newspaper","Old newspaper",new Vector3(-31.35f,y2+.451f,-16.705f),-87,roots[2]),new Vector3(0,.025f,0),new Vector3(.42f,.055f,.59f));
+                Fixture("Newspaper","Old newspaper",exitTable.Value+new Vector3(-.04f,.741f,0),5,roots[2]),new Vector3(0,.025f,0),new Vector3(.42f,.055f,.59f));
             // F5 T branch study table: a student's lab booklet, left open at the page he added himself.
             Readable("student_note","Read open booklet",
                 Fixture("OpenNotebook","Open notebook",new Vector3(-17.95f,y5+.742f,-11.2f),105,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.24f),true);

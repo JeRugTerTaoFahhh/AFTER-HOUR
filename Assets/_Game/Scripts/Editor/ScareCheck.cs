@@ -61,7 +61,7 @@ namespace AfterHours.Editor
             foreach (var (id, near, speed) in new[] { ("H02", 1.1f, 0f), ("H03", 2.5f, 0f), ("H04", 1.1f, 0f), ("H04", 1.1f, 4.5f), ("H06", 1.6f, 0f), ("H08", 2.2f, 0f), ("H11", 2.7f, 0f), ("H13", 1.3f, 0f), ("H14", 1.1f, 0f), ("H14", 1.1f, 4.5f) })
             {
                 var binding = Array.Find(game.horror.bindings, b => b.id == id); var who = binding.shadow; Vector3 at, look; int floor;
-                if (id == "H13") { at = new Vector3(-31.35f, BuildingLayout.Y(2), -17.6f); look = at + Vector3.forward; floor = 2; }
+                if (id == "H13") { at = new Vector3(38.35f, BuildingLayout.Y(2), 1.6f); look = at + Vector3.back; floor = 2; }
                 else
                 {
                     HorrorZone zone = null; foreach (var z in Object.FindObjectsByType<HorrorZone>()) if (z.eventId == id) zone = z;

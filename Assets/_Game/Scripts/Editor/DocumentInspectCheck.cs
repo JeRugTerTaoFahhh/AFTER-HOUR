@@ -78,6 +78,7 @@ namespace AfterHours.Editor
                 if (i.document == null || Story.Contains(i.id) || i.action != CampaignInteractable.Action.Note) continue;
                 papers.TryGetValue(i.id, out var n); papers[i.id] = (i.document, n.all + 1, n.within + (Reachable(i, out _) ? 1 : 0));
             }
+            Must(papers.Count == 3, papers.Count + " kinds of sheet can be looked at besides the story papers: " + string.Join(", ", papers.Keys));
             foreach (var p in papers) Must(p.Value.within > 0, p.Key + ": " + p.Value.within + " of " + p.Value.all + " within reach");
             var shots = PuzzleShots(game, hud); while (shots.MoveNext()) yield return shots.Current;   // stepped here, so Guard sees its failures
             game.SetScreen(CampaignDirector.Screen.Game); yield return Frames(2);
@@ -99,7 +100,7 @@ namespace AfterHours.Editor
             Must(hud.Inspector.IsOpen, "the journal opens the same view"); game.ClosePanel(); yield return Frames(2);
             // Everything readable is held up the same way; its description replaces it on the whole screen, in Thai, and must fit there. OpenJournal never writes the player's save.
             var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) all.Add(p.Value.document);
-            Must(all.Count >= 9 + 12, all.Count + " things to hold");
+            Must(all.Count == 9 + 3, all.Count + " things to hold");
             foreach (var d in all)
             {
                 Must(d.model != null, d.id + " has a model to hold"); game.Collected.Add(d.id); game.OpenJournal(d); yield return Frames(3);

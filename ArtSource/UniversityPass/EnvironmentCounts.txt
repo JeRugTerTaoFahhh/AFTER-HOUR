@@ -1,5 +1,5 @@
 Gameplay doors 39
-Interactions 168
+Interactions 79
 Lights 97
 Audio sources 0
 Probes 4

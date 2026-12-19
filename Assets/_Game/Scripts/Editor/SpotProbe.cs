@@ -12,8 +12,8 @@ namespace AfterHours.Editor
     {
         static readonly (string name, Vector3 at, Vector3 look)[] Views =
         {
-            ("F2_exit_bench", new Vector3(-30.2f, 1.65f, -18.6f), new Vector3(-.6f, -.45f, 1)),
-            ("F2_newspaper", new Vector3(-31.35f, 1.65f, -17.6f), new Vector3(0, -1.2f, .9f)),
+            ("F2_newspaper_table", new Vector3(36.4f, 1.65f, 1.7f), new Vector3(1, -.45f, -.45f)),
+            ("F2_newspaper", new Vector3(38.35f, 1.65f, 1.55f), new Vector3(0, -.95f, -1.05f)),
             ("F5_door_glass", new Vector3(ClassE, 1.65f, 2.3f) + F5, new Vector3(0, -.02f, 1)),
             ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
             ("F5_stair_guard", new Vector3(-36.2f, 1.65f, -17.6f) + F5, new Vector3(-.75f, -.45f, -1)),
