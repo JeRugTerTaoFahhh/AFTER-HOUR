@@ -6,7 +6,7 @@ namespace AfterHours
 {
     public class HorrorEventManager : MonoBehaviour
     {
-        [System.Serializable] public class EventBinding { public string id; public Light[] lights; public GameObject shadow; public Transform movingObject; public Renderer screen;public Material screenOn,screenOff; }
+        [System.Serializable] public class EventBinding { public string id; public Light[] lights; public GameObject shadow; public Transform movingObject; public Renderer screen;public Material screenOn,screenOff,screenFace; }
         public EventBinding[] bindings;
         readonly Dictionary<string,EventBinding> byId=new Dictionary<string,EventBinding>();
         readonly HashSet<string> running=new HashSet<string>();
@@ -33,6 +33,7 @@ namespace AfterHours
             running.Add(id); var game=CampaignDirector.Instance;
             // Notes and puzzle panels pause the world. Start the scare after the player closes them.
             while(game.WorldFrozen) yield return null;
+            if(b?.shadow!=null) StareAt(b.shadow,game.player.view.transform);
             switch(id)
             {
                 case "H01":
@@ -47,16 +48,24 @@ namespace AfterHours
                     if(b?.screen!=null) b.screen.sharedMaterial=b.screenOn;
                     yield return new WaitForSeconds(.8f);
                     if(b?.screen!=null) b.screen.sharedMaterial=b.screenOff;
-                    if(b?.shadow!=null) b.shadow.SetActive(true);
-                    game.audioDirector.PlayScare("sting",.8f,false);
-                    game.Caption("[The monitor goes dark. A figure in the glass.]");
-                    yield return new WaitForSeconds(.55f);
-                    if(b?.shadow!=null) b.shadow.SetActive(false);break;
-                case "H04": case "H06":
+                    yield return new WaitForSeconds(.35f);
+                    yield return FaceInScreen(b); yield return TorchCut(.4f); break;
+                case "H04":
+                    // Corridor, floor 5: the torch blinks and he is standing a few steps ahead; then he is right there, and gone.
+                    if(b?.shadow==null) break;
+                    yield return TorchCut(.12f);
+                    StandAhead(b.shadow.transform,2.3f); b.shadow.SetActive(true);
+                    game.audioDirector.PlayScare("sting",1); game.Caption("[Someone is standing there.]");
+                    yield return Hold(b.shadow.transform,1.3f,.5f);
+                    yield return Lunge(b.shadow.transform,.95f,.16f);
+                    yield return TorchCut(.45f);
+                    b.shadow.SetActive(false); break;
+                case "H06":
+                    // Behind the glass of the classroom door, face to the pane.
                     if(b?.shadow!=null) { Face(b.shadow.transform,game.player.transform.position); b.shadow.SetActive(true); }
-                    game.audioDirector.PlayScare("sting",id=="H06"?.9f:.75f,id=="H06");
-                    game.Caption(id=="H08"?"[A monitor wakes. A figure reflected in the glass.]":"[Someone is standing there.]");
-                    yield return new WaitForSeconds(id=="H06"?1.8f:.8f);
+                    game.audioDirector.PlayScare("sting",1);
+                    game.Caption("[Someone is standing behind the glass.]");
+                    yield return new WaitForSeconds(1.2f);
                     if(b?.lights!=null) yield return Dim(b.lights,.6f);
                     if(b?.shadow!=null) b.shadow.SetActive(false); break;
                 case "H05":
@@ -68,8 +77,8 @@ namespace AfterHours
                     game.Caption("[The lights fail. Breathing outside the server room.]"); game.audioDirector.PlayAt("breath",position+Vector3.back*4,1);
                     if(b?.lights!=null) yield return Dim(b.lights,2); break;
                 case "H11":
-                    // Stairwell, climbing from floor 3: the torch cuts out, and when it comes back he is at the top of the flight.
-                    yield return Apparition(b,"[Someone is standing at the top of the stairs.]",.9f);
+                    // Stairwell, climbing from floor 3: the torch cuts out, and when it comes back he is two metres ahead on the top step.
+                    yield return Apparition(b,"[Someone is standing at the top of the stairs.]",.7f);
                     break;
                 case "H12":
                     // The key cabinet has just opened: something inside the dark office throws itself against the door.
@@ -85,9 +94,68 @@ namespace AfterHours
             }
             running.Remove(id);
         }
+        static void StareAt(GameObject who,Transform eyes)
+        {
+            var gaze=who.GetComponent<ProfessorGaze>(); if(gaze==null) gaze=who.AddComponent<ProfessorGaze>(); gaze.eyes=eyes;
+        }
+        // The dead monitor fills with his face, rushing up to the glass from the inside. A small camera films him in a dark place
+        // far under the building and the picture is laid over the screen.
+        IEnumerator FaceInScreen(EventBinding b)
+        {
+            if(b?.shadow==null||b.screen==null||b.screenFace==null) yield break;
+            var game=CampaignDirector.Instance; var stage=new Vector3(0,-450,0); var bounds=b.screen.bounds;
+            var picture=new RenderTexture(640,360,24); var eye=new GameObject("Monitor face camera").AddComponent<Camera>();
+            eye.clearFlags=CameraClearFlags.SolidColor; eye.backgroundColor=Color.black; eye.fieldOfView=42; eye.nearClipPlane=.03f; eye.farClipPlane=4; eye.allowHDR=false; eye.targetTexture=picture; eye.aspect=16f/9;
+            eye.transform.position=stage+Vector3.up*1.55f;
+            var glow=new GameObject("Monitor glow").AddComponent<Light>(); glow.transform.SetParent(eye.transform,false); glow.transform.localPosition=new Vector3(-.22f,-.3f,.02f);
+            glow.type=LightType.Point; glow.range=2.5f; glow.intensity=.3f; glow.color=new Color(.72f,.9f,1); glow.shadows=LightShadows.None;
+            var pane=GameObject.CreatePrimitive(PrimitiveType.Quad); pane.name="Monitor face"; Destroy(pane.GetComponent<Collider>());
+            pane.transform.position=new Vector3(bounds.center.x,bounds.center.y,bounds.min.z-.004f); pane.transform.localScale=new Vector3(bounds.size.x,bounds.size.y,1);
+            var shown=pane.GetComponent<Renderer>(); shown.sharedMaterial=b.screenFace; shown.material.mainTexture=picture; shown.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var home=b.shadow.transform.position; StareAt(b.shadow,eye.transform); b.shadow.transform.SetPositionAndRotation(stage+Vector3.forward*1.2f,Quaternion.Euler(0,180,0)); b.shadow.SetActive(true);
+            game.audioDirector.PlayScare("sting",1); game.Caption("[His face fills the screen.]");
+            for(float t=0;t<.85f;t+=Time.deltaTime)
+            {
+                float rush=1-Mathf.Pow(1-Mathf.Clamp01(t/.22f),3), shake=t>.22f?.006f*Mathf.Sin(t*70):0;
+                b.shadow.transform.position=stage+Vector3.forward*Mathf.Lerp(1.2f,.52f,rush)+Vector3.right*shake; yield return null;
+            }
+            b.shadow.SetActive(false); b.shadow.transform.position=home; StareAt(b.shadow,game.player.view.transform);
+            var used=shown.material; eye.targetTexture=null; Destroy(eye.gameObject); Destroy(pane); Destroy(used); picture.Release(); Destroy(picture);
+        }
         static void Face(Transform who,Vector3 target)
         {
             var d=target-who.position; d.y=0; if(d.sqrMagnitude>.01f) who.rotation=Quaternion.LookRotation(d);
+        }
+        // Puts him on the floor straight ahead of the player, never through a wall or a piece of furniture.
+        static void StandAhead(Transform who,float distance)
+        {
+            var player=CampaignDirector.Instance.player; var ahead=player.view.transform.forward; ahead.y=0;
+            if(ahead.sqrMagnitude<.01f) ahead=player.transform.forward; ahead.Normalize();
+            if(Physics.SphereCast(player.transform.position+Vector3.up*1.2f,.22f,ahead,out var hit,distance+.4f,~0,QueryTriggerInteraction.Ignore)) distance=Mathf.Max(.9f,hit.distance-.2f);
+            who.position=player.transform.position+ahead*distance; Face(who,player.transform.position);
+        }
+        // One rush straight at the player's face. Stops short so the camera never ends up inside him.
+        static IEnumerator Lunge(Transform who,float stop,float seconds)
+        {
+            var from=who.position;
+            for(float t=0;t<seconds;t+=Time.deltaTime) { who.position=Vector3.Lerp(from,InFrontOf(who,stop),t/seconds); yield return null; }
+            who.position=InFrontOf(who,stop);
+        }
+        // He stands still, but a player who keeps running never passes through him: he is driven back, always at least this near.
+        static IEnumerator Hold(Transform who,float nearest,float seconds)
+        {
+            for(float t=0;t<seconds;t+=Time.deltaTime)
+            {
+                yield return null;
+                var gap=who.position-CampaignDirector.Instance.player.transform.position; gap.y=0;
+                if(gap.magnitude<nearest||Vector3.Dot(gap,CampaignDirector.Instance.player.transform.forward)<0) who.position=InFrontOf(who,nearest);
+            }
+        }
+        static Vector3 InFrontOf(Transform who,float distance)
+        {
+            var player=CampaignDirector.Instance.player.transform; var away=who.position-player.position; away.y=0;
+            var ahead=player.forward; if(away.sqrMagnitude<.01f||Vector3.Dot(away,ahead)<0) away=ahead;
+            var at=player.position+away.normalized*distance; at.y=who.position.y; return at;
         }
         // The phone torch dies for a moment (fewer, slower cuts with reduced flashing). Restores the player's own on/off state.
         IEnumerator TorchCut(float off)
@@ -121,31 +189,31 @@ namespace AfterHours
             var game=CampaignDirector.Instance; if(b?.shadow==null) yield break;
             yield return new WaitForSeconds(1.4f);
             var view=game.player.view.transform; var back=-view.forward; back.y=0; back.Normalize();
-            var chest=game.player.transform.position+Vector3.up*1.2f; float gap=1.5f;
-            if(Physics.Raycast(chest,back,out var hit,2.2f,~0,QueryTriggerInteraction.Ignore)) gap=Mathf.Max(.75f,hit.distance-.45f);
+            var chest=game.player.transform.position+Vector3.up*1.2f; float gap=1.1f;
+            if(Physics.Raycast(chest,back,out var hit,1.8f,~0,QueryTriggerInteraction.Ignore)) gap=Mathf.Max(.75f,hit.distance-.45f);
             var spot=game.player.transform.position+back*gap;
             b.shadow.transform.position=spot; Face(b.shadow.transform,game.player.transform.position); b.shadow.SetActive(true);
             game.audioDirector.PlayAt("breath",spot+Vector3.up*1.5f,1,8); game.Caption("[Breathing. Very close behind you.]");
             for(float t=0;t<5;t+=Time.deltaTime)
             {
                 var to=spot+Vector3.up*1.4f-view.position;
-                if(Vector3.Angle(view.forward,to)<50)
+                if(Vector3.Angle(view.forward,to)<38)
                 {
                     game.audioDirector.PlayScare("sting",1);
-                    yield return new WaitForSeconds(.45f); yield return TorchStutter(); break;
+                    yield return new WaitForSeconds(.6f); yield return TorchStutter(); break;
                 }
                 yield return null;
             }
             b.shadow.SetActive(false);
         }
-        // Floor 3 corridor: he stands under the far tube, then the tubes die one by one towards the player; the last one,
-        // overhead, pops with the sting and the torch drops out. The corridor lights come back afterwards.
+        // Floor 3 corridor: he stands under a tube a few metres off, then the tubes die one by one towards the player. The last
+        // one, overhead, takes the torch with it; when the torch comes back he is an arm's length away.
         IEnumerator LightsTowardYou(EventBinding b)
         {
             var game=CampaignDirector.Instance; if(b?.lights==null||b.lights.Length==0) yield break;
             var state=new bool[b.lights.Length]; for(int i=0;i<state.Length;i++) state[i]=b.lights[i]!=null&&b.lights[i].enabled;
             if(b.shadow!=null) { Face(b.shadow.transform,game.player.transform.position); b.shadow.SetActive(true); }
-            game.Caption("[Someone is standing under the far light.]");
+            game.Caption("[Someone is standing under the light.]");
             var far=b.lights[0];
             if(far!=null) for(int k=0;k<(game.ReducedFlashing?1:3);k++) { far.enabled=false; yield return new WaitForSeconds(.09f); far.enabled=state[0]; yield return new WaitForSeconds(.16f); }
             yield return new WaitForSeconds(.5f);
@@ -154,8 +222,15 @@ namespace AfterHours
                 var l=b.lights[i]; if(l==null) continue;
                 if(i==0&&b.shadow!=null) b.shadow.SetActive(false);
                 l.enabled=false; game.audioDirector.PlayAt("click",l.transform.position,.9f,30);
-                if(i==b.lights.Length-1) { game.audioDirector.PlayScare("sting",1); yield return TorchCut(.7f); }
-                else yield return new WaitForSeconds(.42f);
+                if(i<b.lights.Length-1) yield return new WaitForSeconds(.42f);
+            }
+            yield return TorchCut(.8f);
+            if(b.shadow!=null)
+            {
+                StandAhead(b.shadow.transform,1.5f); b.shadow.SetActive(true);
+                game.audioDirector.PlayScare("sting",1); game.Caption("[He is right in front of you.]");
+                yield return Hold(b.shadow.transform,1.2f,.4f); yield return Lunge(b.shadow.transform,.9f,.14f);
+                yield return TorchCut(.5f); b.shadow.SetActive(false);
             }
             game.Caption("[The lights flicker back on.]");
             yield return new WaitForSeconds(2.2f);

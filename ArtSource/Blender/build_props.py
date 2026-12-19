@@ -1706,11 +1706,17 @@ def key_cabinet_door():
     box('Leaf', (W / 2, .005, 0), (W - .002, .01, H - .002), 'SteelCream', .002)
     box('Window', (W / 2 - .03, .0107, .05), (W - .14, .0015, H - .2), 'GlassFrosted', 0)
     for z in (H / 2 - .06, -H / 2 + .06): cyl('Hinge', (0, .004, z - .03), (0, .004, z + .03), .005, 'Chrome', 8)
-    # Mechanical 3-wheel combination lock with a turn knob, the usual cheap push-button box lock.
-    lx = W - .04
-    box('Lock body', (lx, .016, 0), (.034, .014, .09), 'PlasticBlack', .003)
-    for z in (.022, 0, -.022): cyl('Code wheel', (lx - .009, .024, z), (lx + .009, .024, z), .0085, 'Aluminium', 12)
-    cyl('Knob', (lx, .023, -.034), (lx, .033, -.034), .007, 'Chrome', 12)
+    # 3-wheel combination lock, the same one the player sees close up (puzzle_plates.py): wheels side by side, knob on the
+    # viewer's right. Seen from the front (+Y) the viewer's right is -X.
+    lx = W - .053
+    box('Lock body', (lx, .016, 0), (.078, .012, .036), 'PlasticBlack', .002)
+    for dx in (.0256, .0105, -.0046):
+        box('Wheel slot', (lx + dx, .0221, 0), (.0126, .0006, .0226), 'SteelBlack', 0)
+        cyl('Code wheel', (lx + dx - .0054, .0145, 0), (lx + dx + .0054, .0145, 0), .0112, 'PlasticBlack', 20)
+        box('Digit', (lx + dx, .0257, 0), (.0022, .0003, .0042), 'PlasticWhite', 0)
+    cyl('Knob plate', (lx - .0253, .021, 0), (lx - .0253, .0235, 0), .0085, 'SteelBlack', 24)
+    cyl('Knob', (lx - .0253, .0235, 0), (lx - .0253, .0265, 0), .006, 'Chrome', 20)
+    box('Knob grip', (lx - .0253, .030, 0), (.0034, .0075, .0125), 'Chrome', .0008)
     finish('KeyCabinetDoor')
 
 

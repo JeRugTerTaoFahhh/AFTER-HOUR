@@ -12,14 +12,16 @@ namespace AfterHours.Editor
     {
         static readonly (string name, Vector3 at, Vector3 look)[] Views =
         {
-            ("Branch_S", new Vector3(-22.6f, 1.65f, -10f), new Vector3(0, -.05f, -1)),
-            ("Branch_SW", new Vector3(-21f, 1.65f, -12f), new Vector3(-.35f, -.05f, -1)),
-            ("Lobby_E", new Vector3(-28f, 1.65f, -18f), new Vector3(1, -.08f, -.1f)),
-            ("Close_1", new Vector3(-22.6f, 1.2f, -16f), new Vector3(.3f, -.2f, -1)),
-            ("Close_2", new Vector3(-22.6f, 1.2f, -16f), new Vector3(-.3f, -.2f, -1)),
-            ("Lobby_N", new Vector3(-24f, 1.65f, -21f), new Vector3(.2f, -.05f, 1)),
+            ("F3_exit_bench", new Vector3(-30.2f, 1.65f, -18.6f) + F3, new Vector3(-.6f, -.45f, 1)),
+            ("F3_newspaper", new Vector3(-31.35f, 1.65f, -17.6f) + F3, new Vector3(0, -1.2f, .9f)),
+            ("F5_door_glass", new Vector3(ClassE, 1.65f, 2.3f) + F5, new Vector3(0, -.02f, 1)),
+            ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
+            ("F3_stair_figure", new Vector3(-36.1f, 1.65f + 2.7f, -21.1f) + F3, new Vector3(0, -.12f, 1)),
         };
-        public static Vector3 Min = new Vector3(-28f, -.2f, -23f), Max = new Vector3(-16f, 3.6f, -12f);
+        static Vector3 F3 => Vector3.up * BuildingLayout.Y(3);
+        static Vector3 F5 => Vector3.up * BuildingLayout.Y(5);
+        static float ClassE => BuildingLayout.ClassroomDoor(-45 + 4 * BuildingLayout.ClassroomWidth);
+        public static Vector3 Min = new Vector3(-33f, BuildingLayout.Y(3) - .2f, -18f), Max = new Vector3(-30f, BuildingLayout.Y(3) + 2f, -16f);
 
         public static void Batch()
         {
@@ -40,6 +42,15 @@ namespace AfterHours.Editor
                 sb.AppendLine($"R {Path(r.transform)} | {r.bounds.min:F2} .. {r.bounds.max:F2}");
             foreach (var c in Object.FindObjectsByType<Collider>().Where(c => c.enabled && c.bounds.Intersects(bounds)).OrderBy(c => c.bounds.center.x))
                 sb.AppendLine($"C {Path(c.transform)} | {c.bounds.min:F2} .. {c.bounds.max:F2}");
+            // Wall calendars must have a wall at their back: one hung in an opening looks like it floats.
+            foreach (var t in Object.FindObjectsByType<Transform>().Where(t => t.name == "Wall calendar").OrderBy(t => t.position.y).ThenBy(t => t.position.x))
+            {
+                int backed = new[] { new Vector3(-.12f, .18f), new Vector3(.12f, .18f), new Vector3(-.12f, -.18f), new Vector3(.12f, -.18f) }.Count(o =>
+                    Physics.Raycast(t.position + t.right * o.x + t.up * o.y - t.forward * .25f, t.forward, .45f, ~0, QueryTriggerInteraction.Ignore));
+                sb.AppendLine($"{(backed == 4 ? "ok" : "FLOATING")} calendar {t.position:F2} wall behind {backed}/4 corners");
+                cam.transform.position = t.position - t.forward * 1.9f + t.right * .5f; cam.transform.LookAt(t.position);
+                AfterHoursCorridorDiagnostics.Capture(cam, $"Logs/SpotProbe_Calendar_{t.position.y:F0}_{t.position.x:F0}_{t.position.z:F0}.png");
+            }
             File.WriteAllText("Logs/SpotProbe.txt", sb.ToString());
         }
         // Batch: -executeMethod AfterHours.Editor.SpotProbe.Props -quit → Logs/SpotProps_<name>.png, one daylight shot in front of the
@@ -57,7 +68,7 @@ namespace AfterHours.Editor
                          ("Plastic armchair", 2f, 1.1f, .4f), ("Fire alarm call point", 1.1f, .1f, 0f), ("Electrical panel", 1.8f, .1f, 0f), ("Old steel desk", 2.6f, 1.3f, .5f),
                          ("Storage rack", 2.8f, .5f, .9f), ("Rubbish bag", 1.6f, 1f, .3f), ("Wall clock", 1.4f, -.4f, 0f), ("Plastic chair", 2f, 1.1f, .4f),
                          ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f),
-                         ("Key cabinet", .95f, .05f, 0f), ("Key cabinet open", .95f, .05f, 0f), ("Key sign-out sheet", .75f, .05f, 0f), ("Old newspaper", .8f, .75f, 0f), ("Open notebook", .75f, .6f, 0f),
+                         ("Bench / exit", 1.9f, 1.1f, .4f), ("Wall calendar", 1.6f, 0f, 0f), ("Key cabinet", .95f, .05f, 0f), ("Key cabinet open", .95f, .05f, 0f), ("Key sign-out sheet", .75f, .05f, 0f), ("Old newspaper", .8f, .75f, 0f), ("Open notebook", .75f, .6f, 0f),
                          ("Merit-making notice", .75f, .05f, 0f), ("Building Services memo", .75f, .05f, 0f), ("Research notice", .75f, .05f, 0f),
                          ("Missing student records", .7f, .55f, 0f), ("Network maintenance log", .7f, .55f, 0f) })
             {
@@ -83,7 +94,7 @@ namespace AfterHours.Editor
                 }
                 cam.transform.position = best;
                 cam.transform.LookAt(target);
-                AfterHoursCorridorDiagnostics.Capture(cam, "Logs/SpotProps_" + name.Replace(' ', '_') + ".png");
+                AfterHoursCorridorDiagnostics.Capture(cam, "Logs/SpotProps_" + name.Replace(' ', '_').Replace("/", "") + ".png");
             }
         }        static string Path(Transform t) => t.parent ? Path(t.parent) + "/" + t.name : t.name;
     }

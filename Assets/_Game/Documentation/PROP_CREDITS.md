@@ -53,7 +53,7 @@ real-size copies are made by `ArtSource/Blender/meshy_prep.py` into `ArtSource/M
 
 ## Fonts (SIL Open Font License 1.1)
 
-Fonts are used only to draw lettering into print images (`ArtSource/Blender/prints.py` and previews); no font file ships in the game.
+Fonts are used only to draw lettering into print images (`ArtSource/Blender/prints.py` and previews); no font file ships in the game, except Sarabun Regular and Bold: the puzzle screens use them (`Assets/_Game/Resources/Fonts`, licence text beside them).
 Licence texts sit beside the fonts in `ArtSource/Fonts/OFL_*.txt`. Downloaded zips stay in `ArtSource/Downloads/notofonts/`.
 
 | Font | Files in ArtSource/Fonts | Source | Licence |

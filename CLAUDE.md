@@ -39,6 +39,8 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `ArtSource/Blender/build_props.py` | All furniture and fixtures (~94 props) → `Assets/_Game/Art/Props/*.fbx`, previews in `ArtSource/Blender/Props/` |
 | `ArtSource/Blender/prop_textures.py` | Procedural PBR finishes plus real ambientCG wear maps (`load_real`) |
 | `ArtSource/Blender/prints.py` | All in-world lettering as images → `Art/Props/Prints`. Fonts in `ArtSource/Fonts` (Sarabun, Kanit, Sriracha/Mali; use `FONT_H` for handwriting) |
+| `ArtSource/Blender/puzzle_plates.py` | Rendered pictures for the lock and server screens (`PuzzleScreens`) → `Assets/_Game/Resources/Puzzle` |
+| `ArtSource/Prompts/STORY_PAPERS.md` | Image prompts the owner uses to make the story papers |
 | `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
 | `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
@@ -94,7 +96,9 @@ Never promote after a failed or stale walk.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
 - `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
 
-**Reading UI**: a `CampaignDocument` with a `model` (last argument of `Readable`) is held up and turned by the player (`DocumentInspector`), and its body is the description. `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`.
+**Reading UI**: a `CampaignDocument` with a `model` (last argument of `Readable`) is held up and turned by the player (`DocumentInspector`), and its body is the description. `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
+
+**Jump scares**: `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
 
 Look at the PNGs with the Read tool before claiming something looks right.
 

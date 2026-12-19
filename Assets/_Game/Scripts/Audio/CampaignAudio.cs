@@ -88,7 +88,7 @@ namespace AfterHours
         {
             float gain=Mathf.Clamp01(volume)*(mixerSfx?1:Mathf.Max(.6f,sfxVolume));
             var clip=Pick(name); if(clip!=null) scare.PlayOneShot(clip,gain);
-            if(heavy&&name!="impact"&&clips.TryGetValue("impact",out var hit)) scareHit.PlayOneShot(hit,gain);
+            if(heavy&&name!="impact") { var hit=Pick("impact"); if(hit!=null) scareHit.PlayOneShot(hit,gain*.85f); }
             duckUntil=Time.unscaledTime+3.5f;
         }
         // Someone tries a locked door: the lever goes down, the latch bolt knocks in the strike plate a few times.

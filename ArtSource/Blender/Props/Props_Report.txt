@@ -53,7 +53,7 @@ CorridorTable	1400 tris
 TrashBin	292 tris
 WaterDispenser	664 tris
 KeyCabinet	6200 tris
-KeyCabinetDoor	460 tris
+KeyCabinetDoor	860 tris
 OfficeKey	424 tris
 Newspaper	5812 tris
 OpenNotebook	326 tris

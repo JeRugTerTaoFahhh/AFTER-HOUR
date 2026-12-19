@@ -37,7 +37,9 @@ function Invoke-Unity([string]$Name, [string]$Method, [switch]$NoQuit) {
 }
 
 # Guards
-if (Get-Process Unity -ErrorAction SilentlyContinue) {
+# Only the Editor locks the project; Unity's MCP helper is also called unity.exe but lives under AppData\Local\Unity\bin.
+$Editors = @(Get-Process Unity -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -notlike '*\AppData\Local\Unity\bin\*' })
+if ($Editors.Count -gt 0) {
     if ($DryRun) { Write-Output 'WARNING: Unity is open; a real run would stop here.' }
     else { Stop-Regen 'Unity is open. Ask the owner to close the Unity Editor (never close it yourself).' }
 }

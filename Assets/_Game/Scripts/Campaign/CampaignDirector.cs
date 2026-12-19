@@ -59,18 +59,18 @@ namespace AfterHours
         public void OpenKeyLock()
         {
             if (KeyCabinetOpen) return;
-            LockFeedback = "Three numbered wheels. The cabinet door won't move.";
+            LockFeedback = "ประตูตู้ปิดแน่น ต้องตั้งเลขให้ถูกทั้งสามหลัก";
             audioDirector.PlayUI("click"); SetScreen(Screen.Lock);
         }
         public void CycleLockDigit(int wheel, int step) { LockDigits[wheel] = (LockDigits[wheel] + step + 10) % 10; UIChanged?.Invoke(); }
+        public bool KeyCodeFits(int a, int b, int c) => keyCabinet != null && $"{a}{b}{c}" == keyCabinet.code;
         public bool TryKeyCode(int a, int b, int c)
         {
             if (KeyCabinetOpen || keyCabinet == null) return KeyCabinetOpen;
             LockDigits[0] = a; LockDigits[1] = b; LockDigits[2] = c;
-            if ($"{a}{b}{c}" != keyCabinet.code)
+            if (!KeyCodeFits(a, b, c))
             {
-                LockFeedback = "The wheels grind against the latch. Wrong code.";
-                audioDirector.PlayAt("knock", keyCabinet.transform.position, .2f); UIChanged?.Invoke(); return false;
+                LockFeedback = "ลูกบิดติดสลัก เลขชุดนี้ไม่ถูก"; UIChanged?.Invoke(); return false;
             }
             Collected.Add("keybox_open"); keyCabinet.Open(); audioDirector.PlayDoor(true, keyCabinet.transform.position);
             SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint();

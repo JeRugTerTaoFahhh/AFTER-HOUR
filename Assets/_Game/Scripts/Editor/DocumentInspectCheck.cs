@@ -10,7 +10,8 @@ using Object = UnityEngine.Object;
 
 namespace AfterHours.Editor
 {
-    // Plays the scene, picks the newspaper up, turns it over, opens the description with the real E key and puts it back.
+    // Plays the scene; looks at every readable paper and the key cabinet with the player's own eye ray (nothing may stand in the way);
+    // photographs the lock and the server screens and checks that the pointer reaches their controls; then picks the newspaper up, turns it over, opens the description with the real E key and puts it back.
     // Batch (WITHOUT -quit): -executeMethod AfterHours.Editor.DocumentInspectCheck.Batch → Logs/Inspect_*.png, Logs/DocumentInspect.txt
     // Never starts a new game, so the player's checkpoint save is not touched.
     public static class DocumentInspectCheck
@@ -66,6 +67,10 @@ namespace AfterHours.Editor
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var keys = InputSystem.AddDevice<Keyboard>(); keys.MakeCurrent();
             game.SetScreen(CampaignDirector.Screen.Game);
+            foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
+                if (i.document != null || i.action == CampaignInteractable.Action.KeyBox || i.action == CampaignInteractable.Action.Terminal) Must(Reachable(i, out var how), "a standing player can press " + i.id + " / " + i.name + how);
+            var shots = PuzzleShots(game, hud); while (shots.MoveNext()) yield return shots.Current;   // stepped here, so Guard sees its failures
+            game.SetScreen(CampaignDirector.Screen.Game); yield return Frames(2);
             paper.Use(game.player);
             yield return Frames(3);
             Must(game.CurrentScreen == CampaignDirector.Screen.Note && hud.Inspector != null && hud.Inspector.IsOpen, "using the newspaper opens the 3D view");
@@ -87,6 +92,64 @@ namespace AfterHours.Editor
             Note("INSPECT PASS");
         }
 
+        // The same test SlicePlayer makes: 2.5 m from the eyes, triggers ignored, first collider hit must belong to the thing.
+        static bool Reachable(CampaignInteractable item, out string how)
+        {
+            int good = 0, free = 0; float best = 99;
+            foreach (var target in item.GetComponentsInChildren<Collider>())
+                for (float d = .5f; d < 2.2f; d += .15f)
+                    for (int a = 0; a < 360; a += 15)
+                    {
+                        var at = target.bounds.center + Quaternion.Euler(0, a, 0) * Vector3.forward * d;
+                        if (!Physics.Raycast(new Vector3(at.x, target.bounds.center.y + .25f, at.z), Vector3.down, out var ground, 3, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        if (!UnityEngine.AI.NavMesh.SamplePosition(ground.point, out _, .25f, ~0)) continue;
+                        if (Physics.CheckCapsule(ground.point + Vector3.up * .36f, ground.point + Vector3.up * 1.5f, .3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                        free++; var eye = ground.point + Vector3.up * 1.65f;
+                        if (!Physics.Raycast(eye, target.bounds.center - eye, out var hit, 2.5f, ~0, QueryTriggerInteraction.Ignore) || hit.collider.GetComponentInParent<CampaignInteractable>() != item) continue;
+                        good++; best = Mathf.Min(best, d);
+                    }
+            how = $"  ({good} of {free} free spots, nearest {best:F2} m)"; return good >= 3;
+        }
+
+        static IEnumerator PuzzleShots(CampaignDirector game, CampaignHUD hud)
+        {
+            game.OpenKeyLock(); yield return Frames(3); Must(hud.Puzzles.IsOpen, "the key cabinet opens the lock close-up");
+            Points(hud, new Vector2(513, 440), "Wheel 0 down"); Points(hud, new Vector2(513, 690), "Wheel 0 up"); Points(hud, new Vector2(1040, 690), "Wheel 2 up"); Points(hud, new Vector2(1405, 574), "Turn knob");
+            hud.Puzzles.Turn(0, 1); hud.Puzzles.Turn(0, 1); hud.Puzzles.Turn(1, -1); yield return Wait(.07f); Shoot(hud, "Puzzle_1_turning");
+            yield return Wait(.8f); Must(game.LockDigits[0] == 2 && game.LockDigits[1] == 9, "wheels turn both ways");
+            hud.Puzzles.TurnKnob(); yield return Wait(.12f); Must(hud.Puzzles.KnobBusy, "the knob moves"); yield return Wait(.8f);
+            Must(game.CurrentScreen == CampaignDirector.Screen.Lock && !game.KeyCabinetOpen, "a wrong code keeps the cabinet shut"); Shoot(hud, "Puzzle_2_wrong_code");
+            game.ClosePanel(); yield return Frames(2); Must(!hud.Puzzles.IsOpen, "stepping back closes the lock");
+            for (int i = 0; i < 3; i++) game.LockDigits[i] = 0;
+
+            // Restore only redraws: none of this is written to the player's save.
+            var puzzle = game.puzzle; var before = puzzle.Snapshot(); bool solved = puzzle.Solved;
+            puzzle.Restore(false); game.SetScreen(CampaignDirector.Screen.Puzzle); yield return Frames(3); Points(hud, new Vector2(392, 1035), "Rocker"); Shoot(hud, "Puzzle_3_no_power");
+            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1 }); yield return Frames(3); Points(hud, new Vector2(1400, 372), "Fault 1"); Shoot(hud, "Puzzle_4_diagnosis");
+            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 1 }); puzzle.SelectLead(0); yield return Frames(3); 
+            Points(hud, new Vector2(423, 431), "Port 2"); Points(hud, new Vector2(1037, 431), "Port 0"); Points(hud, new Vector2(1651, 431), "Port 1"); Points(hud, new Vector2(1152, 958), "Lead S04"); Shoot(hud, "Puzzle_5_leads_out");
+            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 1, ports = new[] { 2, -1, 0 } }); puzzle.SelectLead(1); yield return Frames(3); Shoot(hud, "Puzzle_6_wrong_port");
+            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 2, ports = new[] { 2, 0, 1 } }); yield return Frames(3); Points(hud, new Vector2(850, 320), "Config 0"); Shoot(hud, "Puzzle_7_settings");
+            puzzle.Restore(true); yield return Frames(3); Shoot(hud, "Puzzle_8_online");
+            puzzle.Restore(solved, before);
+            // Every way the three leads can sit must have its picture.
+            int states = 0;
+            for (int r = -1; r < 3; r++) for (int d = -1; d < 3; d++) for (int s = -1; s < 3; s++)
+            {
+                if ((r >= 0 && (r == d || r == s)) || (d >= 0 && d == s)) continue;
+                string name = PuzzleScreens.PatchName(new[] { r, d, s }); if (Resources.Load<Texture2D>("Puzzle/" + name) == null) Must(false, "picture " + name); states++;
+            }
+            Must(states == 34, "all 34 cable pictures present");
+        }
+        // Asks the canvas what the mouse would hit at a spot of the 1920 x 1080 layout.
+        static void Points(CampaignHUD hud, Vector2 at, string expected)
+        {
+            var frame = (RectTransform)hud.GetComponentInChildren<Canvas>().transform.Find("Reference frame"); var world = frame.TransformPoint(new Vector3(at.x - 960, 540 - at.y));
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            hud.GetComponentInChildren<UnityEngine.UI.GraphicRaycaster>().Raycast(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current) { position = world }, hits);
+            Must(hits.Count > 0 && hits[0].gameObject.name == expected, "pointer at " + at + " reaches " + expected + (hits.Count > 0 ? " (got " + hits[0].gameObject.name + ")" : " (got nothing)"));
+        }
+
         static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }
         static IEnumerator Wait(float s) { float until = Time.realtimeSinceStartup + s; while (Time.realtimeSinceStartup < until) yield return null; }
         static IEnumerator Press(Keyboard keyboard, Key key)
@@ -95,18 +158,21 @@ namespace AfterHours.Editor
             InputSystem.QueueStateEvent(keyboard, new KeyboardState()); yield return Frames(2);
         }
 
-        // The HUD is an overlay canvas, which no camera sees: hang it in front of the game camera for one picture.
+        // The HUD is an overlay canvas, which no camera sees: hang it in front of a plain camera (no film grain or grading, which the
+        // overlay never gets either) for one picture, and lay it out again at the picture's size so the letters are sharp.
         static void Shoot(CampaignHUD hud, string name)
         {
-            var canvas = hud.GetComponentInChildren<Canvas>(); var cam = CampaignDirector.Instance.player.view;
-            var rt = new RenderTexture(1920, 1080, 24); var old = cam.targetTexture;
-            hud.Inspector.Eye?.Render();
-            cam.targetTexture = rt; canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = cam.nearClipPlane + .01f;
+            var canvas = hud.GetComponentInChildren<Canvas>(); var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
+            var cam = new GameObject("Shot camera").AddComponent<Camera>(); cam.transform.position = new Vector3(0, -900, 0); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(.02f, .02f, .025f); cam.nearClipPlane = .1f; cam.farClipPlane = 2;
+            var rt = new RenderTexture(1920, 1080, 24);
+            if (hud.Inspector != null && hud.Inspector.IsOpen) hud.Inspector.Eye.Render();
+            cam.targetTexture = rt; canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 1;
+            scaler.enabled = false; scaler.enabled = true; foreach (var text in canvas.GetComponentsInChildren<UnityEngine.UI.Text>()) text.SetAllDirty();
             Canvas.ForceUpdateCanvases(); cam.Render();
             RenderTexture.active = rt; var t = new Texture2D(1920, 1080, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); t.Apply();
             File.WriteAllBytes("Logs/" + name + ".png", t.EncodeToPNG());
-            RenderTexture.active = null; cam.targetTexture = old; canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.worldCamera = null;
-            Object.DestroyImmediate(t); rt.Release();
+            RenderTexture.active = null; canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.worldCamera = null; scaler.enabled = false; scaler.enabled = true;
+            cam.targetTexture = null; Object.DestroyImmediate(cam.gameObject); Object.DestroyImmediate(t); rt.Release();
         }
     }
 }

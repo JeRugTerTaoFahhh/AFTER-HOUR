@@ -24,6 +24,19 @@ The script writes the WAVs and the generated block of `sounds.csv`. The per-file
 Clips were chosen by measurements (level, spectral centroid, noise floor, clipping), not by listening, so audition them in the Editor.
 Still synthesized: `hum`. `sting` (jumpscare) is now two layered hits, `scare_hit_1/2`. Each is built in process_sounds.py from Kenney Impact Sounds (metal/plate slam pitched down, punch, bell) plus rubberduck's wood squeaks pitched up a near-semitone apart, then saturated to -0.5 dBFS. They play through `CampaignAudio.PlayScare` at full volume, and ambience and chase music duck for 2.5 s under them. `bed_rain` is processed but off, because December nights are dry; remove the `#` in sounds.csv to use it. `distant_gecko` is missing: Wikimedia refused the download (HTTP 429).
 
+## 2026-12-19: new jump-scare sounds and locked-door sound
+
+The scares (cue `sting`: `scare_scream_1..4`, cue `impact`: `scare_impact_1..2`) replace `scare_hit_1/2`. `process_sounds.py` layers them from the downloads below. All four are CC0, as stated on their OpenGameArt pages on 2026-12-19. They were judged by measurement (attack, level), not by listening.
+
+| Folder in `ArtSource/AudioSource/Downloads/` | File | Author | Page |
+|---|---|---|---|
+| oga_horrorhit | horror_hit_soundpack_1.zip | psychhead_ | https://opengameart.org/content/horror-hit-soundpack-1 |
+| oga_jumpscare | jumpscare.wav | Orcblood Finegold | https://opengameart.org/content/jumpscare-sound |
+| oga_horrorsfx | horror_sfx.zip | TinyWorlds | https://opengameart.org/content/horror-sfx |
+| oga_creature | 80-CC0-creature-SFX_0.zip | rubberduck | https://opengameart.org/content/80-cc0-creature-sfx |
+
+`door_locked_rattle` (cue `door_locked`) is made from `lock_door.mp3`, a file the owner supplied. **Its origin and licence are not known. Confirm them before the game is released.**
+
 ## Integration
 
 2026-12-14: the steps below are now automated. List each file in `Assets/_Game/Audio/Imported/sounds.csv` and run

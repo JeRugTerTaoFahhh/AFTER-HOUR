@@ -27,6 +27,11 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'oga_ghostly': ('https://opengameart.org/content/4-atmospheric-ghostly-loops', 'Independent.nu', 'CC0'),
     'oga_crickets': ('https://opengameart.org/content/crickets-ambient-noise-loopable', 'Wolfgang_', 'CC0'),
     'oga_rain': ('https://opengameart.org/content/rain-ambient-not-loopable-2-versions-available', 'OveMelaa', 'CC0'),
+    'oga_jumpscare': ('https://opengameart.org/content/jumpscare-sound', 'Orcblood Finegold', 'CC0'),
+    'oga_horrorsfx': ('https://opengameart.org/content/horror-sfx', 'TinyWorlds', 'CC0'),
+    'oga_horrorhit': ('https://opengameart.org/content/horror-hit-soundpack-1', 'psychhead_', 'CC0'),
+    'oga_creature': ('https://opengameart.org/content/80-cc0-creature-sfx', 'rubberduck', 'CC0'),
+    'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
 
@@ -115,28 +120,63 @@ gb = one_shot('ghostbreath.flac', peak=-3)
 emit('ghost_patrol_breath', 'ghost_breath_slow', gb, 'oga_ghostbreath', 'ghostbreath.flac')
 emit('breath', 'breath_1', gb, 'oga_ghostbreath', 'ghostbreath.flac')
 emit('ghost_heavy_breath', 'ghost_breath_heavy', one_shot('breathing tired.wav', peak=-3, lp=7000), 'oga_breathing', 'breathing tired.wav (low-passed 7 kHz to tame hiss)')
-# Jumpscare hits: a pitched-down metal slam and a body punch hit at once, a ringing bell under them, and two creaks pitched up
-# a near-semitone apart so they screech against each other. Saturated and limited so the hit is dense and loud on any speaker.
-def layer(pattern, pitch=1.0, gain=1.0):
+# A locked door tried from outside: the owner's own recording. Silence before and after is cut so the rattle answers the key press.
+d, r = at.load(src('lock_door.mp3')); d = at.mono(at.resample(d, r, RATE))[int(.44 * RATE): int(1.28 * RATE)]
+emit('door_locked', 'door_locked_rattle', at.fade(at.normalize_peak(d, -2), RATE, fin=.003, fout=.12), 'owner_lockdoor', 'lock door.MP3 (silence trimmed, level raised)')
+
+
+# Jumpscares. A scare works when it is instant, loud, and sounds like a throat rather than like music: a human-range scream
+# doubled by the same scream slowed into a monster's voice, over an orchestral-style hit and a cluster of strings that will not
+# resolve, all of it ringing in a concrete corridor. 'impact' is the body-felt half (sub drop and slam) stacked under it.
+def layer(pattern, pitch=1.0, gain=1.0, start=0.0, length=None, hp=None):
     d, r = at.load(src(pattern)); d = at.mono(at.resample(d, r, RATE))
+    d = d[int(start * RATE):] if start or length else at.trim(d, RATE, pad=.002)
+    if length: d = d[: int(length * RATE)]
     if pitch != 1: d = at.resample(d, RATE, int(RATE / pitch))
-    return at.normalize_peak(at.trim(d, RATE), 0) * gain
+    if hp: d = d - at.lowpass_fast(d, RATE, hp)
+    return at.normalize_peak(at.fade(d, RATE, fin=.001, fout=.04), 0) * gain
 
 
-def scare(parts, length):
+def decay(d, rate, tremolo=0.0):
+    t = np.arange(len(d))[:, None] / RATE
+    return d * np.exp(-t * rate) * (1 - tremolo * .5 * (1 + np.sin(2 * np.pi * 13 * t)))
+
+
+def corridor(d, seconds=1.7, wet=.32, seed=5):
+    """Concrete corridor: a dense, darkening noise tail convolved with the hit."""
+    n = int(seconds * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE
+    ir = rng.standard_normal(n) * np.exp(-t * 3.6); ir = at.lowpass_fast(ir[:, None].astype(np.float32), RATE, 4200)[:, 0]
+    ir[: int(.012 * RATE)] = 0; size = 1 << int(np.ceil(np.log2(len(d) + n)))
+    tail = np.fft.irfft(np.fft.rfft(d[:, 0], size) * np.fft.rfft(ir, size), size)[: len(d)]
+    return d + (tail / max(np.abs(tail).max(), 1e-9) * np.abs(d).max() * wet)[:, None].astype(np.float32)
+
+
+def scare(parts, length, drive=2.4, peak=-.5, wet=.32):
     out = np.zeros((int(length * RATE), 1), np.float32)
     for start, d in parts:
-        a = int((start + .005) * RATE); n = min(len(d), len(out) - a); out[a:a + n] += d[:n]
-    out = np.tanh(out * 1.8) / np.tanh(1.8)
-    return at.fade(at.normalize_peak(out, -.5), RATE, fin=.002, fout=.35)
+        a = int((start + .002) * RATE); n = min(len(d), len(out) - a); out[a:a + n] += d[:n]
+    out = np.tanh(corridor(out, wet=wet) * drive) / np.tanh(drive)
+    return at.fade(at.normalize_peak(out, peak), RATE, fin=.0015, fout=.6)
 
 
-for i, (metal, punch, bell, squeak) in enumerate((('impactMetal_heavy_000', 'impactPunch_heavy_001', 'impactBell_heavy_002', 'wood_squeak_01'),
-                                                 ('impactPlate_heavy_001', 'impactPunch_heavy_003', 'impactBell_heavy_004', 'wood_squeak_02'))):
-    hit = scare([(0, layer(metal + '.ogg', .5)), (0, layer(punch + '.ogg', .8, .9)), (.01, layer(bell + '.ogg', .55, .35)),
-                 (.03, layer(squeak + '.ogg', 1.6, .55)), (.06, layer(squeak + '.ogg', 1.7, .45))], 1.9)
-    emit('sting', f'scare_hit_{i + 1}', hit, 'kenney_impact', f'{metal} + {punch} + {bell} (Kenney Impact Sounds) layered with {squeak} by rubberduck (opengameart.org/content/100-cc0-metal-and-wood-sfx)')
-
+HIT = dict(start=.14, length=2.6)  # the recorded jumpscare from the moment it strikes
+STRINGS = (('horror_effect1.wav', 6.4), ('horror_effect2.wav', 4.9))
+VOICES = (  # (file, pitch, gain, start): the scream, its slowed double, and a second throat
+    (('scream_01.ogg', .86, 1.0, 0), ('scream_01.ogg', .58, .8, .02), ('roar_03.ogg', .6, .5, .05)),
+    (('scream_02.ogg', .95, 1.0, 0), ('scream_02.ogg', .52, .85, .015), ('scream_01.ogg', .72, .5, .18)),
+    (('scream_01.ogg', 1.12, .8, 0), ('scream_02.ogg', .7, 1.0, .03), ('scream_01.ogg', .46, .7, .06)),
+    (('scream_02.ogg', .62, 1.0, 0), ('scream_01.ogg', .64, .9, .05), ('monster_06.ogg', .5, .6, .02)))
+for i, throats in enumerate(VOICES):
+    strings, at_s = STRINGS[i % 2]
+    parts = [(0, layer('jumpscare.wav', 1 - .06 * i, .8, **HIT))]
+    parts += [(start, layer(f, pitch, gain)) for f, pitch, gain, start in throats]
+    parts += [(0, decay(layer(strings, p, g, at_s, 2.6, hp=300), 1.5, .35)) for p, g in ((2.0, .5), (2.13, .42), (2.9, .22))]
+    emit('sting', f'scare_scream_{i + 1}', scare(parts, 2.8), 'oga_creature',
+         f'{" + ".join(sorted({v[0] for v in throats}))} (rubberduck) with jumpscare.wav (Orcblood Finegold, opengameart.org/content/jumpscare-sound) and {strings} (TinyWorlds, opengameart.org/content/horror-sfx); layered, pitched, corridor reverb')
+for i, (low, slam) in enumerate((('Bassy 5.wav', 'impactMetal_heavy_000.ogg'), ('Very Bassy 3.wav', 'impactPlate_heavy_001.ogg'))):
+    parts = [(0, decay(layer(low, 1.0, 1.0, .3, 3.0), .9)), (0, layer(slam, .42, .9)), (0, layer('impactPunch_heavy_001.ogg', .55, 1.0)), (0, layer('jumpscare.wav', .6, .5, **HIT))]
+    emit('impact', f'scare_impact_{i + 1}', scare(parts, 2.4, drive=2.0, peak=-3, wet=.2), 'oga_horrorhit',
+         f'{low} (Horror Hit Soundpack 1) with jumpscare.wav (Orcblood Finegold, opengameart.org/content/jumpscare-sound) and {slam}, impactPunch_heavy_001 (Kenney Impact Sounds)')
 # Loops.
 emit('chase_tension', 'chase_tension_eerie', bed('atmoseerie01.mp3.flac', rms=-20, cross=1.5), 'oga_ghostly', 'atmoseerie01 (looped)')
 emit('night_ambience', 'night_room_tone', bed('atmoseerie04.mp3.flac', rms=-26, cross=1.5), 'oga_ghostly', 'atmoseerie04 (looped)')
@@ -149,6 +189,6 @@ for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
-block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
+block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19). Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
 SHEET.write_text('\n'.join(['file,cue,sourceUrl,author,license,checked,origin'] + before + block + [l for l in after if l.strip()]) + '\n', encoding='utf-8')
 print('SOUNDS DONE', len(rows))

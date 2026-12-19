@@ -19,6 +19,8 @@ namespace AfterHours
         bool dirty=true;
         Button sendButton;
         DocumentInspector inspector;
+        PuzzleScreens puzzles;
+        public PuzzleScreens Puzzles => puzzles;
         bool describing; int inspectOpened;
         public DocumentInspector Inspector => inspector;
         public bool Describing => describing;
@@ -27,7 +29,6 @@ namespace AfterHours
         void Start()
         {
             game=GetComponent<CampaignDirector>(); game.UIChanged+=MarkDirty;
-            game.puzzle.ProgressChanged+=MarkDirty;
             font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             var root=new GameObject("AFTER HOURS UI",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             root.transform.SetParent(transform,false); var canvas=root.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvas.sortingOrder=20;
@@ -47,6 +48,7 @@ namespace AfterHours
             blackout.transform.SetParent(root.transform,false);blackout.rectTransform.anchorMin=Vector2.zero;blackout.rectTransform.anchorMax=Vector2.one;blackout.rectTransform.offsetMin=blackout.rectTransform.offsetMax=Vector2.zero;
             blackout.transform.SetAsFirstSibling();
             modal=Image(canvasRoot,"Modal",new Vector2(390,-95),new Vector2(1140,880),panel).rectTransform;
+            puzzles=gameObject.AddComponent<PuzzleScreens>();puzzles.Init(game,canvasRoot);
             Rebuild();
         }
         void MarkDirty() { dirty=true; }
@@ -74,7 +76,10 @@ namespace AfterHours
             dirty=false; shown=game.CurrentScreen;
             if(!Inspecting){describing=false;if(inspector!=null) inspector.Close();}
             for(int i=modal.childCount-1;i>=0;i--) Destroy(modal.GetChild(i).gameObject);
-            bool open=shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
+            // The lock and the server rack are close-up pictures with their own controls (PuzzleScreens).
+            bool closeUp=shown==CampaignDirector.Screen.Lock||shown==CampaignDirector.Screen.Puzzle;
+            if(closeUp) puzzles.Open(shown); else puzzles.Close();
+            bool open=!closeUp&&shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
             modal.gameObject.SetActive(open); if(!open) return;
             var modalImage=modal.GetComponent<Image>();
             // Reading a sheet and looking at the phone are pictures, not text boxes: the printed paper itself, the phone in hand.
@@ -85,8 +90,8 @@ namespace AfterHours
                 return;
             }
             modalImage.color=panel;
-            modal.anchoredPosition=new Vector2(390,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?-35:-95);modal.sizeDelta=new Vector2(1140,shown==CampaignDirector.Screen.Puzzle||shown==CampaignDirector.Screen.Pause?1010:880);
-            string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Puzzle?"NETWORK RECOVERY":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Lock?"KEY CABINET":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
+            modal.anchoredPosition=new Vector2(390,shown==CampaignDirector.Screen.Pause?-35:-95);modal.sizeDelta=new Vector2(1140,shown==CampaignDirector.Screen.Pause?1010:880);
+            string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
             Text(modal,"Heading",new Vector2(60,-35),new Vector2(1020,70),42,TextAnchor.MiddleLeft).text=heading;
             Image(modal,"Accent",new Vector2(60,-110),new Vector2(1020,3),accent);
             switch(shown)
@@ -129,8 +134,6 @@ namespace AfterHours
                         ((RectTransform)b.transform.GetChild(0)).sizeDelta=new Vector2(470,52);listed++;
                     }
                     Button("CLOSE  [ESC]",755,()=>game.ClosePanel()); break;
-                case CampaignDirector.Screen.Puzzle: Puzzle(); break;
-                case CampaignDirector.Screen.Lock: KeyLock(); break;
                 case CampaignDirector.Screen.Dead:
                     Paragraph("You made too much noise, or he saw where you hid.\nBreak line of sight before hiding.\n\n"+(game.HasCheckpoint?"Your last safe checkpoint is available.":"No checkpoint is available. Start a new run."),160,250);
                     var retry=Button("RETRY CHECKPOINT  [R]",500,()=>game.RestartCheckpoint());retry.interactable=game.HasCheckpoint;
@@ -232,52 +235,6 @@ namespace AfterHours
         {
             var r=Rect(parent,name,pos,size); var image=r.gameObject.AddComponent<RawImage>(); image.texture=texture; image.raycastTarget=false; return image;
         }
-        // Key cabinet combination lock: three wheels, each turned up or down, then the knob.
-        void KeyLock()
-        {
-            Paragraph("A grey steel key cabinet outside the department office.\nA cheap combination lock with three number wheels holds the door shut.\n\n"+game.LockFeedback,140,200);
-            for(int i=0;i<3;i++)
-            {
-                int wheel=i;float x=300+i*190;
-                Small("+",x,370,()=>game.CycleLockDigit(wheel,1));
-                var digit=Text(modal,"Wheel "+i,new Vector2(x,-432),new Vector2(150,110),84,TextAnchor.MiddleCenter);digit.text=game.LockDigits[i].ToString();digit.color=accent;
-                Small("-",x,552,()=>game.CycleLockDigit(wheel,-1));
-            }
-            Button("TURN THE KNOB",650,()=>game.TryKeyCode(game.LockDigits[0],game.LockDigits[1],game.LockDigits[2]));
-            Button("STEP BACK  [ESC]",755,()=>game.ClosePanel());
-        }
-        void Small(string label,float x,float y,UnityEngine.Events.UnityAction action)
-        {
-            var b=Button(label,y,action);var r=(RectTransform)b.transform;r.sizeDelta=new Vector2(150,52);r.anchoredPosition=new Vector2(x,-y);
-            var t=b.transform.GetChild(0).GetComponent<Text>();t.alignment=TextAnchor.MiddleCenter;t.fontSize=34;((RectTransform)t.transform).sizeDelta=new Vector2(150,52);((RectTransform)t.transform).anchoredPosition=Vector2.zero;
-        }
-        void Puzzle()
-        {
-            var p=game.puzzle;
-            Paragraph(p.Evidence,130,245);
-            if(p.Data.stage==0)
-            {
-                Button(p.Power?"BACKUP POWER: ON [SPACE]":"BACKUP POWER: OFF [SPACE]",375,()=>p.TogglePower());
-                string[] faults={"Server data loss","Disconnected uplink","Incorrect Wi-Fi name","Fan failure"};
-                for(int i=0;i<4;i++){int n=i;Button((p.Data.fault==i?"[X] ":"[ ] ")+(i+1)+"  "+faults[i],435+i*52,()=>p.SelectFault(n));}
-            }
-            else if(p.Data.stage==1)
-            {
-                string[] leads={"R17","D12","S04"};for(int i=0;i<3;i++){int n=i;Button((p.SelectedRow==i?"> ":"  ")+leads[i]+" -> "+p.PortLabel(i),390+i*60,()=>p.Cycle(n));}
-            }
-            else if(p.Data.stage==2)
-            {
-                Button("Management segment: "+new[]{10,20,30}[p.Data.management],390,()=>p.CycleConfig(0));
-                Button("Supervisor ID: "+new[]{"LAB-17","CORE-17","ARCHIVE-17"}[p.Data.device],450,()=>p.CycleConfig(1));
-                Button("Isolation policy: "+(p.Data.isolated?"ISOLATED (local traffic only)":"ROUTED (outside traffic allowed)"),510,()=>p.CycleConfig(2));
-                Button("EDIT WIRING",570,()=>p.EditWiring());
-            }
-            Paragraph("STAGE "+Mathf.Min(3,p.Data.stage+1)+" / 3: "+p.Feedback,650,80);
-            Button("TEST / ADVANCE [ENTER]",745,()=>p.Validate());
-            Button("HINT [H] / "+p.Data.hints,805,()=>p.Hint());
-            Button("CLOSE [ESC] / Reset with R",865,()=>game.ClosePanel());
-            if(!p.Solved)Button("RESET PUZZLE [R]",925,()=>p.ResetPuzzle());
-        }
         void Paragraph(string text,float y,float height) { body=Text(modal,"Body",new Vector2(60,-y),new Vector2(1020,height),25,TextAnchor.UpperLeft); body.text=text; }
         RectTransform Rect(Transform parent,string name,Vector2 position,Vector2 size)
         {
@@ -306,6 +263,6 @@ namespace AfterHours
             var handle=Image(bg.transform,"Handle",Vector2.zero,new Vector2(24,36),accent); var hr=handle.rectTransform; hr.anchorMin=hr.anchorMax=new Vector2(0,.5f); hr.pivot=new Vector2(.5f,.5f);
             slider.handleRect=hr; slider.targetGraphic=handle; slider.direction=UnityEngine.UI.Slider.Direction.LeftToRight; slider.minValue=min; slider.maxValue=max; slider.value=value; slider.onValueChanged.AddListener(changed);
         }
-        void OnDestroy() { if(game!=null){game.UIChanged-=MarkDirty;if(game.puzzle!=null)game.puzzle.ProgressChanged-=MarkDirty;} }
+        void OnDestroy() { if(game!=null)game.UIChanged-=MarkDirty; }
     }
 }

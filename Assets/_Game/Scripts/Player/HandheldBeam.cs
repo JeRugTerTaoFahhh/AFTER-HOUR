@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 namespace AfterHours
 {
@@ -18,6 +19,11 @@ namespace AfterHours
         Quaternion aim;
         float phase, baseIntensity, scale = 1;
         Light beam;
+        bool dark = true;
+        // Figures without a collider that the beam must also adapt to (the scripted apparitions); a pale face at arm's length
+        // would otherwise burn out to a white blank.
+        public static readonly List<Transform> Figures = new List<Transform>();
+        const float FigureBrightness = 1.35f;   // >1: he still stands out brighter than a wall at the same distance
         static readonly Vector2[] Probes = { Vector2.zero, new Vector2(14, 0), new Vector2(-14, 0), new Vector2(0, 14), new Vector2(0, -14) };
 
         void Awake() { beam = GetComponent<Light>(); baseIntensity = beam.intensity; }
@@ -38,6 +44,11 @@ namespace AfterHours
                 var dir = transform.rotation * Quaternion.Euler(p.x, p.y, 0) * Vector3.forward;
                 if (Physics.Raycast(transform.position, dir, out var hit, range, ~0, QueryTriggerInteraction.Ignore) && hit.distance < nearest) nearest = hit.distance;
             }
+            foreach (var f in Figures)
+            {
+                var to = f.position - transform.position;
+                if (Vector3.Angle(transform.forward, to) < beam.spotAngle * .5f) nearest = Mathf.Min(nearest, to.magnitude * FigureBrightness);
+            }
             return nearest;
         }
 
@@ -50,11 +61,12 @@ namespace AfterHours
             var wobble = Quaternion.Euler(Mathf.Sin(phase * 2) * sway * .6f, Mathf.Sin(phase) * sway, 0);
             aim = Quaternion.Slerp(aim, Target(), 1 - Mathf.Exp(-follow * Time.deltaTime));
             transform.rotation = aim * wobble;
-            if (!beam.enabled) return;
+            if (!beam.enabled) { dark = true; return; }
             float d = Nearest();
             float target = Mathf.Clamp(d * d / (fullDistance * fullDistance), minimumScale, 1);
             // Quick to dim (no flash when turning to a wall), a little slower to open up again.
-            scale = Mathf.Lerp(scale, target, 1 - Mathf.Exp(-(target < scale ? 18 : 7) * Time.deltaTime));
+            // Coming back on after a cut it is right at once: the first lit frame of a scare must already show his face.
+            scale = dark ? target : Mathf.Lerp(scale, target, 1 - Mathf.Exp(-(target < scale ? 18 : 7) * Time.deltaTime)); dark = false;
             beam.intensity = baseIntensity * scale;
         }
     }

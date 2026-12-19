@@ -1,0 +1,102 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace AfterHours.Editor
+{
+    // Plays every apparition in the real scene from where its trigger stands, measures how near he comes and whether the player
+    // actually sees him, and photographs the nearest moment with the game's own camera and torch.
+    // Batch (WITHOUT -quit): -executeMethod AfterHours.Editor.ScareCheck.Batch → Logs/Scare_*.png, Logs/ScareCheck.txt
+    // Never starts a new game, so the player's checkpoint save is not touched.
+    public static class ScareCheck
+    {
+        const string Flag = "AfterHours.ScareCheck", Log = "Logs/ScareCheck.txt";
+
+        public static void Batch()
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Environment/AfterHours_FullGame_EnvironmentPass.unity");
+            File.WriteAllText(Log, ""); SessionState.SetBool(Flag, true); EditorApplication.EnterPlaymode();
+        }
+
+        [InitializeOnLoadMethod]
+        static void Hook()
+        {
+            EditorApplication.playModeStateChanged += s =>
+            {
+                if (!SessionState.GetBool(Flag, false)) return;
+                if (s == PlayModeStateChange.EnteredPlayMode) EditorApplication.delayCall += () => CampaignDirector.Instance.StartCoroutine(Guard());
+                if (s == PlayModeStateChange.EnteredEditMode)
+                {
+                    SessionState.EraseBool(Flag);
+                    if (Application.isBatchMode) EditorApplication.Exit(File.ReadAllText(Log).Contains("SCARE PASS") ? 0 : 1);
+                }
+            };
+        }
+
+        static void Note(string s) => File.AppendAllText(Log, s + "\n");
+        static bool failed;
+
+        static IEnumerator Guard()
+        {
+            var run = Run(); failed = false;
+            while (true)
+            {
+                bool more;
+                try { more = run.MoveNext(); } catch (Exception e) { Note("STOP " + e); failed = true; break; }
+                if (!more) break;
+                yield return run.Current;
+            }
+            Time.captureDeltaTime = 0; Note(failed ? "SCARE FAIL" : "SCARE PASS"); EditorApplication.ExitPlaymode();
+        }
+
+        static IEnumerator Run()
+        {
+            for (int i = 0; i < 5; i++) yield return null;
+            var game = CampaignDirector.Instance; Time.captureDeltaTime = 1 / 60f; game.Inventory.Add("phone"); game.SetScreen(CampaignDirector.Screen.Game);   // no phone, no torch
+            // id, nearest allowed distance to still count as "close" (m), player speed forwards while it plays
+            foreach (var (id, near, speed) in new[] { ("H04", 1.1f, 0f), ("H04", 1.1f, 4.5f), ("H06", 1.6f, 0f), ("H08", 2.2f, 0f), ("H11", 2.7f, 0f), ("H13", 1.3f, 0f), ("H14", 1.1f, 0f), ("H14", 1.1f, 4.5f) })
+            {
+                var binding = Array.Find(game.horror.bindings, b => b.id == id); var who = binding.shadow; Vector3 at, look; int floor;
+                if (id == "H13") { at = new Vector3(-31.35f, BuildingLayout.Y(3), -17.6f); look = at + Vector3.forward; floor = 3; }
+                else
+                {
+                    HorrorZone zone = null; foreach (var z in Object.FindObjectsByType<HorrorZone>()) if (z.eventId == id) zone = z;
+                    at = zone.transform.position; look = zone.lookTarget.position; floor = zone.floor < 0 ? 3 : zone.floor;
+                }
+                typeof(CampaignDirector).GetProperty("CurrentFloor").SetValue(game, floor);
+                var flat = look - at; flat.y = 0; float yaw = Quaternion.LookRotation(flat).eulerAngles.y; game.player.Teleport(at, yaw); game.player.flashlight.enabled = true;
+                for (int i = 0; i < 20; i++) yield return null;
+                var home = who.transform.position; game.horror.Play(id, at); var eye = game.player.view; var mover = game.player.GetComponent<CharacterController>();
+                float best = 99, centred = 9, seen = 0, visible = 0; string name = id + (speed > 0 ? "_running" : "");
+                for (float t = 0; t < 14 && (t < .3f || game.horror.IsEventRunning); t += Time.deltaTime)
+                {
+                    if (id == "H13" && t > 2.2f && t < 2.6f) game.player.transform.rotation = Quaternion.Euler(0, yaw + 180 * Mathf.InverseLerp(2.2f, 2.55f, t), 0);   // the player turns round
+                    if (speed > 0 && mover.enabled) mover.Move(game.player.transform.forward * speed * Time.deltaTime);
+                    yield return null;
+                    if (!who.activeInHierarchy || !game.player.flashlight.enabled) continue;
+                    var face = id == "H08" ? binding.screen.bounds.center : Array.Find(who.GetComponentsInChildren<Transform>(), x => x.name == "head").position + Vector3.up * .1f;   // the face itself must be in view
+                    var head = face; var gap = (id == "H08" ? face : who.transform.position) - game.player.transform.position; gap.y = 0; visible += Time.deltaTime;
+                    var v = eye.WorldToViewportPoint(head); bool onScreen = v.z > 0 && v.x > .05f && v.x < .95f && v.y > .05f && v.y < .95f;
+                    if (onScreen && Physics.Linecast(eye.transform.position, head, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(who.transform) && !hit.transform.IsChildOf(game.player.transform) && id != "H08" && id != "H06") onScreen = false;
+                    if (!onScreen) continue;
+                    seen += Time.deltaTime; float off = new Vector2(v.x - .5f, v.y - .5f).magnitude; bool better = off < centred - .03f; centred = Mathf.Min(centred, off);
+                    if (gap.magnitude < best - .02f || better || ((id == "H08" || id == "H13") && seen < .5f)) { best = Mathf.Min(best, gap.magnitude); Shoot(eye, "Scare_" + name); }
+                }
+                bool ok = best <= near && best >= .6f && seen >= .25f; failed |= !ok;
+                Note($"{(ok ? "ok   " : "FAIL ")} {name}: nearest {best:F2} m (limit {near:F1}), seen for {seen:F2} s of {visible:F2} s lit");
+                who.transform.position = home; while (game.horror.IsEventRunning) yield return null;
+            }
+        }
+
+        static void Shoot(Camera cam, string name)
+        {
+            var rt = new RenderTexture(1280, 720, 24); var old = cam.targetTexture; cam.targetTexture = rt; cam.Render();
+            RenderTexture.active = rt; var t = new Texture2D(1280, 720, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); t.Apply();
+            File.WriteAllBytes("Logs/" + name + ".png", t.EncodeToPNG()); RenderTexture.active = null; cam.targetTexture = old; Object.DestroyImmediate(t); rt.Release();
+        }
+    }
+}

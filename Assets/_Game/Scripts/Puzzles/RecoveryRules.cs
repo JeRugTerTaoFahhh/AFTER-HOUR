@@ -5,11 +5,11 @@ namespace AfterHours
     {
         public int stage,fault=-1,management,device,hints;
         public bool power,isolated=true;
-        public int[] ports={0,1,2};
+        public int[] ports={-1,-1,-1};   // all three leads start out pulled
     }
     public static class RecoveryRules
     {
-        public static readonly string[] PortNames={"P07 / workstation bank / segment 20","P11 / storage vault / segment 30","P03 / perimeter gateway / segment 10"};
+        // Port index: 0 = P07 workstation bank (segment 20), 1 = P11 storage vault (30), 2 = P03 perimeter gateway (10).
         static readonly string[] Roles={"workstation","storage","gateway"};
         static readonly string[] Required={"gateway","workstation","storage"};
         public static bool Diagnose(bool power,int fault)=>power&&fault==1;

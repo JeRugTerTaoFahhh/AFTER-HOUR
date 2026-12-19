@@ -98,6 +98,12 @@ namespace AfterHours.Editor
             if(name=="Floor"||name=="Wall") { m.mainTexture=SurfaceTexture(name,color);m.color=Color.white; }
             AssetDatabase.CreateAsset(m,path);return m;
         }
+        // The picture on the haunted monitor gives its own light; HorrorEventManager feeds it at run time.
+        static Material ScreenFace()
+        {
+            string path=Root+"/Materials/Campaign_MonitorFace.mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);if(m!=null)return m;
+            m=new Material(Shader.Find("Universal Render Pipeline/Unlit"));m.color=new Color(1.25f,1.25f,1.25f);AssetDatabase.CreateAsset(m,path);return m;
+        }
         static Texture2D SurfaceTexture(string name,Color baseColor)
         {
             string path=Root+"/Materials/Campaign_"+name+"Texture.asset";var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(path);if(texture!=null)return texture;
@@ -589,7 +595,8 @@ namespace AfterHours.Editor
             float labDoor=BuildingLayout.X(room.doors.First(d=>d.side==DoorPlacement.Side.South&&!d.passageOnly).pixel);
             Fixture("NoticeLights","Notice / lights",new Vector3(labDoor+.95f,y+1.5f,south+.08f),180,group);
             Fixture("NoticeNoFood","Notice / food",new Vector3(labDoor+1.25f,y+1.5f,south+.08f),180,group);
-            Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,6.2f),90,group);
+            // South of the server-room doorway (z 5.8-7.0 in this wall): at 6.2 it hung in the open door.
+            Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,4.7f),90,group);
             foreach(float z in new[]{7.6f,9.8f,12.0f})
             {
                 foreach(var (from,to) in new[]{(left+.6f,aisleWest),(aisleEast,right-1.2f)})
@@ -601,7 +608,7 @@ namespace AfterHours.Editor
                         var labChair=Instantiate(labChairPrefab,new Vector3(x,y,z-.62f),group,180);UniversityProps.Leave(labChair,labRng);
                         if(labRng.NextDouble()<.08) UniversityProps.Model(labRng.Next(2)==0?"BackpackNavy":"BackpackGrey","Backpack",labChair.transform.GetChild(0),new Vector3(.38f,0,.1f),labRng.Next(-30,30));
                         if(labRng.NextDouble()<.15) UniversityProps.Model("PaperSheets","Handout",station.transform,new Vector3(.42f,.751f,.12f),labRng.Next(-30,30));
-                        if(hauntedMonitor==null&&z==9.8f&&from==aisleEast)
+                        if(hauntedMonitor==null&&z==7.6f&&from==aisleEast&&x>from+1.2f)
                         {
                             // The haunted screen is this station's own monitor panel; it must not be static-batched because H08 swaps its material.
                             hauntedMonitor=UniversityProps.Part(station,"Screen");if(hauntedMonitor==null) throw new InvalidOperationException("Lab workstation has no Screen part.");
@@ -802,28 +809,30 @@ namespace AfterHours.Editor
             Bind("H01",roomLights["2_class_a"].ToArray());Zone("H01",2,new Vector3(startDoor,0,BuildingLayout.CorridorNorth+.8f),CampaignStage.Explore,1.8f);
             var chair=Instantiate(chairPrefab,new Vector3(-29,0,1.2f),roots[2],20);Bind("H02",null,null,chair.transform);Zone("H02",2,new Vector3(-27,0,mid),CampaignStage.Explore,2);
             Zone("H03",2,new Vector3(-5,0,5),CampaignStage.Explore,3,true);
-            var shadow=Professor("H04 shadow",new Vector3(30,y,mid+.6f),roots[5]);Bind("H04",new[]{NearestLight(roots[5],new Vector3(30,y,mid))},shadow);Zone("H04",5,new Vector3(24,y,mid),CampaignStage.ResearchNotice,5).lookTarget=shadow.transform;
+            var shadow=Professor("H04 shadow",new Vector3(30,y,mid+.6f),roots[5]);Bind("H04",new[]{NearestLight(roots[5],new Vector3(30,y,mid))},shadow);Zone("H04",5,new Vector3(27,y,mid),CampaignStage.ResearchNotice,1.9f).lookTarget=shadow.transform;
             Bind("H05",new[]{NearestLight(roots[5],new Vector3(42,y,mid))});
             float classE=BuildingLayout.ClassroomDoor(-45+4*BuildingLayout.ClassroomWidth);
-            var classroomShadow=Professor("H06 shadow",new Vector3(classE,y,9),roots[5]);Bind("H06",roomLights["5_class_e"].ToArray(),classroomShadow);
-            var windowZone=Zone("H06",5,new Vector3(classE,y,1.6f),CampaignStage.ResearchNotice,2.5f);windowZone.requireFlashlight=true;windowZone.lookTarget=classroomShadow.transform;
-            var reflection=Professor("H08 reflection / stylized silhouette",hauntedMonitor.transform.position+new Vector3(0,-.25f,-.065f),roots[3]);reflection.transform.localScale=new Vector3(.25f,.25f,.025f);
-            var monitorEvent=Bind("H08",roomLights["3_computer"].ToArray(),reflection);monitorEvent.screen=hauntedMonitor;monitorEvent.screenOn=green;monitorEvent.screenOff=black;
-            var monitorZone=Zone("H08",3,new Vector3(labDoor,c,7),CampaignStage.Network,3.5f);monitorZone.lookTarget=hauntedMonitor.transform;monitorZone.lookHeight=0;
+            var classroomShadow=Professor("H06 shadow",new Vector3(classE,y,4.0f),roots[5]);Bind("H06",roomLights["5_class_e"].ToArray(),classroomShadow);
+            // Right behind the door glass, and only once the player is within arm's reach of the door.
+            var windowZone=Zone("H06",5,new Vector3(classE,y,2.5f),CampaignStage.ResearchNotice,1.25f);windowZone.requireFlashlight=true;windowZone.lookTarget=classroomShadow.transform;
+            var reflection=Professor("H08 face in the monitor",new Vector3(hauntedMonitor.transform.position.x,c,hauntedMonitor.transform.position.z),roots[3]);
+            var monitorEvent=Bind("H08",roomLights["3_computer"].ToArray(),reflection);monitorEvent.screen=hauntedMonitor;monitorEvent.screenOn=green;monitorEvent.screenOff=black;monitorEvent.screenFace=ScreenFace();
+            var monitorZone=Zone("H08",3,hauntedMonitor.transform.position+new Vector3(-.2f,c-hauntedMonitor.transform.position.y,-1.5f),CampaignStage.Network,1.1f);monitorZone.lookTarget=hauntedMonitor.transform;monitorZone.lookHeight=0;
             Bind("H09",roomLights["3_server"].ToArray());Zone("H10",3,new Vector3(labDoor,c,2.2f),CampaignStage.SendHelp,3.5f);
-            // H11: climbing from floor 3, he is standing on the floor 4 landing at the top of the next flight. The stairwell
+            // H11: climbing from floor 3, halfway up the second flight he is standing on its top step, two metres ahead. The stairwell
             // belongs to no floor (FloorVisibility would hide him), so he and his trigger live in their own root.
             var stairRoot=new GameObject("Stairwell apparition").transform;
-            var stairGhost=Professor("H11 stair apparition",new Vector3(-36.7f,BuildingLayout.Y(4),-17.1f),stairRoot);Bind("H11",null,stairGhost);
-            var stairZone=Point("H11 trigger",new Vector3(-37.6f,c+1.8f,-23.1f),stairRoot).gameObject.AddComponent<HorrorZone>();
-            stairZone.eventId="H11";stairZone.floor=-1;stairZone.minimumStage=CampaignStage.Explore;stairZone.radius=1.9f;stairZone.lookTarget=stairGhost.transform;stairZone.lookHeight=1.5f;
-            // H12 (office door bangs once the key cabinet opens) needs no binding. H13: behind the player after the newspaper.
-            Bind("H13",null,Professor("H13 behind you",new Vector3(-24,y,-20),roots[5]));
-            // H14: floor 3, walking to the lab: he stands under a far tube, then the tubes die one by one towards the player.
+            var stairGhost=Professor("H11 stair apparition",new Vector3(-36.1f,BuildingLayout.Y(4),-18.75f),stairRoot);Bind("H11",null,stairGhost);
+            var stairZone=Point("H11 trigger",new Vector3(-36.1f,c+2.7f,-21.1f),stairRoot).gameObject.AddComponent<HorrorZone>();
+            stairZone.eventId="H11";stairZone.floor=-1;stairZone.minimumStage=CampaignStage.Explore;stairZone.radius=1.1f;stairZone.lookTarget=stairGhost.transform;stairZone.lookHeight=1.5f;
+            // H12 (office door bangs once the key cabinet opens) needs no binding. H13: behind the player after the newspaper (floor 3).
+            Bind("H13",null,Professor("H13 behind you",new Vector3(-31,c,-18.4f),roots[3]));
+            // H14: floor 3, walking to the lab: he stands under a tube eight metres off, the tubes die one by one
+            // towards the player, and when the torch comes back he is an arm's length away.
             var corridorLights=new List<Light>();
             foreach(float x in new[]{5f,-1f,-7f,-13f}){var l=NearestLight(roots[3],new Vector3(x,c+2.8f,mid));if(l!=null&&!corridorLights.Contains(l))corridorLights.Add(l);}
-            var corridorGhost=Professor("H14 corridor figure",new Vector3(5,c,mid),roots[3]);Bind("H14",corridorLights.ToArray(),corridorGhost);
-            var corridorZone=Zone("H14",3,new Vector3(-15,c,mid),CampaignStage.Network,2.6f);corridorZone.lookTarget=corridorGhost.transform;corridorZone.lookHeight=1.5f;
+            var corridorGhost=Professor("H14 corridor figure",new Vector3(-5.5f,c,mid),roots[3]);Bind("H14",corridorLights.ToArray(),corridorGhost);
+            var corridorZone=Zone("H14",3,new Vector3(-13.5f,c,mid),CampaignStage.Network,2);corridorZone.lookTarget=corridorGhost.transform;corridorZone.lookHeight=1.5f;
         }
         // Grey steel key cabinet on the lobby side of the office's west wall, north of the door (the door plate is south of it).
         public const float KeyCabinetZ=-18.9f;
@@ -869,13 +878,18 @@ namespace AfterHours.Editor
                 Printed("TapedA4","Merit-making notice","Merit",new Vector3(-23.65f,y2+1.45f,-21.92f),180,roots[2]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
             // F5 stair lobby: Building Services' memo to the night cleaners, next to the handwritten warning.
             Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
-                "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nStamped CONFIDENTIAL. In red pen at the bottom: \"No. 3 is real.\"",
+                "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nIn red pen at the bottom: \"No. 3 is real.\"",
                 Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
-            // F5 lobby bench: the local paper from the morning after the fire, kept by someone, 417 written on it. Laid along the
-            // seat (a full broadsheet is deeper than the bench). E holds it up; the description gives only what matters to the story.
+            // F3 stair lobby, on a bench right beside the exit door (the way in and out of the floor): the local paper from the morning
+            // after the fire, kept by someone, 417 written on it. Laid along the seat (a full broadsheet is deeper than the bench).
+            // E holds it up; the description gives only what matters to the story. This bench has a seat-high collider and a separate
+            // backrest: the usual bench box is taller than the paper and would swallow the player's interaction ray.
+            float y3=BuildingLayout.Y(3);
+            var exitBench=Prop("CorridorBench","Bench / exit",new Vector3(-31.6f,y3,-16.7f),0,roots[3],new Vector3(0,.22f,0),new Vector3(1.8f,.44f,.44f));
+            var backrest=exitBench.AddComponent<BoxCollider>();backrest.center=new Vector3(0,.64f,.19f);backrest.size=new Vector3(1.8f,.4f,.06f);
             Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
                 "<color=#E67A2E>THE NEWS</color>\nFire in an engineering lab. A lecturer died inside the room; four students got out alive.\n\n<color=#E67A2E>WHERE</color>\nPower laboratory EE-417, 4th floor, Electrical Engineering building.\n\n<color=#E67A2E>WHO</color>\nAsst. Prof. Dr. Prasert Sriwongchai, 58. He was found inside the lab.\nFour third-year students escaped through a window. None of them will talk about that night.\n\n<color=#E67A2E>WHEN AND WHY</color>\nThe night of 11 December 2567. Police blame a short circuit. Floor 4 has been closed ever since.\n\n<color=#E67A2E>WRITTEN ON IT IN BLUE PEN</color>\n\"417\"\n\"We shut the door behind us.\"",
-                Fixture("Newspaper","Old newspaper",new Vector3(-24.95f,y5+.451f,-21.615f),93,roots[5]),new Vector3(0,.015f,0),new Vector3(.42f,.035f,.59f),"Newspaper");
+                Fixture("Newspaper","Old newspaper",new Vector3(-31.35f,y3+.451f,-16.705f),-87,roots[3]),new Vector3(0,.025f,0),new Vector3(.42f,.055f,.59f),"Newspaper");
             // F5 T branch study table: a student's lecture notebook, left open at the last page he wrote.
             Readable("student_note","Read open notebook","Lecture notebook (EE301)",
                 "A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:\n\"can't hand in the 417 lab any more / the professor isn't here any more\"\n\nThe facing page, written fast:\nThat night the four of us were in lab 417.\nThe professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast.\nWe broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\n\nPhuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\n- Ton",

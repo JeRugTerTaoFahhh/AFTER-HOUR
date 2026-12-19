@@ -385,16 +385,46 @@ MonoBehaviour:
     author: mikeask
     license: CC0
     licenseVerified: 1
+  - cue: door_locked
+    clip: {fileID: 8300000, guid: 71962c91642fd9446b6183490fb4b005, type: 3}
+    sourceUrl: supplied by the project owner (lock door.MP3)
+    author: project owner
+    license: Owner-supplied (origin not stated)
+    licenseVerified: 1
   - cue: sting
-    clip: {fileID: 8300000, guid: 9ce765703bb94e74d9d27306f2d6eaaa, type: 3}
-    sourceUrl: https://kenney.nl/assets/impact-sounds
-    author: Kenney
+    clip: {fileID: 8300000, guid: eb91135a7dea94641b8d09b0f8aa1511, type: 3}
+    sourceUrl: https://opengameart.org/content/80-cc0-creature-sfx
+    author: rubberduck
     license: CC0
     licenseVerified: 1
   - cue: sting
-    clip: {fileID: 8300000, guid: 6b3766df3e7ca754b9fba5f8337a0c0d, type: 3}
-    sourceUrl: https://kenney.nl/assets/impact-sounds
-    author: Kenney
+    clip: {fileID: 8300000, guid: 2d650b97e49774347b10fa221a796b83, type: 3}
+    sourceUrl: https://opengameart.org/content/80-cc0-creature-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: sting
+    clip: {fileID: 8300000, guid: 08b95f7d66c8a6f4da282935965dadc0, type: 3}
+    sourceUrl: https://opengameart.org/content/80-cc0-creature-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: sting
+    clip: {fileID: 8300000, guid: 6f43f95f38ff88e46aadfde1bddb71fa, type: 3}
+    sourceUrl: https://opengameart.org/content/80-cc0-creature-sfx
+    author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: impact
+    clip: {fileID: 8300000, guid: a1d25b0bf4d9b8c499595c32cfd65ecf, type: 3}
+    sourceUrl: https://opengameart.org/content/horror-hit-soundpack-1
+    author: psychhead_
+    license: CC0
+    licenseVerified: 1
+  - cue: impact
+    clip: {fileID: 8300000, guid: 2a33446d04a89f040962c787ebd83dd6, type: 3}
+    sourceUrl: https://opengameart.org/content/horror-hit-soundpack-1
+    author: psychhead_
     license: CC0
     licenseVerified: 1
   - cue: chase_tension

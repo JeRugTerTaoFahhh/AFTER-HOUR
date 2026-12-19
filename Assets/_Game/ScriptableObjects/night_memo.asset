@@ -30,5 +30,6 @@ MonoBehaviour:
     5. Do not open the key cabinet outside the department office on floor 5.
 
 
-    Stamped CONFIDENTIAL. In red pen at the bottom: "No. 3 is real."'
+    In red pen at the bottom: "No. 3 is real."'
   image: {fileID: 2800000, guid: bac79e96c02850941b6786f28cc6bd80, type: 3}
+  model: {fileID: 0}

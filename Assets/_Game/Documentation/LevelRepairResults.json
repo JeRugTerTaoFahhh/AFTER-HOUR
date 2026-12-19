@@ -1,8 +1,8 @@
 {
     "scene": "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity",
-    "timeUtc": "2026-12-19T05:37:52.7882888Z",
+    "timeUtc": "2026-12-19T11:20:50.4783159Z",
     "phase": "Validation complete; results are geometry/navigation checks, not Play Mode acceptance",
-    "backup": "Backups/BeforeTechnicalRepair_20261219_053751077.unity",
+    "backup": "Backups/BeforeTechnicalRepair_20261219_112049047.unity",
     "sceneSaved": true,
     "navMeshRebuilt": true,
     "playModeTested": false,

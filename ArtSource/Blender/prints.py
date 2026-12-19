@@ -1126,7 +1126,6 @@ def night_memo(w, h):
     p_text('จึงเรียนมาเพื่อโปรดทราบและถือปฏิบัติโดยเคร่งครัด', .0076, INK, -w / 2 + .03, top - .21, w, 'LEFT', font=SR)
     signature(.04, -h / 2 + .06, .05, 48)
     p_text('หัวหน้างานอาคารสถานที่', .007, INK, .04, -h / 2 + .036, .1, font=SR)
-    stamp('ลับ', w / 2 - .04, top - .03, .014, -.15)
     o = p_hand('ข้อ 3 เรื่องจริง', .011, (.45, .04, .04), -w / 2 + .05, -h / 2 + .04, .09, font=M, seed=880, slant=.06); o.rotation_euler.z = .12
 make_print('NightMemo', .21, .297, WHITE, night_memo, ppm=6800, post=chain(copier(524, .9, (1 / 3, 2 / 3)), paper(.3, 524)))
 

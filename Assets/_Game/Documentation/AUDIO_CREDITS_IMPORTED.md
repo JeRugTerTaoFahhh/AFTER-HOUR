@@ -66,8 +66,13 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | ghost_patrol_breath | ghost_breath_slow.wav | qubodup | CC0 | https://opengameart.org/content/ghost-breath |
 | breath | breath_1.wav | qubodup | CC0 | https://opengameart.org/content/ghost-breath |
 | ghost_heavy_breath | ghost_breath_heavy.wav | mikeask | CC0 | https://opengameart.org/content/breathing-tired |
-| sting | scare_hit_1.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
-| sting | scare_hit_2.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
+| door_locked | door_locked_rattle.wav | project owner | Owner-supplied (origin not stated) | supplied by the project owner (lock door.MP3) |
+| sting | scare_scream_1.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
+| sting | scare_scream_2.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
+| sting | scare_scream_3.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
+| sting | scare_scream_4.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
+| impact | scare_impact_1.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
+| impact | scare_impact_2.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
 | chase_tension | chase_tension_eerie.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | night_ambience | night_room_tone.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | fan | fan_server_loop.wav | Kresiek The Furry | CC0 | https://opengameart.org/content/sound-effect-large-fan-loop |
