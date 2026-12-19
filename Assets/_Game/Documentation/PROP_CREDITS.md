@@ -1,4 +1,4 @@
-﻿# Prop credits: scanned models and wear textures
+# Prop credits: scanned models and wear textures
 
 The furniture and fittings below are real-world scans (CC0). The pipeline imports them from `ArtSource/Downloads` in
 `ArtSource/Blender/build_props.py` (`scanned()`), and the wear maps feed the procedural finishes in `prop_textures.py`.
@@ -49,3 +49,22 @@ real-size copies are made by `ArtSource/Blender/meshy_prep.py` into `ArtSource/M
 | Seated Buddha, Maravijaya, worn gilt | ArtSource/Meshy/BuddhaMeshy/BuddhaMeshy.glb | 1,117,628 -> 20,000 | 19 cm tall |
 | Marigold and jasmine garland with rose tassel | ArtSource/Meshy/MarigoldGarland/MarigoldGarland.glb | 7,931,424 -> 20,000 | 42 cm long |
 | Steel tray with bananas and oranges | ArtSource/Meshy/FruitOffering/FruitOffering.glb | 1,224,342 -> 15,000 | 30 cm across |
+
+
+## Fonts (SIL Open Font License 1.1)
+
+Fonts are used only to draw lettering into print images (`ArtSource/Blender/prints.py` and previews); no font file ships in the game.
+Licence texts sit beside the fonts in `ArtSource/Fonts/OFL_*.txt`. Downloaded zips stay in `ArtSource/Downloads/notofonts/`.
+
+| Font | Files in ArtSource/Fonts | Source | Licence |
+|---|---|---|---|
+| Sarabun | Sarabun-Regular, Sarabun-Bold | Cadson Demak, Google Fonts | OFL 1.1 |
+| Kanit | Kanit-Bold | Cadson Demak, Google Fonts | OFL 1.1 |
+| Sriracha, Mali | Sriracha-Regular, Mali-Regular | Cadson Demak, Google Fonts | OFL 1.1 |
+| Noto Sans Thai v2.002 | NotoSansThai-{ExtraCondensedBlack, ExtraCondensedBold, CondensedBlack, CondensedBold, SemiCondensedBold} | The Noto Project Authors, https://github.com/notofonts/thai (downloaded 2026-12-18) | OFL 1.1 |
+| Noto Sans Thai Looped v2.000 | NotoSansThaiLooped-{Condensed, CondensedBold, SemiCondensed, SemiCondensedBold} | The Noto Project Authors, https://github.com/notofonts/thai (downloaded 2026-12-18) | OFL 1.1 |
+
+## Newspaper (F5)
+
+- Front page: AI-generated picture supplied by the project owner (`ArtSource/Handmade/src/newspaper_reference.webp`), straightened and used as the page texture.
+- Back page and 3D model: made for this project (Noto Thai fonts, see above).

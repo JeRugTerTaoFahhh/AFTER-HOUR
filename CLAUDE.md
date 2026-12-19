@@ -63,6 +63,8 @@ Rules for each file:
 
 Example: `src/buddha_seated.py` builds `BuddhaSeated.glb`, a Maravijaya statue about 19 cm tall, placed by `shrine_shelf()`. Re-run that script, then `build_props.py`.
 
+Example: `src/newspaper_stack.py` builds `NewspaperStack.glb` from the owner's picture `src/newspaper_reference.webp`. Its materials are named after two prints (`Print_Newspaper`, `Print_NewspaperBack`), which `prints.py` copies in with `picture_print`. The back page is typeset by `ArtSource/Previews/Newspaper/newspaper_back.py`.
+
 ## How to build and check
 
 Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe`. Blender is `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
@@ -91,6 +93,8 @@ Never promote after a failed or stale walk.
 - `AfterHours.Editor.SpotProbe.Props`: in-game close-ups of key props → `Logs/SpotProps_<name>.png`.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
 - `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
+
+**Reading UI**: a `CampaignDocument` with a `model` (last argument of `Readable`) is held up and turned by the player (`DocumentInspector`), and its body is the description. `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`.
 
 Look at the PNGs with the Read tool before claiming something looks right.
 
@@ -153,6 +157,7 @@ Generated outputs (FBX, textures, scenes) **are** tracked. So after a regenerati
 
 `.claude/agents/` holds specialists:
 - `prop-artist`: Blender models and textures.
+- `image-artist`: photoreal pictures and prints (press photos, ID photos, newspapers, notices, phone screen). Renders previews to `ArtSource/Previews/` first; puts images in the game only when asked.
 - `level-builder`: map, placement, regeneration.
 - `qa-tester`: read-only checks and reports.
 

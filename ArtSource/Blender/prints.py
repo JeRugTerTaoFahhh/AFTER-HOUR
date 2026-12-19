@@ -111,17 +111,6 @@ def photo(name, aspect, bw=False, contrast=1.0, grain=.02, seed=0):
     return np.clip(a, 0, 1)
 
 
-def halftone(img, cell=4.0, angle=45, k=3):
-    """Newsprint screen: the photo as black ink dots on a rotated grid, dot size by darkness (at k x the source size)."""
-    h, w = img.shape[:2]; big = np.repeat(np.repeat(img[..., :3].mean(axis=2), k, 0), k, 1)
-    yy, xx = np.mgrid[0:h * k, 0:w * k].astype(np.float32); t = np.radians(angle)
-    u = (xx * np.cos(t) - yy * np.sin(t)) / (cell * k); v = (xx * np.sin(t) + yy * np.cos(t)) / (cell * k)
-    dot = (np.cos(2 * np.pi * u) + np.cos(2 * np.pi * v)) * .25 + .5          # 0..1 screen
-    ink = np.clip(((1 - big) - (1 - dot)) * 6 + .5, 0, 1)                     # soft-edged dots
-    out = np.ones((h * k, w * k, 4), np.float32); out[..., :3] = (1 - ink * .88)[..., None] * np.array([.93, .91, .86])
-    return out
-
-
 # Plausible Thai body copy for columns and paragraphs too small to read in the world (fictional, no real names).
 FILLER = ('ด้านเจ้าหน้าที่ตำรวจสถานีตำรวจภูธรท้องที่ได้รับแจ้งเหตุเมื่อเวลาประมาณ 21.40 น. จึงประสานรถดับเพลิง '
           'จำนวน 4 คันเข้าระงับเหตุ ใช้เวลากว่า 40 นาทีจึงสามารถควบคุมเพลิงไว้ได้ เบื้องต้นคาดว่าเกิดจากไฟฟ้าลัดวงจร '
@@ -1077,59 +1066,9 @@ def key_log(w, h):
 make_print('KeyLog', .21, .297, PAPER, key_log, ppm=6800, post=chain(copier(520, .8), paper(.4, 520)))
 
 
-def smoke_photo(n=400, seed=0):
-    """Night press photo of the fire: the building face in floodlight from below, one fourth-floor window burning with
-    a glow round it, a smoke plume rising lit from beneath, a fire-truck ladder and onlookers in silhouette."""
-    W = int(n * 1.4); yy, xx = np.mgrid[0:n, 0:W] / n
-    img = np.ones((n, W, 4)); g = .12 + .1 * yy                                   # night sky, lighter at the horizon? no: city glow below
-    g = .16 - .08 * yy
-    bld = (xx > .1) & (xx < 1.3) & (yy < .7)
-    g = np.where(bld, .3 - .22 * yy + .04 * _fbm(n, W, seed + 1, 8, 3), g)       # facade floodlit from the street
-    for gx in np.arange(.16, 1.26, .085):
-        for gy in (.1, .25, .4, .55):
-            win = (abs(xx - gx) < .026) & (abs(yy - gy) < .038); g = np.where(win & bld, .08, g)
-    fx, fy = .73, .55
-    glow = np.exp(-(((xx - fx) / .12) ** 2 + ((yy - fy) / .1) ** 2)); g = g + .55 * glow
-    fire = (abs(xx - fx) < .026) & (abs(yy - fy) < .038); g = np.where(fire, 1.0, g)
-    plume = np.clip(_fbm(n, W, seed, 4, 5) * 1.7 - .5, 0, 1) * np.clip((yy - fy) * 4, 0, 1) * np.exp(-((xx - fx - (yy - fy) * .5) / (.12 + (yy - fy) * .5)) ** 2)
-    g = g * (1 - plume * .75) + (.55 + .3 * np.clip(1 - (yy - fy) * 2, 0, 1)) * plume * .75
-    ladder = (abs((xx - .35) - (yy - .05) * .9) < .012) & (yy > .05) & (yy < .5)  # aerial ladder up to the third floor
-    truck = (xx > .18) & (xx < .55) & (yy < .1)
-    g = np.where(ladder | truck, .04, g)
-    for k in range(9):                                                           # onlookers along the bottom edge
-        r = random.Random(seed + k); cx = r.uniform(.6, 1.35); hh = r.uniform(.07, .1)
-        body = (((xx - cx) / .022) ** 2 + ((yy - hh * .45) / (hh * .5)) ** 2 < 1) | (((xx - cx) / .013) ** 2 + ((yy - hh) / .016) ** 2 < 1)
-        g = np.where(body, .03, g)
-    img[..., :3] = np.clip(g, 0, 1)[..., None] + np.random.default_rng(seed).normal(0, .03, (n, W, 1))
-    return np.clip(img, 0, 1)
-
-
-def newspaper(w, h):
-    """Front half of an old (fictional) regional daily, folded once, kept since the fire."""
-    top = h / 2
-    p_rect(0, top - .028, w - .016, .046, INK)
-    p_text('นครข่าว', .03, WHITE, -w / 2 + .02, top - .026, .14, 'LEFT', font=K)
-    p_text('ฉบับวันพฤหัสบดีที่ 12 ธันวาคม พ.ศ. 2567  ·  ราคา 10 บาท', .0058, PALE, w / 2 - .016, top - .04, .14, 'RIGHT', font=SR)
-    p_text('ไฟไหม้แล็บตึกวิศวฯ', .028, RED, 0, top - .074, w - .03, font=K)
-    p_text('อาจารย์ดับคาห้อง นศ. 4 คนหนีรอด', .019, INK, 0, top - .102, w - .03, font=K)
-    p_image(-.045, top - .168, .17, .12, halftone(smoke_photo(seed=5), 2.4, k=2)); p_box(-.045, top - .168, .17, .12, .0012, INK)
-    p_text('เพลิงลุกไหม้ห้องปฏิบัติการไฟฟ้ากำลัง EE-417 ชั้น 4 ช่วงค่ำวันที่ 11 ธ.ค.', .0058, INK, -.045, top - .236, .17, font=SB)
-    col = w / 2 - .065
-    # The dead lecturer's staff-card photo, screened for newsprint, above his caption.
-    p_image(col + .026, top - .14, .044, .055, halftone(photo('Prasert', .8, bw=True, contrast=1.2), 2.6)); p_box(col + .026, top - .14, .044, .055, .0006, INK)
-    p_para(['ผศ.ดร.ประเสริฐ ศรีวงศ์ชัย', 'อายุ 58 ปี อาจารย์ประจำ', 'ภาควิชาวิศวกรรมไฟฟ้า'], .0058, INK, col, top - .176, .055, .0092, font=SB)
-    body_text(col, top - .207, .052, 6, .0072, .0042, seed=11)
-    p_text('นศ. ปี 3 จำนวน 4 คนที่อยู่ในห้องขณะเกิดเหตุ', .0075, INK, -w / 2 + .015, -.056, w - .03, 'LEFT', font=SB)
-    p_text('หนีออกมาได้ทางหน้าต่าง ตร.เร่งตรวจสอบสาเหตุ คาดไฟฟ้าลัดวงจร', .0075, INK, -w / 2 + .015, -.069, w - .03, 'LEFT', font=SB)
-    for c in range(3): body_text(-w / 2 + .015 + c * .09, -.086, .084, 14, .0072, .0042, seed=20 + c * 5)
-    p_line([(-w / 2 + .01, -.193), (w / 2 - .01, -.193)], .0008, INK)
-    body_text(-w / 2 + .015, -.199, w - .03, 1, .0072, .0042, seed=30, last=.8)
-    # Someone ringed the room number in pen and wrote over the photo.
-    p_box(-.03, top - .236, .028, .011, .0009, PEN)
-    o = p_hand('417', .012, PEN, .045, top - .214, .04, 'LEFT', font=M, seed=811); o.rotation_euler.z = .2
-    # Written across the dark photo in correction pen, the only thing that shows on it.
-    o = p_hand('เราปิดประตูตามหลัง', .017, (.96, .96, .93), -.05, top - .2, .16, 'CENTER', font=FONT_H, seed=812, slant=.15, wobble=1.8); o.rotation_euler.z = .05
-make_print('Newspaper', .29, .40, (.90, .88, .82), newspaper, ppm=5100, post=chain(copier(521, .5, (.5,), .2), paper(.85, 521, .03)))
+# The old newspaper of F5: front page from the owner's picture, back page typeset (see ArtSource/Handmade/src/newspaper_stack.py).
+picture_print('Newspaper', ROOT / 'ArtSource/Handmade/src/NewspaperPage.png')
+picture_print('NewspaperBack', ROOT / 'ArtSource/Handmade/src/NewspaperBackPage.png')
 
 
 def merit(w, h):

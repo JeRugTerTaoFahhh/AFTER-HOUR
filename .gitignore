@@ -50,3 +50,12 @@ __pycache__/
 
 # --- Personal Claude settings ---
 .claude/settings.local.json
+
+# --- Rendered design previews (the scripts that make them are tracked) ---
+/ArtSource/Previews/**/*.png
+/ArtSource/Previews/**/*.webp
+/ArtSource/Previews/**/*.glb
+!/ArtSource/Previews/Newspaper/Portraits/*.png
+
+# --- Unpacked font archives (the zips and the fonts in use are tracked) ---
+/ArtSource/Downloads/notofonts/*/

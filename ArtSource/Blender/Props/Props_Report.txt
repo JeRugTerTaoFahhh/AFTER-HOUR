@@ -55,7 +55,7 @@ WaterDispenser	664 tris
 KeyCabinet	6200 tris
 KeyCabinetDoor	460 tris
 OfficeKey	424 tris
-Newspaper	876 tris
+Newspaper	5812 tris
 OpenNotebook	326 tris
 TapedA4Folded	1156 tris
 RecordsFile	668 tris

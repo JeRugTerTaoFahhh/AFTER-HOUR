@@ -437,6 +437,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_NewspaperBack
+    second: {fileID: 2100000, guid: 8370a7bdb309f2645a1aa0820a4412fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_NightMemo
     second: {fileID: 2100000, guid: 6502eebe7082aa8498a7fa76a7555c2f, type: 2}
   - first:

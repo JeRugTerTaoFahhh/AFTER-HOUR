@@ -40,6 +40,7 @@ namespace AfterHours
         public string NoteTitle { get; private set; }
         public string NoteBody { get; private set; }
         public Texture2D NoteImage { get; private set; }
+        public GameObject NoteModel { get; private set; }
         [Tooltip("Lock-screen wallpaper of the player's phone (Prints/Phone_Lock).")] public Texture2D phoneWallpaper;
         public string Subtitle { get; private set; }
         public float Fade { get; private set; }
@@ -281,7 +282,7 @@ namespace AfterHours
         public void ReadNote(string id,CampaignDocument doc)
         {
             if (doc == null) return;
-            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; NoteImage=doc.image; lastNote=id; SetScreen(Screen.Note);
+            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
             if (id == "research_notice")
             {
                 Advance(CampaignStage.OfficeKey);
@@ -293,14 +294,14 @@ namespace AfterHours
         public void OpenJournal(CampaignDocument document)
         {
             if(document==null||!Collected.Contains(document.id)) return;
-            NoteTitle=document.title;NoteBody=document.body;NoteImage=document.image;lastNote=null;SetScreen(Screen.Note);
+            NoteTitle=document.title;NoteBody=document.body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
         }
         public void ReadRecords(CampaignDocument doc)
         {
             if (!HasItem("office_key")) return;
             NoteTitle=doc != null ? doc.title : "Missing student records";
             NoteBody=doc != null ? doc.body : "The witnesses never returned.";
-            NoteImage=doc != null ? doc.image : null; lastNote="records";
+            NoteImage=doc != null ? doc.image : null; NoteModel=doc != null ? doc.model : null; lastNote="records";
             if (Stage == CampaignStage.Records)
             {
                 Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;

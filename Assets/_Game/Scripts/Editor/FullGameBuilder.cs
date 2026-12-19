@@ -855,10 +855,10 @@ namespace AfterHours.Editor
                 Printed("TapedA4","Key sign-out sheet","KeyLog",new Vector3(BuildingLayout.OfficeWestF5-.08f,y+1.4f,KeyCabinetZ+.5f),90,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
         }
         // Story paper the player can read: a printed prop with a reading collider and a document for the journal.
-        static CampaignInteractable Readable(string id,string label,string title,string body,GameObject prop,Vector3 center,Vector3 size)
+        static CampaignInteractable Readable(string id,string label,string title,string body,GameObject prop,Vector3 center,Vector3 size,string model=null)
         {
             var c=prop.AddComponent<BoxCollider>();c.center=center;c.size=size;
-            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,title,body);return i;
+            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,title,body,model);return i;
         }
         static void StoryReadables()
         {
@@ -871,10 +871,11 @@ namespace AfterHours.Editor
             Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
                 "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nStamped CONFIDENTIAL. In red pen at the bottom: \"No. 3 is real.\"",
                 Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
-            // F5 lobby bench: the local paper from the morning after the fire, kept by someone, the lab number ringed.
+            // F5 lobby bench: the local paper from the morning after the fire, kept by someone, 417 written on it. Laid along the
+            // seat (a full broadsheet is deeper than the bench). E holds it up; the description gives only what matters to the story.
             Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
-                "NAKHON KHAO - Thursday 12 December 2567\n\nFIRE IN ENGINEERING LAB: LECTURER DIES INSIDE, 4 STUDENTS ESCAPE\n\nFire broke out in power laboratory EE-417 on the 4th floor on the evening of 11 December.\nAsst. Prof. Dr. Prasert Sriwongchai, 58, a lecturer in the Electrical Engineering department, was found dead inside room EE-417.\nFour third-year students who were in the room escaped through a window. Police suspect a short circuit.\n\nSomeone has ringed \"EE-417\" in blue pen and written \"417\" beside the photo.\nAcross the picture, in the same pen: \"We shut the door behind us.\"",
-                Fixture("Newspaper","Old newspaper",new Vector3(-24.85f,y5+.452f,-21.58f),195,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.42f));
+                "<color=#E67A2E>THE NEWS</color>\nFire in an engineering lab. A lecturer died inside the room; four students got out alive.\n\n<color=#E67A2E>WHERE</color>\nPower laboratory EE-417, 4th floor, Electrical Engineering building.\n\n<color=#E67A2E>WHO</color>\nAsst. Prof. Dr. Prasert Sriwongchai, 58. He was found inside the lab.\nFour third-year students escaped through a window. None of them will talk about that night.\n\n<color=#E67A2E>WHEN AND WHY</color>\nThe night of 11 December 2567. Police blame a short circuit. Floor 4 has been closed ever since.\n\n<color=#E67A2E>WRITTEN ON IT IN BLUE PEN</color>\n\"417\"\n\"We shut the door behind us.\"",
+                Fixture("Newspaper","Old newspaper",new Vector3(-24.95f,y5+.451f,-21.615f),93,roots[5]),new Vector3(0,.015f,0),new Vector3(.42f,.035f,.59f),"Newspaper");
             // F5 T branch study table: a student's lecture notebook, left open at the last page he wrote.
             Readable("student_note","Read open notebook","Lecture notebook (EE301)",
                 "A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:\n\"can't hand in the 417 lab any more / the professor isn't here any more\"\n\nThe facing page, written fast:\nThat night the four of us were in lab 417.\nThe professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast.\nWe broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\n\nPhuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\n- Ton",
@@ -888,13 +889,16 @@ namespace AfterHours.Editor
             {"research_notice","ResearchNotice"},{"keybox_log","KeyLog"},{"merit_flyer","Merit"},{"night_memo","NightMemo"},
             {"newspaper_fire","Newspaper"},{"student_note","StudentNote"},{"records","Records"},{"computer_log","MaintLog"}};
         public static Texture2D PrintTexture(string print)=>AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Art/Props/Prints/"+print+".png");
-        static CampaignDocument Document(string id,string title,string body)
+        static CampaignDocument Document(string id,string title,string body,string model=null)
         {
             var image=DocumentPrints.TryGetValue(id,out var print)?PrintTexture(print):null;
             if(print!=null&&image==null) throw new Exception("Story print missing: Art/Props/Prints/"+print+".png (run build_props.py)");
+            // A document with a model is held up and turned round instead of shown as a flat sheet (DocumentInspector).
+            var held=model==null?null:AssetDatabase.LoadAssetAtPath<GameObject>(UniversityProps.Folder+"/"+model+".fbx");
+            if(model!=null&&held==null) throw new Exception("Document model missing: "+model);
             // The builder is the source of truth for story text: an existing asset is brought up to date, not kept stale.
-            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body||doc.image!=image){doc.id=id;doc.title=title;doc.body=body;doc.image=image;EditorUtility.SetDirty(doc);}return doc;}
-            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;doc.image=image;AssetDatabase.CreateAsset(doc,path);return doc;
+            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body||doc.image!=image||doc.model!=held){doc.id=id;doc.title=title;doc.body=body;doc.image=image;doc.model=held;EditorUtility.SetDirty(doc);}return doc;}
+            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;doc.image=image;doc.model=held;AssetDatabase.CreateAsset(doc,path);return doc;
         }
         static CampaignInteractable PickupObject(string id,string name,Vector3 position,Transform parent,Material mat) { var o=Box(name,position,new Vector3(.55f,.04f,.4f),mat,parent);var i=o.AddComponent<CampaignInteractable>();i.id=id;i.displayName=name;i.action=CampaignInteractable.Action.Pickup;return i; }
         static SlicePlayer CreatePlayer(Vector3 position)

@@ -437,6 +437,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_NewspaperBack
+    second: {fileID: 2100000, guid: 8370a7bdb309f2645a1aa0820a4412fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_NightMemo
     second: {fileID: 2100000, guid: 6502eebe7082aa8498a7fa76a7555c2f, type: 2}
   - first:
@@ -719,6 +724,136 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_SandalWhite
     second: {fileID: 2100000, guid: 71cd84fba88c9b641a37de5cde342861, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_BuddhaMeshy
+    second: {fileID: 2100000, guid: ae64a43554d4a97429766cef575ad744, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_MarigoldGarland
+    second: {fileID: 2100000, guid: 26ef6bfaeb453ff4b8f9b675841d6eea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_SchoolChair_01
+    second: {fileID: 2100000, guid: d395c48bf2deae442a2bbb5532ff815a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_WetFloorSign_01
+    second: {fileID: 2100000, guid: 4ddd824fab74e5b45b71cf3dbb85c676, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_binder_notebook
+    second: {fileID: 2100000, guid: deb1d61dbee73454098cecbc02ddbe13, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_bleach_bottle_01
+    second: {fileID: 2100000, guid: 9ca2209c38c94784d957edcf39c4f7a6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_cardboard_box_01
+    second: {fileID: 2100000, guid: 991d1a64f02f3e64491aa3efac8ba6ab, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_clipboard
+    second: {fileID: 2100000, guid: ca1aabb275e93564e92887e94f61b3f8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_fire_alarm
+    second: {fileID: 2100000, guid: 65c3701e6ab11894a8e48151e8b245b9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_metal_office_desk
+    second: {fileID: 2100000, guid: aadbe9e950071ae4ba27c36e4ebcbcd4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_multi_cleaner_bottle
+    second: {fileID: 2100000, guid: f00dbaeba8327b94685ca40a05e29907, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_office_notepads
+    second: {fileID: 2100000, guid: 42015d907fd79eb48b41d1a25c9e3280, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_bottle_gallon
+    second: {fileID: 2100000, guid: 26f15df85fbd93b45b84f9f36a51c6bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_broom
+    second: {fileID: 2100000, guid: 5ecffef1e0b31ee4d823b7679b194068, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_crate_01
+    second: {fileID: 2100000, guid: 52aedc9c157941f47a8f848cd0b7e4c6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_plastic_monobloc_chair_01
+    second: {fileID: 2100000, guid: 32a2854c5d2cb8a44a968028c9abb958, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_potted_plant_02_leaves
+    second: {fileID: 2100000, guid: 4f127a74e28e4c44dbc14150bea956a2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_potted_plant_02_pot
+    second: {fileID: 2100000, guid: 0d6eca593632e8e4987cdac3d1b30627, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_power_box_01
+    second: {fileID: 2100000, guid: a125f1acfc47cdd4a9765d53316381f7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_projector_screen
+    second: {fileID: 2100000, guid: a0a0e04f59a3a834998db4a80381d9ef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_projector_screen_frame
+    second: {fileID: 2100000, guid: 155fee4eb256af843a34f8acf16af740, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_stationery_supplies
+    second: {fileID: 2100000, guid: 54fbc1b97983ddf4b9233ee1e8f629d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_trashbag
+    second: {fileID: 2100000, guid: 33f3e8b6524362541836d4ed59f8c6cf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_vintage_stapler
+    second: {fileID: 2100000, guid: 13029075cdbb9c34ca7acadd5927c6e1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_wall_clock
+    second: {fileID: 2100000, guid: 8046459c005799d43b0696649d12d80d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_worn_metal_rack
+    second: {fileID: 2100000, guid: 89d432fe3469ea043b03bd9a4063eefc, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

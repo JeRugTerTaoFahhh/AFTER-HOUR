@@ -6,7 +6,7 @@ The user / viewer side faces +Y (Blender). The FBX export maps Blender (x,y,z) t
 so +Y here becomes local -Z in Unity, matching the game's prefabs (seated person faces -Z, chair back at +Z).
 Writes Assets/_Game/Art/Props/<Prop>.fbx, PropMaterials.json and review renders in ArtSource/Blender/Props.
 """
-import bpy, bmesh, math, json, random
+import bpy, bmesh, math, json, random, shutil
 from pathlib import Path
 from mathutils import Vector, Matrix
 
@@ -26,6 +26,11 @@ import prop_textures as ptex
 import numpy as np, os
 # AH_PRINTS_ONLY="Merit,Records": re-render just those pictures and stop after the prints (for reviewing a print change).
 _ONLY = {s.strip() for s in os.environ.get('AH_PRINTS_ONLY', '').split(',') if s.strip()}
+# Design previews that must not touch the game: AH_PRINTS_OUT=<folder> writes the pictures there and leaves
+# PropMaterials.json alone, AH_PRINT_EXTRA=<script> runs one more print script after prints.py, AH_PRINT_MAX=<px>
+# raises the 2048 px cap on the longest side.
+_PREVIEW_OUT = os.environ.get('AH_PRINTS_OUT', ''); _EXTRA = os.environ.get('AH_PRINT_EXTRA', '')
+_PRINT_MAX = int(os.environ.get('AH_PRINT_MAX', '2048'))
 TEX = OUT / 'Textures'; TEX.mkdir(exist_ok=True)
 FONT = bpy.data.fonts.load('C:/Windows/Fonts/tahomabd.ttf')  # Thai-capable; glyphs are converted to mesh, no font file ships
 PALETTE = {
@@ -153,7 +158,7 @@ print('DECALS DONE')
 # ---------------------------------------------------------------- printed graphics
 # Every sign, notice, poster and board drawing is a flat picture rendered here (Workbench, orthographic camera)
 # and mapped onto a quad, so nothing in the game is typed text: lettering only exists inside images.
-PRINTS = OUT / 'Prints'; PRINTS.mkdir(exist_ok=True)
+PRINTS = Path(_PREVIEW_OUT) if _PREVIEW_OUT else OUT / 'Prints'; PRINTS.mkdir(parents=True, exist_ok=True)
 FONT_R = bpy.data.fonts.load('C:/Windows/Fonts/tahoma.ttf')
 # Thai typefaces (SIL Open Font License, ArtSource/Fonts): Sarabun is the standard face of Thai official documents,
 # Kanit the usual headline face of campus posters, Sriracha and Mali are handwriting (boards, pens, signatures).
@@ -328,7 +333,7 @@ def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparen
     """Render draw(w, h) (metres, origin at the centre, +y up) to Prints/<name>.png and register AHP_Print_<name>."""
     if _ONLY and name not in _ONLY:  # quick print review: keep the existing picture, register the material only
         PRINT_SPECS[name] = (rough, emission, transparent); return
-    s = min(ppm, 2048 / max(w, h))
+    s = min(ppm, _PRINT_MAX / max(w, h))
     scene.render.resolution_x = max(16, round(w * s)); scene.render.resolution_y = max(16, round(h * s))
     pcam.data.ortho_scale = max(w, h); scene.camera = pcam
     scene.render.film_transparent = transparent
@@ -341,12 +346,22 @@ def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparen
     for o in [o for o in PCOL.objects if o is not pcam]:
         data = o.data; bpy.data.objects.remove(o, do_unlink=True)
         (bpy.data.meshes if isinstance(data, bpy.types.Mesh) else bpy.data.curves).remove(data)
-    PRINT_SPECS[name] = (rough, emission, transparent)
     img = bpy.data.images.load(str(path), check_existing=False)
     if post:  # paper grain, ageing, chalk dust etc. applied to the finished picture
         W, H = img.size; a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a)
         a = np.clip(post(a.reshape(H, W, 4)), 0, 1).astype(np.float32)
         img.pixels.foreach_set(a.ravel()); img.filepath_raw = str(path); img.file_format = 'PNG'; img.save()
+    register_print(name, img, rough, emission, transparent)
+
+
+def picture_print(name, path, rough=.85):
+    """A finished picture (ready-made page texture) used as a print exactly as it is."""
+    shutil.copyfile(path, PRINTS / (name + '.png'))
+    register_print(name, bpy.data.images.load(str(PRINTS / (name + '.png')), check_existing=False), rough, 0, False)
+
+
+def register_print(name, img, rough, emission, transparent):
+    PRINT_SPECS[name] = (rough, emission, transparent)
     m = bpy.data.materials.new('AHP_Print_' + name); m.use_nodes = True; nt = m.node_tree
     bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = img; t.extension = 'EXTEND'
@@ -361,6 +376,8 @@ def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparen
 
 
 exec(compile((ROOT / 'ArtSource/Blender/prints.py').read_text(encoding='utf-8'), 'prints.py', 'exec'))
+if _EXTRA: exec(compile(Path(_EXTRA).read_text(encoding='utf-8'), Path(_EXTRA).name, 'exec'))
+if _PREVIEW_OUT: print('PREVIEW PRINTS IN', PRINTS); sys.exit(0)
 PCOL.objects.unlink(pcam); scene.collection.children.unlink(PCOL)
 (OUT / 'PropMaterials.json').write_text(json.dumps([
     {'name': 'AHP_' + k, 'color': list(v[0]), 'metallic': v[1], 'roughness': v[2], 'emission': v[3], 'alpha': v[4], 'textured': bool(v[5])}
@@ -1708,15 +1725,9 @@ def office_key():
 
 
 def newspaper():
-    """A folded newspaper lying flat (printed front page up; the top of the page points away from the reader). The
-    inner pages show as a thin stack; the front page bellies a little and its loose corner lifts."""
-    w, h = .29, .40
-    start = len(parts)
-    box('Pages', (0, -.0025, 0), (w - .003, .004, h - .003), 'Paper', .001)
-    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0045)) @ Matrix.Rotation(math.pi / 2, 4, 'X'))
-    start = len(parts)
-    paper_sheet('Newspaper', w, h, 41, ('tl', 'tr', 'bl'), lift=.006, wave=.0009, folds=(.5,), flat=True, nx=12, nz=16, tape=False)
-    for o in parts[start:]: o.data.transform(Matrix.Translation((0, 0, .0045)))
+    """Three folded copies of the old daily lying flat, front page up, the top of the page towards +Y (handmade model,
+    ArtSource/Handmade/src/newspaper_stack.py). The player can turn it over, so the underside carries the back page."""
+    if not handmade_part('NewspaperStack'): raise RuntimeError('ArtSource/Handmade/NewspaperStack.glb is missing (run newspaper_stack.py)')
     finish('Newspaper')
 
 
@@ -1778,7 +1789,6 @@ def desk_divider():
 # ================================================================ scanned props
 # Real-world CC0 scans from Poly Haven (ArtSource/Downloads/PolyHaven, credited in CHARACTER_CREDITS.md). Each keeps
 # its photographed textures; they become AHP_Scan_* finishes (albedo, URP metallic/smoothness, OpenGL normal).
-import shutil
 SCANS = ROOT / 'ArtSource/Downloads/PolyHaven'
 SCAN_STEMS = {}  # image datablock name -> original file stem, before it was re-saved as AHP_Scan_*
 def scan_finish(pid, mat):

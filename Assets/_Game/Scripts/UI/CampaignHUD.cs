@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
 namespace AfterHours
@@ -17,6 +18,11 @@ namespace AfterHours
         readonly Color ink=new Color(.86f,.88f,.84f), accent=new Color(.9f,.48f,.18f), panel=new Color(.035f,.045f,.05f,.98f);
         bool dirty=true;
         Button sendButton;
+        DocumentInspector inspector;
+        bool describing; int inspectOpened;
+        public DocumentInspector Inspector => inspector;
+        public bool Describing => describing;
+        bool Inspecting => game.CurrentScreen==CampaignDirector.Screen.Note&&game.NoteModel!=null;
         public string SendButtonState => sendButton == null || shown != CampaignDirector.Screen.Phone ? "closed" : sendButton.interactable.ToString();
         void Start()
         {
@@ -48,6 +54,8 @@ namespace AfterHours
         {
             if(game==null||canvasRoot==null) return;
             if(shown!=game.CurrentScreen||dirty) Rebuild();
+            // The key that picked the paper up must not open the description in the same press.
+            if(Inspecting&&Time.frameCount>inspectOpened&&Keyboard.current!=null&&Keyboard.current.eKey.wasPressedThisFrame) ToggleDescription();
             bool playing=game.CurrentScreen==CampaignDirector.Screen.Game;
             objective.gameObject.SetActive(playing); prompt.gameObject.SetActive(playing);
             reticle.gameObject.SetActive(playing);
@@ -64,15 +72,16 @@ namespace AfterHours
         void Rebuild()
         {
             dirty=false; shown=game.CurrentScreen;
+            if(!Inspecting){describing=false;if(inspector!=null) inspector.Close();}
             for(int i=modal.childCount-1;i>=0;i--) Destroy(modal.GetChild(i).gameObject);
             bool open=shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
             modal.gameObject.SetActive(open); if(!open) return;
             var modalImage=modal.GetComponent<Image>();
             // Reading a sheet and looking at the phone are pictures, not text boxes: the printed paper itself, the phone in hand.
-            if(shown==CampaignDirector.Screen.Phone||(shown==CampaignDirector.Screen.Note&&game.NoteImage!=null))
+            if(shown==CampaignDirector.Screen.Phone||(shown==CampaignDirector.Screen.Note&&(game.NoteImage!=null||game.NoteModel!=null)))
             {
                 modal.anchoredPosition=Vector2.zero;modal.sizeDelta=new Vector2(1920,1080);modalImage.color=new Color(0,0,0,.84f);
-                if(shown==CampaignDirector.Screen.Phone) PhoneView(); else NoteView();
+                if(shown==CampaignDirector.Screen.Phone) PhoneView(); else if(Inspecting) InspectView(); else NoteView();
                 return;
             }
             modalImage.color=panel;
@@ -131,6 +140,34 @@ namespace AfterHours
                     Button("PLAY AGAIN",675,()=>game.NewRun()); Button("TITLE",750,()=>game.ToTitle()); break;
             }
         }
+        public void ToggleDescription() { describing=!describing; game.audioDirector.PlayUI("click"); dirty=true; }
+        // The thing itself, held up and turned with the mouse (DocumentInspector draws it); the description opens beside it.
+        void InspectView()
+        {
+            modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
+            if(inspector==null) inspector=gameObject.AddComponent<DocumentInspector>();
+            if(!inspector.IsOpen) inspectOpened=Time.frameCount;
+            inspector.Open(game.NoteModel);
+            Raw(modal,"Held document",new Vector2(describing?-390:0,0),new Vector2(1920,1080),inspector.View);
+            if(describing)
+            {
+                const float x=1130,w=700;
+                Image(modal,"Description panel",new Vector2(x-50,0),new Vector2(1920-x+50,1080),new Color(.03f,.037f,.04f,.96f));
+                var title=Text(modal,"Title",new Vector2(x,-70),new Vector2(w,90),32,TextAnchor.UpperLeft);title.text=game.NoteTitle;
+                Image(modal,"Accent",new Vector2(x,-135),new Vector2(w,3),accent);
+                var text=Text(modal,"Description",new Vector2(x,-165),new Vector2(w,700),23,TextAnchor.UpperLeft);text.lineSpacing=1.12f;text.text=game.NoteBody;
+                Place(Button("HIDE DESCRIPTION  [E]",0,ToggleDescriptionQuietly),x,890,w);
+                Place(Button("PUT IT BACK  [ESC]",0,()=>game.ClosePanel()),x,960,w);
+            }
+            else
+            {
+                Place(Button("READ DESCRIPTION  [E]",0,ToggleDescriptionQuietly),1440,890,400);
+                Place(Button("PUT IT BACK  [ESC]",0,()=>game.ClosePanel()),1440,960,400);
+                var keys=Text(modal,"Inspect controls",new Vector2(80,-900),new Vector2(420,120),19,TextAnchor.UpperLeft);keys.color=new Color(.6f,.62f,.6f);
+                keys.text="Drag mouse / WASD   Turn\nScroll   Closer / further\nF   Turn over\nR   Straighten";
+            }
+        }
+        void ToggleDescriptionQuietly() { describing=!describing; dirty=true; }  // the button already clicked
         // The sheet itself, large on the left with a drop shadow and a slight tilt as if held; the English transcript beside it.
         void NoteView()
         {

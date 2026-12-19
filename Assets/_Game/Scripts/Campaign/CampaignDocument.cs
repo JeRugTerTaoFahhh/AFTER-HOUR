@@ -9,5 +9,7 @@ namespace AfterHours
         [TextArea(5, 16)] public string body;
         [Tooltip("The printed sheet itself (Prints/*.png), shown full size when the player reads it. The body becomes the transcript.")]
         public Texture2D image;
+        [Tooltip("Optional 3D model: the player holds it up, turns it round and opens the body as a description.")]
+        public GameObject model;
     }
 }

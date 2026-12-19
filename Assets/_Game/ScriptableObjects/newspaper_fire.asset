@@ -14,20 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: newspaper_fire
   title: Newspaper, 12 December 2567
-  body: 'NAKHON KHAO - Thursday 12 December 2567
+  body: '<color=#E67A2E>THE NEWS</color>
+
+    Fire in an engineering lab. A lecturer died inside the room; four students got out alive.
 
 
-    FIRE IN ENGINEERING LAB: LECTURER DIES INSIDE, 4 STUDENTS ESCAPE
+    <color=#E67A2E>WHERE</color>
+
+    Power laboratory EE-417, 4th floor, Electrical Engineering building.
 
 
-    Fire broke out in power laboratory EE-417 on the 4th floor on the evening of 11 December.
+    <color=#E67A2E>WHO</color>
 
-    Asst. Prof. Dr. Prasert Sriwongchai, 58, a lecturer in the Electrical Engineering department, was found dead inside room EE-417.
+    Asst. Prof. Dr. Prasert Sriwongchai, 58. He was found inside the lab.
 
-    Four third-year students who were in the room escaped through a window. Police suspect a short circuit.
+    Four third-year students escaped through a window. None of them will talk about that night.
 
 
-    Someone has ringed "EE-417" in blue pen and written "417" beside the photo.
+    <color=#E67A2E>WHEN AND WHY</color>
 
-    Across the picture, in the same pen: "We shut the door behind us."'
+    The night of 11 December 2567. Police blame a short circuit. Floor 4 has been closed ever since.
+
+
+    <color=#E67A2E>WRITTEN ON IT IN BLUE PEN</color>
+
+    "417"
+
+    "We shut the door behind us."'
   image: {fileID: 2800000, guid: b7d745382df08af4e96f4659996772fd, type: 3}
+  model: {fileID: 919132149155446097, guid: 4db572d9cb5606f439b903315162eb66, type: 3}

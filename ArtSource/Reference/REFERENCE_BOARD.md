@@ -187,6 +187,19 @@ Purpose: real-world sizes and looks for the props in AFTER HOURS, so models are 
 - **Thai-specific details (verify):** a hose bidet (สายฉีดชำระ) at every WC, floor drains, wall tiles to about 1.5–2 m, a plastic dipper and a water tank in older blocks.
 - **Game:** toilets are locked rooms with no interior. Revisit only if the design opens them.
 
+### 14. Thai daily newspaper front page (หน้า 1 หนังสือพิมพ์รายวัน) — print reference
+General knowledge of Thai mass-market dailies; confirm details against real front pages before copying any convention. Never reuse a real masthead, slogan, layout or photo.
+- **Size:** broadsheet, about 38 × 56 cm per page, folded once across the middle for sale ("above the fold" carries masthead and headline).
+- **Top block (owner review, Dec 2026):** the masthead is *small*: a compact boxed logo (wordmark plus emblem) at top left, about a quarter of the width, with the edition line and bar code in a tight box under it. Teasers sit beside it as solid colour panels (black, yellow, red) that butt together.
+- **Edition line:** ปีที่ / ฉบับที่ (volume, issue with thousands separator), the full Thai date with the weekday, and the price (10 บาท for a mass daily in 2024).
+- **Headlines dominate:** two or three stories each get a massive, ultra-heavy, very condensed headline that fills the column width, with lines stacked almost touching, often in single quotes ‘like this’. Typical treatments: white or yellow on a solid black, blue, red or green panel; red letters with a thin black keyline; a smaller condensed-bold kicker in a bar above. Sizes vary a lot between stories. Faces: Noto Sans Thai ExtraCondensed/Condensed Black for heads, Noto Sans Thai Looped Condensed for body (not Kanit or Sarabun).
+- **Photos:** many of them. The lead photo is big, with smaller stacked photos beside it, and a person *cut out* of his ID photo (white keyline) overlapping a panel edge. Captions are short, often in reverse (white on black) bars.
+- **Body:** very little of it. Short teasers in 6–8 narrow justified columns, tiny looped type, leading about 1.2, ending in a jump "(อ่านต่อหน้า 12)". There is no quiet pull-quote box and almost no white space: thin column rules, heavy box borders, flat solid colour (no pale tints, no rounded corners).
+- **Fillers:** lottery results box (รางวัลที่ 1, เลขหน้า 3 ตัว, เลขท้าย 3 ตัว, เลขท้าย 2 ตัว) on draw weeks, gold price box (ทองคำแท่ง / ทองรูปพรรณ, รับซื้อ / ขายออก), a ภายในฉบับ index.
+- **Bottom:** a full-width ad band in loud yellow and red (appliances, medicine, property) with prices like 9,990.- and "ผ่อน 0%".
+- **Print look:** grey-beige newsprint, black text a dark grey, colour photos as a CMYK rosette (about 85–100 lpi; coarsened in the game so it survives downscaling), black-and-white photos and tint boxes as a single 45° screen, colour plates out of register by a fraction of a millimetre, heavy dot gain that plugs the shadows, show-through of the reverse page, yellowing from the edges within a year or two, ink rubbed off along the fold.
+- **Game version:** preview in `ArtSource/Previews/Newspaper/` (script `newspaper_front.py`, run by `run_preview.py`).
+
 ## Suggested work order
 
 1. SteelDesk scale (minutes).
