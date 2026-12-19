@@ -12,6 +12,7 @@ namespace AfterHours
         readonly HashSet<string> running=new HashSet<string>();
         readonly HashSet<Light> permanentlyOff=new HashSet<Light>();
         public bool IsEventRunning => running.Count != 0;
+        public Light[] LightsOf(string id) { foreach(var b in bindings) if(b.id==id) return b.lights; return null; }
         public bool IsPermanentlyOff(Light light) => permanentlyOff.Contains(light);
         void SwitchOff(Light light) { if(light!=null) { permanentlyOff.Add(light); light.enabled=false; } }
         float ambientCooldown=25;

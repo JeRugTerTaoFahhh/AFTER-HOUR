@@ -13,18 +13,7 @@ MonoBehaviour:
   m_Name: taped_lost
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: taped_lost
-  title: Lost property notice
-  body: '<color=#E67A2E>WHAT IT SAYS</color>
-
-    Lost: a student card and a set of room keys, somewhere around floor 4, after eight in the evening.
-
-    If you find them, please leave them at room EE-207. Thank you.
-
-
-    <color=#E67A2E>WORTH NOTING</color>
-
-    Floor 4 has been closed for two years.
-
-    Two of the tear-off strips are gone.'
+  title: "\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E15\u0E32\u0E21\u0E2B\u0E32\u0E02\u0E2D\u0E07\u0E2B\u0E32\u0E22"
+  body: "\u0E21\u0E35\u0E04\u0E19\u0E17\u0E33\u0E1A\u0E31\u0E15\u0E23\u0E19\u0E31\u0E01\u0E28\u0E36\u0E01\u0E29\u0E32\u0E41\u0E25\u0E30\u0E1E\u0E27\u0E07\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E2B\u0E49\u0E2D\u0E07\u0E2B\u0E32\u0E22 \u0E41\u0E16\u0E27\u0E0A\u0E31\u0E49\u0E19 4 \u0E2B\u0E25\u0E31\u0E07\u0E2A\u0E2D\u0E07\u0E17\u0E38\u0E48\u0E21 \u0E43\u0E04\u0E23\u0E1E\u0E1A\u0E43\u0E2B\u0E49\u0E19\u0E33\u0E44\u0E1B\u0E04\u0E37\u0E19\u0E17\u0E35\u0E48\u0E2B\u0E49\u0E2D\u0E07 EE-207\n\n\u0E0A\u0E31\u0E49\u0E19 4 \u0E1B\u0E34\u0E14\u0E21\u0E32\u0E2A\u0E2D\u0E07\u0E1B\u0E35\u0E41\u0E25\u0E49\u0E27 \u0E41\u0E15\u0E48\u0E21\u0E35\u0E04\u0E19\u0E09\u0E35\u0E01\u0E41\u0E16\u0E1A\u0E40\u0E1A\u0E2D\u0E23\u0E4C\u0E42\u0E17\u0E23\u0E44\u0E1B\u0E41\u0E25\u0E49\u0E27\u0E2A\u0E2D\u0E07\u0E41\u0E16\u0E1A"
   image: {fileID: 0}
   model: {fileID: 3441335188634444339, guid: 03b50e8d16235034fb893d962d0537ee, type: 3}

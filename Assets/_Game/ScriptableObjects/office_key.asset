@@ -13,14 +13,7 @@ MonoBehaviour:
   m_Name: office_key
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: office_key
-  title: Department office key
-  body: '<color=#E67A2E>WHAT IT IS</color>
-
-    The spare key to the large Electrical Department office, on its red tag.
-
-
-    <color=#E67A2E>WHERE IT FITS</color>
-
-    The office door right beside this cabinet, floor 5.'
+  title: "\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E2B\u0E49\u0E2D\u0E07\u0E20\u0E32\u0E04\u0E27\u0E34\u0E0A\u0E32\u0E2F"
+  body: "\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E02\u0E2D\u0E07\u0E2B\u0E49\u0E2D\u0E07\u0E20\u0E32\u0E04\u0E27\u0E34\u0E0A\u0E32\u0E27\u0E34\u0E28\u0E27\u0E01\u0E23\u0E23\u0E21\u0E44\u0E1F\u0E1F\u0E49\u0E32 \u0E2B\u0E49\u0E2D\u0E22\u0E1B\u0E49\u0E32\u0E22\u0E2A\u0E35\u0E41\u0E14\u0E07\u0E44\u0E27\u0E49\n\n\u0E43\u0E0A\u0E49\u0E44\u0E02\u0E1B\u0E23\u0E30\u0E15\u0E39\u0E2B\u0E49\u0E2D\u0E07\u0E20\u0E32\u0E04\u0E27\u0E34\u0E0A\u0E32\u0E2F \u0E17\u0E35\u0E48\u0E2D\u0E22\u0E39\u0E48\u0E02\u0E49\u0E32\u0E07\u0E15\u0E39\u0E49\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E19\u0E35\u0E49 \u0E1A\u0E19\u0E0A\u0E31\u0E49\u0E19 5"
   image: {fileID: 0}
   model: {fileID: 1718977093063379436, guid: a7c6d6b72c6736b45a8df2fcb6c90400, type: 3}

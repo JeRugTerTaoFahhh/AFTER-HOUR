@@ -114,6 +114,19 @@ PALETTE = {
     'IncenseRed':   ((.55, .10, .06), 0, .8, 0, 1, None, 1, 0),
     'SandalBlue':   ((.10, .20, .45), 0, .75, 0, 1, 'rubber', .3, 1.6),
     'SandalWhite':  ((.80, .80, .76), 0, .75, 0, 1, 'rubber', .3, 2.0),
+    # outdoors, seen only in the ending
+    'Asphalt':      ((.085, .086, .090), 0, .85, 0, 1, 'asphalt', 5.0, 1),
+    'Paving':       ((.24, .235, .215), 0, .9, 0, 1, 'ground', 2.0, 1),
+    'Grass':        ((.030, .052, .016), 0, .95, 0, 1, 'ground', 1.2, 1),
+    'KerbRed':      ((.36, .045, .035), 0, .8, 0, 1, 'ground', 1.0, 1),
+    'KerbWhite':    ((.55, .54, .49), 0, .8, 0, 1, 'ground', 1.0, 1),
+    'Render':       ((.42, .41, .37), 0, .9, 0, 1, 'ground', 6.0, 1),
+    'Bark':         ((.085, .062, .042), 0, .95, 0, 1, 'ground', .5, 1),
+    'LeafNight':    ((.035, .070, .018), 0, 1, 0, 1, None, 1, 0),
+    'LampSodium':   ((1, .60, .26), 0, .4, 6, 1, None, 1, 0),
+    'LampTube':     ((.80, .95, .92), 0, .4, 4, 1, None, 1, 0),
+    'WindowLit':    ((.85, .62, .32), 0, .5, .55, 1, None, 1, 0),
+    'HeadLamp':     ((.95, .97, 1), 0, .3, 8, 1, None, 1, 0),
 }
 ptex.load_real(bpy, ROOT / 'ArtSource/Downloads/ambientCG')
 TILE = {k: v[6] for k, v in PALETTE.items()}
@@ -675,6 +688,134 @@ def finish(prop, keep=(), body_name=None):
     print('EXPORTED', prop, tris, 'tris')
 
 # ================================================================ props
+# --- Outside the east exit, seen once, at the end: the campus road at night. Light models: they are looked at from 8 m and more.
+def campus_road():
+    """10 m of road: asphalt, kerbs painted red and white (no stopping), gutter grates, a paved path and grass on both sides. Runs along Y."""
+    box('Asphalt', (0, 0, -.05), (7, 10, .1), 'Asphalt', 0)
+    for s in (-1, 1):
+        for k in range(5): box('Kerb', (s * 3.6, -4 + k * 2, .03), (.2, 1.985, .24), 'KerbRed' if k % 2 else 'KerbWhite', .02, 2)
+        box('Gutter', (s * 3.38, 0, .004), (.26, 10, .01), 'Paving', 0); box('Grate', (s * 3.38, 1.4, .011), (.24, .5, .012), 'SteelBlack', 0)
+        for k in range(8): box('Paver', (s * 4.5, -4.375 + k * 1.25, .06), (1.58, 1.23, .14), 'Paving', .008, 1)
+        box('Grass', (s * 15.3, 0, .02), (20, 10, .16), 'Grass', 0)
+    rnd = random.Random(12); bm = bmesh.new()
+    for _ in range(1500):   # tufts along the edge of the path, where the lamps reach
+        s = rnd.choice((-1, 1)); x = s * (5.32 + abs(rnd.gauss(0, 1.6))); y = rnd.uniform(-5, 5); h = rnd.uniform(.05, .17); a = rnd.uniform(0, 6.28); w = rnd.uniform(.008, .02)
+        vs = [bm.verts.new((x + math.cos(a) * w, y + math.sin(a) * w, .09)), bm.verts.new((x - math.cos(a) * w, y - math.sin(a) * w, .09)), bm.verts.new((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), .1 + h))]; bm.faces.new(vs)
+    me = bpy.data.meshes.new('Tufts'); bm.to_mesh(me); bm.free(); link('Tufts', me, 'Grass')
+    finish('CampusRoad')
+
+
+def campus_forecourt():
+    """The paving in front of the exit door, 24 x 8 m."""
+    for i in range(16):
+        for j in range(5): box('Slab', (-11.25 + i * 1.5, -3.2 + j * 1.6, -.05), (1.485, 1.585, .12), 'Paving', .006, 1)
+    finish('CampusForecourt')
+
+
+def campus_gate():
+    """Two pillars and a low rendered boundary with steel bars on it; the road goes through the middle. Origin on the road's centre line."""
+    for s in (-1, 1):
+        box('Pillar', (s * 5.9, 0, 1.6), (.8, .8, 3.2), 'Render', .03); box('Cap', (s * 5.9, 0, 3.26), (1.02, 1.02, .14), 'Render', .03)
+        box('Pillar light', (s * 5.9, .41, 2.5), (.22, .03, .5), 'PlasticGrey', .01)
+        box('Plinth', (s * 15.3, 0, .45), (18, .25, .9), 'Render', .02); box('Rail', (s * 15.3, 0, 1.95), (18, .05, .05), 'SteelBlack', 0); box('Rail', (s * 15.3, 0, 1.0), (18, .05, .05), 'SteelBlack', 0)
+        for k in range(100): box('Bar', (s * (6.4 + k * .18), 0, 1.5), (.022, .022, 1.05), 'SteelBlack', 0)
+        for k in range(1, 6): box('Post', (s * (6.3 + k * 3.6), 0, 1.0), (.3, .34, 2.1), 'Render', .02)
+    finish('CampusGate')
+
+
+def rain_tree(prop, seed):
+    """Rain tree (chamchuri), the tree of Thai campuses: short thick trunk, limbs that spread low, a wide flat crown."""
+    rnd = random.Random(seed); tips = []
+    cyl('Trunk', (0, 0, -.1), (rnd.uniform(-.1, .1), .05, 1.2), .46, 'Bark', 12, .34); cyl('Trunk', (0, .05, 1.15), (.1, 0, 2.5), .34, 'Bark', 12, .3)
+    for k in range(6):
+        a = k * 1.047 + rnd.uniform(-.3, .3); r1, r2, r3 = rnd.uniform(1.2, 1.8), rnd.uniform(2.8, 3.8), rnd.uniform(4.6, 6.2); z = rnd.uniform(5.2, 6.6)
+        p = [(.1, 0, 2.2), (math.cos(a) * r1, math.sin(a) * r1, 3.5), (math.cos(a + .15) * r2, math.sin(a + .15) * r2, 4.6), (math.cos(a + .05) * r3, math.sin(a + .05) * r3, z)]
+        for (u, v, ra, rb) in ((p[0], p[1], .2, .15), (p[1], p[2], .15, .09), (p[2], p[3], .09, .04)): cyl('Limb', u, v, ra, 'Bark', 8, rb)
+        tips += [p[3], p[2]]
+        for _ in range(3):
+            b = a + rnd.uniform(-.9, .9); r = rnd.uniform(2.6, 5.4); q = (math.cos(b) * r, math.sin(b) * r, rnd.uniform(5.2, 7.2)); cyl('Twig', p[2], q, .05, 'Bark', 5, .015); tips.append(q)
+    bm = bmesh.new()
+    for tx, ty, tz in tips:
+        for _ in range(135):
+            x, y, z = tx + rnd.gauss(0, .95), ty + rnd.gauss(0, .95), tz + .35 + rnd.gauss(0, .34)
+            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, .5))).normalized(); e = d.cross(Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)))).normalized(); L, W = rnd.uniform(.16, .36), rnd.uniform(.06, .14); c = Vector((x, y, z))
+            bm.faces.new([bm.verts.new(c - d * L), bm.verts.new(c + e * W), bm.verts.new(c + d * L), bm.verts.new(c - e * W)])
+    me = bpy.data.meshes.new('Leaves'); bm.to_mesh(me); bm.free(); link('Leaves', me, 'LeafNight')
+    finish(prop)
+
+
+def street_lamp():
+    """Galvanised 7 m pole, the arm reaches towards +Y."""
+    box('Footing', (0, 0, .1), (.5, .5, .3), 'Render', .02); box('Base plate', (0, 0, .26), (.34, .34, .02), 'SteelGrey', 0)
+    cyl('Pole', (0, 0, .25), (0, 0, 6.6), .085, 'SteelBlack', 14, .05); tube('Arm', [(0, 0, 6.4), (0, .25, 6.95), (0, 1.5, 7.1)], .035, 'SteelBlack', .3)
+    box('Hatch', (0, .085, 1.1), (.09, .02, .32), 'SteelGrey', .004)
+    box('Head', (0, 1.75, 7.1), (.26, .62, .12), 'SteelGrey', .04, 3); box('Glow', (0, 1.78, 7.032), (.2, .46, .02), 'LampSodium', .004)
+    finish('StreetLamp', keep=('Glow',))
+
+
+def guard_booth():
+    """Guard's booth, 1.9 m square, windows on three sides, the light left on and nobody inside."""
+    W, H = 1.9, 2.45
+    box('Step', (0, 0, .06), (2.3, 2.3, .16), 'Paving', .01); box('Roof', (0, 0, H + .1), (2.7, 2.7, .14), 'Render', .02); box('Fascia', (0, 1.33, H + .05), (2.72, .04, .26), 'SignNavy', .01)
+    for x in (-1, 1):
+        for y in (-1, 1): box('Corner', (x * (W / 2 - .05), y * (W / 2 - .05), H / 2 + .1), (.1, .1, H), 'Aluminium', .004)
+    for (cx, cy, w, d) in ((0, W / 2 - .05, W - .2, .05), (-W / 2 + .05, 0, .05, W - .2), (W / 2 - .05, 0, .05, W - .2), (0, -W / 2 + .05, W - .2, .05)):
+        box('Panel', (cx, cy, .6), (w, d, .95), 'SteelCream', .004); box('Pane', (cx, cy, 1.68), (w, .012 if d < .1 else d, 1.18) if w > d else (.012, d, 1.18), 'Glass', 0); box('Sill', (cx, cy, 1.1), (w + .02, d + .03, .04), 'Aluminium', .003); box('Head', (cx, cy, 2.3), (w, d, .1), 'Aluminium', .003)
+    box('Desk', (0, .55, 1.02), (1.5, .5, .03), 'Laminate', .003); box('Logbook', (.25, .5, 1.05), (.3, .22, .02), 'BinderBlue', .002, rot=(0, 0, .2)); box('Radio', (-.4, .55, 1.1), (.07, .05, .14), 'PlasticBlack', .008)
+    cyl('Seat', (.1, -.1, .78), (.1, -.1, .84), .17, 'FabricMaroon', 16); cyl('Stem', (.1, -.1, .12), (.1, -.1, .78), .025, 'Chrome', 8)
+    box('Glow', (0, 0, H - .02), (.9, .06, .04), 'LampTube', .01)
+    finish('GuardBooth', keep=('Glow',))
+
+
+def barrier_arm():
+    """Boom gate: motor box at the origin, a 6.4 m red and white boom towards +X, shut."""
+    box('Motor box', (0, 0, .55), (.34, .42, 1.1), 'PlasticOrange', .03, 3); box('Foot', (0, 0, .03), (.5, .6, .08), 'Render', .01)
+    for k in range(8): box('Boom', (.35 + .8 * k, .26, .98), (.8, .05, .1), 'KerbRed' if k % 2 else 'KerbWhite', .004)
+    box('Rest', (6.35, .26, .45), (.08, .08, .95), 'SteelGrey', .004); box('Reflector', (3.2, .29, .98), (.2, .02, .14), 'PlasticRed', .004)
+    finish('BarrierArm')
+
+
+def campus_block():
+    """Five-storey teaching block, 44 m wide, for the distance: bays, sun ledges, dark windows, three rooms with a light on."""
+    W, D, F = 44, 12, 3.5; lit = {(2, 3), (4, 8), (1, 10), (3, 0), (1, 1)}
+    box('Body', (0, -D / 2, F * 2.5), (W, D - .6, F * 5), 'Render', 0); box('Parapet', (0, -D / 2, F * 5 + .4), (W + .6, D + .4, .9), 'Render', 0); box('Tank room', (9, -D / 2, F * 5 + 2), (6, 5, 2.6), 'Render', 0)
+    for f in range(5):
+        box('Ledge', (0, .25, f * F + .1), (W, 1.2, .2), 'Render', 0)
+        for b in range(11):
+            x = -20 + b * 4; box('Window', (x, -.26, f * F + 1.95), (3.1, .1, 1.5), 'WindowLit' if (f, b) in lit else 'GlassDark', 0)
+            for m in (-.75, .75): box('Mullion', (x + m, -.18, f * F + 1.95), (.06, .06, 1.5), 'SteelGrey', 0)
+    for f in (1, 2, 4):   # tubes left on along the galleries
+        for b in range(f % 3, 11, 3): box('Tube', (-20 + b * 4, .35, f * F - .03), (1.1, .07, .05), 'LampTube', 0)
+    for b in range(12): box('Fin', (-22 + b * 4, .1, F * 2.5), (.35, 1.2, F * 5), 'Render', 0)
+    finish('CampusBlock')
+
+
+def power_line():
+    """Roadside concrete poles with the usual mess of cables between them, along X, 60 m."""
+    rnd = random.Random(4); xs = (-30, 0, 30)
+    for x in xs:
+        box('Pole', (x, 0, 4.6), (.24, .24, 9.2), 'Render', .02); box('Cross arm', (x, 0, 8.7), (.1, 1.9, .12), 'Render', 0); box('Bracket', (x, .16, 5.7), (.5, .1, .5), 'SteelBlack', 0)
+        for y in (-.85, 0, .85): cyl('Insulator', (x, y, 8.76), (x, y, 9.0), .06, 'Ceramic', 8)
+    def wire(x0, x1, y, z, sag, r): tube('Wire', [(x0 + (x1 - x0) * t / 10, y, z - sag * 4 * (t / 10) * (1 - t / 10)) for t in range(11)], r, 'CableBlack', 0, 4)
+    for a, b in zip(xs, xs[1:]):
+        for y in (-.85, 0, .85): wire(a, b, y, 9.0, .5, .012)
+        for _ in range(7): wire(a, b, .2 + rnd.uniform(-.08, .08), 5.7 + rnd.uniform(-.2, .2), rnd.uniform(.5, 1.0), rnd.uniform(.014, .03))
+    finish('PowerLine')
+
+
+def pickup_truck():
+    """A pickup waiting beyond the gate, seen from the front behind its own lamps. Front towards +Y."""
+    def across(name, pts, x0, x1, mat, bev=.03):
+        o = slab(name, [(y, z) for y, z in pts], x0, x1, mat, bev); o.data.transform(Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    across('Body', [(2.55, .45), (2.62, .75), (2.5, 1.02), (1.35, 1.14), (-2.6, 1.14), (-2.6, .5)], -.9, .9, 'SteelBlack', .05)
+    across('Cabin', [(1.35, 1.12), (.65, 1.74), (-.85, 1.76), (-1.05, 1.12)], -.78, .78, 'SteelBlack', .06)
+    box('Windscreen', (0, 1.02, 1.43), (1.4, .02, .82), 'GlassDark', .01, rot=(.85, 0, 0)); box('Grille', (0, 2.63, .78), (.9, .04, .2), 'PlasticBlack', .01); box('Bumper', (0, 2.66, .48), (1.8, .14, .2), 'PlasticGrey', .04, 3); box('Number plate', (0, 2.74, .48), (.34, .01, .12), 'PlasticWhite', .002)
+    for s in (-1, 1):
+        box('Lamps', (s * .68, 2.6, .82), (.34, .08, .18), 'HeadLamp', .03, 3); box('Mirror', (s * 1.02, .95, 1.22), (.18, .1, .16), 'PlasticBlack', .02)
+        for y in (1.62, -1.6): cyl('Tyre', (s * .72, y, .37), (s * .95, y, .37), .37, 'Rubber', 20)
+    finish('PickupTruck', keep=('Lamps',))
+
+
 # --- Lecture chair: black steel tube frame, blue polypropylene shell, right-hand writing tablet, wire book rack.
 def lecture_chair():
     for x in (-.205, .205):
@@ -1619,13 +1760,31 @@ def locker_bank():
 
 
 def carton(prop, w, d, h, open_top=False):
-    """Cardboard box with packing tape (open: flaps up and paper inside). Origin on the floor."""
-    box('Box', (0, 0, h / 2), (w, d, h), 'Cardboard', .004)
+    """Cardboard box with packing tape (open: hollow, four flaps folded back on their creases, old files inside). Origin on the floor."""
     if open_top:
-        box('Paper load', (0, 0, h - .03), (w - .03, d - .03, .02), 'Paper', 0)
+        t = .005; L = min(w, d) * .46
+        box('Box bottom', (0, 0, t / 2), (w, d, t), 'Cardboard', 0)
         for s in (-1, 1):
-            box('Flap', (s * (w / 2 + .07), 0, h + .05), (.004, d, .16), 'Cardboard', 0, 1, (0, s * math.radians(-35), 0))
+            box('Box side', (s * (w - t) / 2, 0, h / 2), (t, d, h), 'Cardboard', .0015, 1)
+            box('Box side', (0, s * (d - t) / 2, h / 2), (w - 2 * t, t, h), 'Cardboard', .0015, 1)
+        # Each flap turns on the top edge of its own wall; how far it has fallen back differs, as it does on a real box.
+        def flap(axis, s, lean):
+            a = math.radians(lean); out, up = math.sin(a) * L / 2, h + math.cos(a) * L / 2
+            if axis == 'x': box('Flap', (s * (w / 2 - t / 2 + out), 0, up), (t, d - .006, L), 'Cardboard', .0015, 1, (0, s * a, 0))
+            else: box('Flap', (0, s * (d / 2 - t / 2 + out), up), (w - .006, t, L), 'Cardboard', .0015, 1, (-s * a, 0, 0))
+        flap('x', 1, 124); flap('x', -1, 108); flap('y', 1, 137); flap('y', -1, 72)
+        box('Tape', (0, d / 2 + .0008, h - .05), (.05, .0016, .1), 'PackingTape', 0); box('Tape', (0, -d / 2 - .0008, h - .05), (.05, .0016, .1), 'PackingTape', 0)
+        # Old files standing in it, a few leaning, with a loose stack of paper beside them.
+        rng = random.Random(prop); x = -w / 2 + .03
+        for mat in ('Manila', 'BinderBlue', 'Manila', 'Manila', 'BinderRed', 'Manila', 'BinderBlue', 'Manila'):
+            th = rng.uniform(.012, .04) if mat == 'Manila' else .045; hh = h * rng.uniform(.72, .9)
+            if x + th > w / 2 - .2: break
+            box('File', (x + th / 2, rng.uniform(-.01, .01), .01 + hh / 2), (th, d - .06, hh), mat, .002, 1, (0, math.radians(rng.uniform(-2, 4)), 0))
+            box('File paper', (x + th / 2, 0, .012 + hh / 2), (th * .6, d - .07, hh + .006), 'Paper', 0, 1, (0, math.radians(rng.uniform(-1, 2)), 0)); x += th + .006
+        for k in range(5): box('Paper load', (w / 2 - .1 + rng.uniform(-.008, .008), rng.uniform(-.015, .015), .02 + h * .13 * k + h * .065), (.17, d - .07, h * .13), 'Paper', .001, 1, (0, 0, math.radians(rng.uniform(-4, 4))))
     else:
+        box('Box', (0, 0, h / 2), (w, d, h), 'Cardboard', .004)
+        box('Seam', (0, 0, h + .0002), (.0025, d - .004, .0008), 'Ink', 0)
         box('Tape', (0, 0, h + .001), (.05, d + .004, .002), 'PackingTape', 0)
         for s in (-1, 1): box('Tape', (0, s * (d / 2 + .001), h - .06), (.05, .002, .12), 'PackingTape', 0)
     finish(prop)
@@ -1944,6 +2103,7 @@ key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
 folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
 projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
+campus_road(); campus_forecourt(); campus_gate(); rain_tree('RainTree', 5); rain_tree('RainTreeB', 23); street_lamp(); guard_booth(); barrier_arm(); campus_block(); power_line(); pickup_truck()
 corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3); carton('CartonOpen', .5, .38, .32, True); mop_bucket(); fire_door()
 scanned('WetFloorSign', 'WetFloorSign_01'); scanned('WallClock', 'wall_clock', wall=True)
 scanned('PlasticChair', 'SchoolChair_01')
@@ -1972,6 +2132,7 @@ for old in OUT.glob('*.fbx'):
 # Wall items are lifted to a typical mounting height; ceiling items hang from 3.1 m.
 LIFT = {'CeilingFan': 1.6, 'Projector': 2.4, 'ProjectorScreen': 2.6, 'NoticeBoard': 1, 'DirectoryBoard': 1.5, 'LevelSign': 1.6,
         'CurtainsOpen': 2.7, 'CurtainsClosed': 2.7, 'CurtainsHalf': 2.7, 'FlagSign': 2.3, 'ExitSign': 2.3}
+OUTDOORS = ('CampusRoad', 'CampusForecourt', 'CampusGate', 'RainTree', 'RainTreeB', 'StreetLamp', 'GuardBooth', 'BarrierArm', 'CampusBlock', 'PowerLine', 'PickupTruck')
 def lift(prop):
     if prop in LIFT: return LIFT[prop]
     if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
@@ -1981,6 +2142,7 @@ def lift(prop):
     return 0
 for i, (prop, objs, tris) in enumerate(EXPORTED):
     off = Vector(((i % 8) * 2.6, (i // 8) * -3.0, lift(prop)))
+    if prop in OUTDOORS: off = Vector((200 + OUTDOORS.index(prop) * 70, 0, 0))   # far too big for the shelf of props
     for o in objs: o.location += off
 world = bpy.data.worlds.new('Studio'); scene.world = world; world.use_nodes = True
 bg = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.55, .57, .6, 1); bg.inputs[1].default_value = .7

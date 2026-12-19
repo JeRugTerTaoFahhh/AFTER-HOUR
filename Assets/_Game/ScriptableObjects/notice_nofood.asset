@@ -13,11 +13,7 @@ MonoBehaviour:
   m_Name: notice_nofood
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: notice_nofood
-  title: 'Notice: no food or drink'
-  body: '<color=#E67A2E>WHAT IT SAYS</color>
-
-    No food or drink in the laboratory.
-
-    Breaking this rule costs five conduct points. Bottles with a lid are allowed.'
+  title: "\u0E1B\u0E49\u0E32\u0E22\u0E2B\u0E49\u0E32\u0E21\u0E01\u0E34\u0E19\u0E2D\u0E32\u0E2B\u0E32\u0E23"
+  body: "\u0E2B\u0E49\u0E32\u0E21\u0E19\u0E33\u0E2D\u0E32\u0E2B\u0E32\u0E23\u0E41\u0E25\u0E30\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E14\u0E37\u0E48\u0E21\u0E40\u0E02\u0E49\u0E32\u0E2B\u0E49\u0E2D\u0E07\u0E1B\u0E0F\u0E34\u0E1A\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23 \u0E1D\u0E48\u0E32\u0E1D\u0E37\u0E19\u0E15\u0E31\u0E14\u0E04\u0E30\u0E41\u0E19\u0E19\u0E04\u0E27\u0E32\u0E21\u0E1B\u0E23\u0E30\u0E1E\u0E24\u0E15\u0E34 5 \u0E04\u0E30\u0E41\u0E19\u0E19 \u0E02\u0E27\u0E14\u0E19\u0E49\u0E33\u0E17\u0E35\u0E48\u0E21\u0E35\u0E1D\u0E32\u0E1B\u0E34\u0E14\u0E19\u0E33\u0E40\u0E02\u0E49\u0E32\u0E44\u0E14\u0E49"
   image: {fileID: 0}
   model: {fileID: 4796515532548030631, guid: 8c95d353368e7ac46b8d7df04b0b49fe, type: 3}

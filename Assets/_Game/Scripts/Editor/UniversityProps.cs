@@ -74,7 +74,7 @@ namespace AfterHours.Editor
                     m.SetFloat("_Surface",1);m.SetFloat("_Blend",0);m.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);m.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);m.SetFloat("_ZWrite",0);
                     m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");m.renderQueue=(int)RenderQueue.Transparent;m.SetOverrideTag("RenderType","Transparent");
                 }
-                if(f.emission>0){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",new Color(f.color[0],f.color[1],f.color[2])*Mathf.Min(f.emission,2.5f));m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;if(picture!=null)m.SetTexture("_EmissionMap",picture);}
+                if(f.emission>0){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",new Color(f.color[0],f.color[1],f.color[2])*Mathf.Min(f.emission,2.5f));m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.BakedEmissive;/* with None, URP strips _EMISSION */if(picture!=null)m.SetTexture("_EmissionMap",picture);}
                 EditorUtility.SetDirty(m);
             }
             foreach(string raw in Directory.GetFiles(Folder,"*.fbx"))

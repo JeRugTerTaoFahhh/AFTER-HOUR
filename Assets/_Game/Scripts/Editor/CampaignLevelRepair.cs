@@ -136,8 +136,16 @@ namespace AfterHours.Editor
             for (int floor = 2; floor <= 5; floor++)
             {
                 float h = BuildingLayout.Y(floor) + .95f;
-                Rail(root, "Repair / landing gap F" + floor, new Vector3(-38.82f, h, -19.5f), new Vector3(-36.88f, h, -19.5f), grey);
-                Rail(root, "Repair / landing east edge F" + floor, new Vector3(-35.32f, h, -19.5f), new Vector3(-34.1f, h, -19.5f), grey);
+                // Nothing climbs on from the top floor: there the guard also closes the side where the next flight would start.
+                Guard(root, "Repair / landing gap F" + floor, new Vector3(floor == 5 ? -40.38f : -38.82f, h, -19.5f), new Vector3(-36.88f, h, -19.5f), grey);
+                Guard(root, "Repair / landing east edge F" + floor, new Vector3(-35.32f, h, -19.5f), new Vector3(-34.1f, h, -19.5f), grey);
+            }
+            // Upright bars under every flight's handrail, one per tread, as the landings have.
+            foreach (var rail in root.GetComponentsInChildren<Transform>().Where(t => t.name == "Metal handrail").ToArray())
+            {
+                Vector3 half = rail.forward * (rail.localScale.z * .5f), from = rail.position - half, to = rail.position + half;
+                int bars = Mathf.RoundToInt(Mathf.Abs(to.z - from.z) / .145f);
+                for (int i = 1; i < bars; i++) Bar(root, Vector3.Lerp(from, to, i / (float)bars), .86f, rail.GetComponent<Renderer>().sharedMaterial);
             }
             current.changes.Add("Stair treads keep their original top elevations; underside thickness is one riser. Added bottom/roof closure, inner rails and landing edge guards. No floor/ceiling collision disabled; no teleport added.");
         }
@@ -164,6 +172,23 @@ namespace AfterHours.Editor
             beam.transform.rotation = Quaternion.LookRotation(b - a);
             foreach (var end in new[] { a, b }) EnsureBox(root, name + (end == a ? " post A" : " post B"), end - Vector3.up * .45f, new Vector3(.06f, .9f, .06f), material);
         }
+        // A level guard rail that cannot be walked or looked through as an opening: top rail, bottom rail, bars 12 cm apart, one solid collider.
+        static void Guard(Transform root, string name, Vector3 a, Vector3 b, Material material)
+        {
+            Rail(root, name, a, b, material);
+            float width = b.x - a.x; var middle = (a + b) * .5f;
+            NoCollider(EnsureBox(root, name + " bottom rail", middle + Vector3.down * .85f, new Vector3(width, .04f, .04f), material));
+            for (float x = a.x + .5f * (width % .12f + .12f); x < b.x - .03f; x += .12f) Bar(root, new Vector3(x, a.y, a.z), .86f, material);
+            var stop = new GameObject(name.Replace('/', '_') + " stop"); Undo.RegisterCreatedObjectUndo(stop, "Guard"); stop.transform.SetParent(root, false); stop.transform.position = middle + Vector3.down * .42f;
+            stop.AddComponent<BoxCollider>().size = new Vector3(width, 1.06f, .06f);
+        }
+        static void Bar(Transform root, Vector3 top, float height, Material material)
+        {
+            var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); Undo.RegisterCreatedObjectUndo(bar, "Rail bar"); NoCollider(bar);
+            bar.name = "Rail bar"; bar.transform.SetParent(root, true); bar.transform.position = top + Vector3.down * (height * .5f); bar.transform.localScale = new Vector3(.018f, height, .018f);
+            bar.GetComponent<Renderer>().sharedMaterial = material;
+        }
+        static void NoCollider(GameObject o) { var c = o.GetComponent<Collider>(); if (c != null) Undo.DestroyObjectImmediate(c); }
         static void RepairKey(CampaignDirector game)
         {
             var scene = game.gameObject.scene;
@@ -176,7 +201,7 @@ namespace AfterHours.Editor
             if (note == null || !note.body.Contains(KeyClue)) throw new InvalidOperationException("Research notice does not point to the key cabinet.");
             current.changes.Add("Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from the key log + newspaper); pickup needs the cabinet open and the research notice read.");
         }
-        public const string KeyClue = "The office spare key is kept in the grey key cabinet on the wall beside the office door. Building Services changed its code after the fire; see the key sign-out sheet.\nThe incident file is on the desk in the far corner of the office.";
+        public const string KeyClue = "กุญแจสำรองของห้องภาควิชาฯ อยู่ในตู้กุญแจสีเทาข้างประตูห้อง งานอาคารสถานที่เปลี่ยนรหัสตู้แล้ว ให้ดูรายละเอียดที่ทะเบียนยืมคืนกุญแจ|ซึ่งแขวนไว้ข้างตู้";
         static bool Structural(Transform t)
         {
             string n = t.name.ToLowerInvariant();

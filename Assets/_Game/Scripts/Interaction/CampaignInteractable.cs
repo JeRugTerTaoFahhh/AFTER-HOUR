@@ -36,55 +36,64 @@ namespace AfterHours
         }
         void Awake() { if (hinge != null) closed = hinge.localRotation; }
         // The builder assigns hinge after AddComponent, so cache the final rotation at Start.
-        NavMeshLinkInstance officeThreshold;
+        NavMeshLinkInstance threshold;
         bool OfficeDoor => action == Action.Door && requiredKey == "office_key";
         void Start()
         {
             if (hinge == null) return;
-            closed = hinge.localRotation;
+            closed = hinge.localRotation; 
+            var shape = GetComponent<BoxCollider>(); centre = new Vector3(transform.position.x, hinge.position.y, transform.position.z);
+            normal = shape != null && shape.size.x < shape.size.z ? transform.right : transform.forward;
+            if (GhostDoor) ghostDoors.Add(this);
             if (TryGetComponent(out BoxCollider leaf) && TryGetComponent(out NavMeshObstacle obstacle))
             {
                 obstacle.center = leaf.center;
-                obstacle.size = leaf.size;
+                obstacle.size = leaf.size; carve = obstacle;
             }
         }
-        // A narrow opening can lose its last walkable voxel during baking.
-        // Connect the two floor polygons only while the open doorway clears the agent capsule.
+        // A closed door carves the floor under it, and a narrow opening can lose its last walkable voxel even when the door is open.
+        // So every door the professor may open carries a link across its threshold: his path leads through it, and the door opens as he comes.
         float nextCheck;
-        void UpdateOfficeThreshold(CampaignDirector game)
+        void UpdateThreshold(CampaignDirector game)
         {
-            if (!IsOpen || Quaternion.Angle(closed, hinge.localRotation) < 88f)
-            {
-                if (NavMesh.IsLinkValid(officeThreshold)) NavMesh.RemoveLink(officeThreshold);
-                return;
-            }
-            if (NavMesh.IsLinkValid(officeThreshold) || Time.time < nextCheck || game.ghost == null) return;
+            if (Time.time < nextCheck || game.ghost == null) return;
             nextCheck = Time.time + .75f;
-            var frame = hinge.parent;
+            if (!MayOpen(game)) { if (NavMesh.IsLinkValid(threshold)) NavMesh.RemoveLink(threshold); return; }
+            if (NavMesh.IsLinkValid(threshold)) return;
             var agent = game.ghost.GetComponent<NavMeshAgent>();
             var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
-            var offset = frame.forward * .85f;
-            if (!NavMesh.SamplePosition(frame.position - offset, out var a, .55f, filter) ||
-                !NavMesh.SamplePosition(frame.position + offset, out var b, .55f, filter) ||
-                !NavMesh.Raycast(a.position, b.position, out _, filter)) return;
-            var delta = b.position - a.position;
-            var bottom = a.position + Vector3.up * (agent.radius + .08f);
-            var top = a.position + Vector3.up * (agent.height - agent.radius);
-            if (Physics.CapsuleCast(bottom, top, agent.radius, delta.normalized, delta.magnitude, ~0, QueryTriggerInteraction.Ignore)) return;
-            officeThreshold = NavMesh.AddLink(new NavMeshLinkData {
+            var offset = normal * 1.25f;   // past the edge of the leaf once it has swung open
+            if (!NavMesh.SamplePosition(centre - offset, out var a, .55f, filter) || !NavMesh.SamplePosition(centre + offset, out var b, .55f, filter)) return;
+            if (Mathf.Abs(a.position.y - b.position.y) > .2f || Vector3.Dot(a.position - centre, normal) * Vector3.Dot(b.position - centre, normal) >= 0) return;
+            threshold = NavMesh.AddLink(new NavMeshLinkData {
                 startPosition = a.position, endPosition = b.position, bidirectional = true,
                 agentTypeID = agent.agentTypeID, costModifier = -1
             });
         }
-        void OnDisable() { if (NavMesh.IsLinkValid(officeThreshold)) NavMesh.RemoveLink(officeThreshold); }
+        public bool HasThreshold => NavMesh.IsLinkValid(threshold);
+        bool GhostDoor => action == Action.Door && automaticForGhost && !permanentlyLocked;
+        NavMeshObstacle carve;
+        Vector3 centre, normal;   // of the doorway, on the floor
+        // Open far enough for him to walk through.
+        public bool PassageClear => IsOpen && Quaternion.Angle(closed, hinge.localRotation) > 72f;
+        static readonly System.Collections.Generic.List<CampaignInteractable> ghostDoors = new System.Collections.Generic.List<CampaignInteractable>();
+        public static CampaignInteractable DoorAt(Vector3 threshold)
+        {
+            foreach (var d in ghostDoors) { var gap = d.centre - threshold; if (Mathf.Abs(gap.y) < 1.5f && new Vector2(gap.x, gap.z).sqrMagnitude < 1) return d; }
+            return null;
+        }
+        void OnDisable() { if (NavMesh.IsLinkValid(threshold)) NavMesh.RemoveLink(threshold); ghostDoors.Remove(this); }
         void Update()
         {
             if (hinge == null) return;
             var game = CampaignDirector.Instance;
             if (game != null && OfficeDoor && game.Stage == CampaignStage.SurviveOffice && MayOpen(game) && !IsOpen) { if (game.ghost != null) PushFrom(game.ghost.transform.position); IsOpen = true; }
-            if (game != null && !game.InputBlocked && automaticForGhost && MayOpen(game) && game.GhostActive && Mathf.Abs(game.ghost.transform.position.y - transform.position.y) < 2 && Vector3.Distance(game.ghost.transform.position, transform.position) < 3 && !IsOpen) { PushFrom(game.ghost.transform.position); IsOpen = true; }
+            if (game != null && !game.InputBlocked && automaticForGhost && MayOpen(game) && game.GhostActive && Mathf.Abs(game.ghost.transform.position.y - transform.position.y) < 2 && !IsOpen && game.ghost.HeadsThrough(centre))
+            { PushFrom(game.ghost.transform.position); IsOpen = true; game.audioDirector.PlayDoor(true, transform.position); }
             hinge.localRotation = Quaternion.RotateTowards(hinge.localRotation, closed * Quaternion.Euler(0, IsOpen ? openAngle : 0, 0), 110 * Time.deltaTime);
-            if (OfficeDoor && game != null) UpdateOfficeThreshold(game);
+            // Standing open against the front aisle, a carving leaf would cut a classroom in two and he could never reach its far side.
+            if (carve != null && carve.enabled == PassageClear) carve.enabled = !PassageClear;
+            if (GhostDoor && game != null) UpdateThreshold(game);
         }
         public override void Use(SlicePlayer player)
         {
@@ -93,7 +102,7 @@ namespace AfterHours
             // Every locked door answers with the handle: lever down, latch knocking in the strike plate.
             if (permanentlyLocked) { game.Notify("Locked. This room is outside the accessible area."); game.audioDirector.PlayLockedDoor(transform.position); return; }
             if (!string.IsNullOrEmpty(requiredKey) && !game.HasItem(requiredKey)) { game.Notify("Locked. You need the " + requiredKey.Replace('_', ' ') + "."); game.audioDirector.PlayLockedDoor(transform.position); return; }
-            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.Notify("Survive the office encounter before unlocking floor 3.");game.audioDirector.PlayLockedDoor(transform.position);return;}
+            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.Notify("Locked. The key is with the records on floor 5.");game.audioDirector.PlayLockedDoor(transform.position);return;}
             switch (action)
             {
                 case Action.Door:

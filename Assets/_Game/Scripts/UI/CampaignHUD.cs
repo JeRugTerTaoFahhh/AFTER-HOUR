@@ -13,7 +13,7 @@ namespace AfterHours
         RectTransform canvasRoot, modal;
         Text objective, prompt, notice, subtitle, mic, body, reticle;
         Image blackout;
-        Font font;
+        Font font, thai, thaiBold;
         CampaignDirector.Screen shown=(CampaignDirector.Screen)(-1);
         readonly Color ink=new Color(.86f,.88f,.84f), accent=new Color(.9f,.48f,.18f), panel=new Color(.035f,.045f,.05f,.98f);
         bool dirty=true;
@@ -31,7 +31,7 @@ namespace AfterHours
         void Start()
         {
             game=GetComponent<CampaignDirector>(); game.UIChanged+=MarkDirty;
-            font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); thai=Resources.Load<Font>("Fonts/Sarabun-Regular"); thaiBold=Resources.Load<Font>("Fonts/Sarabun-Bold"); if(thai==null||thaiBold==null) { Debug.LogError("Thai fonts missing in Resources/Fonts",this); thai=thaiBold=font; }
             var root=new GameObject("AFTER HOURS UI",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
             root.transform.SetParent(transform,false); var canvas=root.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvas.sortingOrder=20;
             var scaler=root.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1920,1080); scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
@@ -59,7 +59,11 @@ namespace AfterHours
             if(game==null||canvasRoot==null) return;
             if(shown!=game.CurrentScreen||dirty) Rebuild();
             // The key that picked the paper up must not open the description in the same press.
-            if(Inspecting&&Time.frameCount>inspectOpened&&Keyboard.current!=null&&Keyboard.current.eKey.wasPressedThisFrame) ToggleDescription();
+            if(Inspecting&&Time.frameCount>inspectOpened&&Keyboard.current!=null)
+            {
+                if(Keyboard.current.eKey.wasPressedThisFrame||Keyboard.current.tabKey.wasPressedThisFrame) ToggleDescription();
+                else if(Keyboard.current.qKey.wasPressedThisFrame) { game.audioDirector.PlayUI("click"); game.ClosePanel(); }
+            }
             bool playing=game.CurrentScreen==CampaignDirector.Screen.Game;
             objective.gameObject.SetActive(playing); prompt.gameObject.SetActive(playing);
             reticle.gameObject.SetActive(playing);
@@ -132,9 +136,9 @@ namespace AfterHours
                     {
                         var entry=document;
                         if(entry==null||!game.Collected.Contains(entry.id)) continue;
-                        var b=Button((entry.image!=null?"READ  /  ":"LOOK AT  /  ")+entry.title,385+(listed/2)*62,()=>game.OpenJournal(entry));
+                        var b=Button(entry.id,385+(listed/2)*62,()=>game.OpenJournal(entry));
                         var r=(RectTransform)b.transform;r.sizeDelta=new Vector2(500,52);r.anchoredPosition=new Vector2(60+(listed%2)*520,r.anchoredPosition.y);
-                        ((RectTransform)b.transform.GetChild(0)).sizeDelta=new Vector2(470,52);listed++;
+                        Destroy(b.transform.GetChild(0).gameObject);Thai(b.transform,"Title",new Vector2(18,0),new Vector2(470,52),24,TextAnchor.MiddleLeft,entry.title);listed++;
                     }
                     Button("CLOSE  [ESC]",755,()=>game.ClosePanel()); break;
                 case CampaignDirector.Screen.Dead:
@@ -147,35 +151,73 @@ namespace AfterHours
             }
         }
         public void ToggleDescription() { describing=!describing; game.audioDirector.PlayUI("click"); dirty=true; }
-        // The thing itself, held up and turned with the mouse (DocumentInspector draws it); the description opens beside it.
+        // The thing itself, held up and turned with the mouse (DocumentInspector draws it). Its description takes the whole screen:
+        // the thing goes away, and what it says is told in Thai on a dark page.
         void InspectView()
         {
-            modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
             if(inspector==null) inspector=gameObject.AddComponent<DocumentInspector>();
             if(!inspector.IsOpen) inspectOpened=Time.frameCount;
-            inspector.Open(game.NoteModel);
-            Raw(modal,"Held document",new Vector2(describing?-390:0,0),new Vector2(1920,1080),inspector.View);
+            inspector.Open(game.NoteModel); inspector.enabled=!describing;
+            float x=1840;
             if(describing)
             {
-                const float x=1130,w=700;
-                Image(modal,"Description panel",new Vector2(x-50,0),new Vector2(1920-x+50,1080),new Color(.03f,.037f,.04f,.96f));
-                var title=Text(modal,"Title",new Vector2(x,-70),new Vector2(w,90),32,TextAnchor.UpperLeft);title.text=game.NoteTitle;
-                Image(modal,"Accent",new Vector2(x,-135),new Vector2(w,3),accent);
-                var text=Text(modal,"Description",new Vector2(x,-165),new Vector2(w,700),23,TextAnchor.UpperLeft);text.lineSpacing=1.12f;text.text=game.NoteBody;
-                Place(Button("HIDE DESCRIPTION  [E]",0,ToggleDescriptionQuietly),x,890,w);
-                Place(Button("PUT IT BACK  [ESC]",0,()=>game.ClosePanel()),x,960,w);
+                modal.GetComponent<Image>().color=new Color(.022f,.036f,.031f,1);
+                Thai(modal,"Title",new Vector2(160,-96),new Vector2(1600,80),50,TextAnchor.MiddleCenter,game.NoteTitle,true);
+                Image(modal,"Title rule",new Vector2(880,-196),new Vector2(160,2),new Color(.55f,.62f,.56f,.7f));
+                var text=Thai(modal,"Description",new Vector2(190,-262),new Vector2(1540,660),34,TextAnchor.UpperLeft,""); text.lineSpacing=1.12f; text.text=Wrapped(text,game.NoteBody,1540);
             }
             else
             {
-                Place(Button("READ DESCRIPTION  [E]",0,ToggleDescriptionQuietly),1440,890,400);
-                Place(Button("PUT IT BACK  [ESC]",0,()=>game.ClosePanel()),1440,960,400);
-                InspectKeys();
+                modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
+                Raw(modal,"Held document",Vector2.zero,new Vector2(1920,1080),inspector.View);
             }
+            Image(modal,"Hint rule",new Vector2(80,-984),new Vector2(1760,1),new Color(1,1,1,.14f));
+            Hint(80,"Esc","วางกลับ",()=>game.ClosePanel());
+            if(describing) x=HintLeftOf(x,"E","ดูของชิ้นนี้",ToggleDescriptionQuietly);
+            else { x=HintLeftOf(x,"E","คำอธิบาย",ToggleDescriptionQuietly); TurnHints(x); }
         }
-        void InspectKeys()
+        void TurnHints(float x)
         {
-            var keys=Text(modal,"Inspect controls",new Vector2(80,-900),new Vector2(420,120),19,TextAnchor.UpperLeft);keys.color=new Color(.6f,.62f,.6f);
-            keys.text="Drag mouse / WASD   Turn\nScroll   Closer / further\nF   Turn over\nR   Straighten";
+            x=HintLeftOf(x,"ล้อเมาส์","เข้าใกล้"); x=HintLeftOf(x,"R","จับให้ตรง",()=>inspector.ResetView()); x=HintLeftOf(x,"F","พลิกด้านหลัง",()=>inspector.Flip()); HintLeftOf(x,"W A S D","หมุน หรือลากเมาส์");
+        }
+        // A key cap and what it does; a click on it does the same.
+        float Hint(float x,string key,string what,UnityEngine.Events.UnityAction act=null)
+        {
+            const float y=1003; float cap=Mathf.Max(44,Width(key,24,thaiBold)+26), w=cap+14+Width(what,26,thai);
+            var hit=Image(modal,"Hint "+key,new Vector2(x,-y),new Vector2(w,46),Color.clear); hit.raycastTarget=act!=null;
+            if(act!=null) { var b=hit.gameObject.AddComponent<Button>(); b.transition=Selectable.Transition.None; b.onClick.AddListener(()=>{game.audioDirector.PlayUI("click");act();}); }
+            Image(hit.transform,"Key edge",new Vector2(0,-1),new Vector2(cap,44),new Color(.62f,.66f,.62f)).raycastTarget=false; Image(hit.transform,"Key",new Vector2(2,-3),new Vector2(cap-4,38),new Color(.07f,.09f,.085f)).raycastTarget=false;
+            Thai(hit.transform,"Key name",new Vector2(0,0),new Vector2(cap,44),24,TextAnchor.MiddleCenter,key,true);
+            Thai(hit.transform,"What",new Vector2(cap+14,0),new Vector2(w-cap-14,46),26,TextAnchor.MiddleLeft,what); return w;
+        }
+        // Ends at x; returns where the next one to the left ends.
+        float HintLeftOf(float x,string key,string what,UnityEngine.Events.UnityAction act=null)
+        {
+            float w=Mathf.Max(44,Width(key,24,thaiBold)+26)+14+Width(what,26,thai); Hint(x-w,key,what,act); return x-w-44;
+        }
+        readonly TextGenerator ruler=new TextGenerator();
+        float Width(string s,int size,Font f) => ruler.GetPreferredWidth(s,new TextGenerationSettings{font=f,fontSize=size,scaleFactor=1,lineSpacing=1,horizontalOverflow=HorizontalWrapMode.Overflow,verticalOverflow=VerticalWrapMode.Overflow,generationExtents=Vector2.zero,color=Color.white});
+        // Breaks a description into lines at spaces and at "|" (a place between two Thai words, never shown).
+        string Wrapped(Text t,string body,float width)
+        {
+            var page=new System.Text.StringBuilder();
+            foreach(var paragraph in body.Split('\n'))
+            {
+                string line="",piece="";
+                for(int i=0;i<=paragraph.Length;i++)
+                {
+                    bool end=i==paragraph.Length; if(!end&&paragraph[i]!=' '&&paragraph[i]!='|') { piece+=paragraph[i]; continue; }
+                    if(line!=""&&Width((line+piece).TrimEnd(),t.fontSize,t.font)>width) { page.Append(line.TrimEnd()).Append('\n'); line=""; }
+                    line+=piece+(!end&&paragraph[i]==' '?" ":""); piece="";
+                }
+                page.Append(line.TrimEnd()).Append('\n');
+            }
+            return page.ToString().TrimEnd('\n');
+        }
+        ThaiText Thai(Transform parent,string name,Vector2 pos,Vector2 size,int fontSize,TextAnchor align,string words,bool heavy=false)
+        {
+            var r=Rect(parent,name,pos,size); var t=r.gameObject.AddComponent<ThaiText>(); t.font=heavy?thaiBold:thai; t.fontSize=fontSize; t.color=ink; t.alignment=align; t.raycastTarget=false; t.supportRichText=false;
+            t.horizontalOverflow=HorizontalWrapMode.Overflow; t.verticalOverflow=VerticalWrapMode.Overflow; t.text=words; return t;
         }
         void ToggleDescriptionQuietly() { describing=!describing; dirty=true; }  // the button already clicked
         // The sheet itself, large on the left with a drop shadow and a slight tilt as if held; the English transcript beside it.
@@ -201,7 +243,7 @@ namespace AfterHours
             {
                 modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
                 if(inspector==null) inspector=gameObject.AddComponent<DocumentInspector>();
-                inspector.Open(game.phoneModel); Raw(modal,"Held phone",new Vector2(-300,0),new Vector2(1920,1080),inspector.View); InspectKeys();
+                inspector.Open(game.phoneModel); Raw(modal,"Held phone",new Vector2(-300,0),new Vector2(1920,1080),inspector.View); inspector.enabled=true; TurnHints(1050);
             }
             else
             {

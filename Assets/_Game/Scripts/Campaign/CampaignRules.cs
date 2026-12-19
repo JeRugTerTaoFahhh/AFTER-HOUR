@@ -21,11 +21,7 @@ namespace AfterHours
         {
             if (floor == 2) return true;
             if (floor == 5) return stage >= CampaignStage.Explore;
-            return floor == 3 && hasKey && stage >= CampaignStage.FloorThree;
-        }
-        public static bool NetworkValid(bool power, int[] ports)
-        {
-            return power && ports != null && ports.Length == 3 && ports[0] == 2 && ports[1] == 0 && ports[2] == 1;
+            return floor == 3 && hasKey && stage >= CampaignStage.SurviveOffice;   // the key is enough: he need not have left
         }
         public static bool SaveValid(CampaignSave save)
         {

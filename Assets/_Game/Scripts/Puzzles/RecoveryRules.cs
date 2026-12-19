@@ -3,28 +3,21 @@ namespace AfterHours
 {
     [Serializable] public class RecoverySnapshot
     {
-        public int stage,fault=-1,management,device,hints;
-        public bool power,isolated=true;
-        public int[] ports={-1,-1,-1};   // all three leads start out pulled
+        // 0 = the network is down, 3 = it is back. Saves from the older, longer puzzle also hold 1 and 2: those start over.
+        public int stage, breakers = RecoveryRules.AtFirst, trips;
     }
+    // The server room's UPS: eight breakers, ten amps. The network needs four of them, which is exactly ten.
     public static class RecoveryRules
     {
-        // Port index: 0 = P07 workstation bank (segment 20), 1 = P11 storage vault (30), 2 = P03 perimeter gateway (10).
-        static readonly string[] Roles={"workstation","storage","gateway"};
-        static readonly string[] Required={"gateway","workstation","storage"};
-        public static bool Diagnose(bool power,int fault)=>power&&fault==1;
-        public static bool Links(int[] ports)
-        {
-            if(ports==null||ports.Length!=3)return false;
-            for(int i=0;i<3;i++)if(ports[i]<0||ports[i]>=Roles.Length||Roles[ports[i]]!=Required[i])return false;
-            return true;
-        }
-        public static bool Config(int management,int device,bool isolated)=>management==1&&device==1&&!isolated;
-        public static bool Valid(RecoverySnapshot s)
-        {
-            if(s==null||s.stage<0||s.stage>3||s.fault< -1||s.fault>3||s.management<0||s.management>2||s.device<0||s.device>2||s.ports==null||s.ports.Length!=3||s.hints<0||s.hints>3)return false;
-            foreach(int p in s.ports)if(p< -1||p>2)return false;
-            return (s.stage<1||Diagnose(s.power,s.fault))&&(s.stage<2||Links(s.ports))&&(s.stage<3||Config(s.management,s.device,s.isolated));
-        }
+        public const int Count = 8, Capacity = 10, Solved = 3, RoomLight = 0;
+        public static readonly string[] Names = { "ไฟห้องนี้", "สายไฟเบอร์", "แอร์", "เราเตอร์", "กล้องวงจรปิด", "พัดลมตู้", "แฟ้มนักศึกษา", "สวิตช์หลัก" };
+        public static readonly int[] Amps = { 3, 2, 5, 3, 2, 2, 4, 3 };
+        public const int Needed = 1 << 1 | 1 << 3 | 1 << 5 | 1 << 7;
+        public const int AtFirst = 1 << 0 | 1 << 2 | 1 << 4;   // lights, air conditioning, cameras: already ten, so something has to go
+        public static bool On(int breakers, int i) => (breakers & 1 << i) != 0;
+        public static int Load(int breakers) { int sum = 0; for (int i = 0; i < Count; i++) if (On(breakers, i)) sum += Amps[i]; return sum; }
+        public static int Ready(int breakers) { int n = 0; for (int i = 0; i < Count; i++) if (On(breakers & Needed, i)) n++; return n; }
+        public static bool Complete(int breakers) => (breakers & Needed) == Needed && Load(breakers) <= Capacity;
+        public static bool Valid(RecoverySnapshot s) => s != null && s.stage >= 0 && s.stage <= Solved && s.breakers >= 0 && s.breakers < 1 << Count && Load(s.breakers) <= Capacity && s.trips >= 0;
     }
 }

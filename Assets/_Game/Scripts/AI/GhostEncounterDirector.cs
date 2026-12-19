@@ -7,7 +7,7 @@ namespace AfterHours
     {
         public float minimumInterval=90,maximumInterval=180,minimumQuiet=40,patrolDuration=65;
         public float minimumSpawnDistance=14,maximumSpawnDistance=42;
-        public string Status="Waiting for H07";
+        public string Status="Waiting for H07",Refusal="";
         [SerializeField, Min(1)] float maximumCooldown = 180;
         float remaining;
         static readonly Vector2[] anchors = {
@@ -47,7 +47,7 @@ namespace AfterHours
             if(g.GhostActive)
             {
                 if(ownEncounter&&g.ghost.DynamicPatrol&&g.CurrentFloor!=routeFloor&&g.CurrentFloor!=4&&g.ghost.State==SliceGhost.Mode.Patrol)
-                { routeFloor=g.CurrentFloor;BuildRoute(routeFloor);g.ghost.RedirectPatrol(route); }
+                { routeFloor=g.CurrentFloor;BuildRoute(routeFloor);g.ghost.RedirectPatrol(Stops(g,routeFloor,g.player.transform.position)); }
                 Status=ownEncounter?"Dynamic patrol / "+g.ghost.State:"Scripted encounter";return;
             }
             if(ownEncounter){ResetQuiet();return;}
@@ -55,24 +55,32 @@ namespace AfterHours
             remaining-=Time.deltaTime;Status="Quiet / next attempt in "+Mathf.CeilToInt(remaining)+"s";
             if(remaining>0||g.CurrentFloor==4)return;
             var registry=GetComponent<FloorRegistry>();if(registry!=null&&registry.OnStairs)return;
-            BuildRoute(g.CurrentFloor);
+            BuildRoute(g.CurrentFloor); int seen=0,off=0,cut=0; bool lost=false;
             foreach(var anchor in anchors)
             {
                 Vector3 candidate = new Vector3(anchor.x, BuildingLayout.Y(g.CurrentFloor), anchor.y);
                 float d=Vector3.Distance(candidate,g.player.transform.position);
-                if(d<minimumSpawnDistance||d>maximumSpawnDistance||!HiddenFromPlayer(g.player.view,candidate))continue;
-                if(!NavMesh.SamplePosition(candidate,out var point,.8f,NavMesh.AllAreas)||Mathf.Abs(point.position.y-BuildingLayout.Y(g.CurrentFloor))>.4f)continue;
+                if(d<minimumSpawnDistance||d>maximumSpawnDistance||!HiddenFromPlayer(g.player.view,candidate)){seen++;continue;}
+                if(!NavMesh.SamplePosition(candidate,out var point,.8f,NavMesh.AllAreas)||Mathf.Abs(point.position.y-BuildingLayout.Y(g.CurrentFloor))>.4f){off++;continue;}
                 if (!HiddenFromPlayer(g.player.view,point.position)) continue;
                 var path=new NavMeshPath();Vector3 target=g.player.Hidden?g.player.HideEntrance:g.player.transform.position;
                 
-                if (!NavMesh.SamplePosition(target,out var playerNav,.8f,NavMesh.AllAreas)) continue;
-                if (!NavMesh.CalculatePath(point.position, playerNav.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) continue;
+                if (!NavMesh.SamplePosition(target,out var playerNav,2f,NavMesh.AllAreas)||Mathf.Abs(playerNav.position.y-point.position.y)>.4f) {lost=true;break;}
+                if (!NavMesh.CalculatePath(point.position, playerNav.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete) {cut++;continue;}
                 // Patrol the nearest gallery junction, without tracking the player through walls.
                 route[1].position = new Vector3(Mathf.Clamp(playerNav.position.x,-45,45),point.position.y,2.5f);
                 if(g.ghost.BeginEncounter(point.position,route[1],route[0],route))
-                {g.ghost.DynamicPatrol=true;g.ghost.dynamicDuration=patrolDuration;ownEncounter=true;routeFloor=g.CurrentFloor;Status="Dynamic patrol started";return;}
+                {g.ghost.Route(Stops(g,g.CurrentFloor,playerNav.position));g.ghost.DynamicPatrol=true;g.ghost.dynamicDuration=patrolDuration;ownEncounter=true;routeFloor=g.CurrentFloor;Status="Dynamic patrol started";return;}
             }
-            remaining=3;Status="No unseen reachable spawn; retry deferred";
+            remaining=3;Refusal=$"no spawn: {seen} in view or range, {off} off the mesh, {cut} cut off{(lost?", player off the mesh":"")} at {(g.player.Hidden?g.player.HideEntrance:g.player.transform.position):F1}";Status=Refusal;
+        }
+        // Through the rooms nearest the player, one after another: to the middle of each, to its far end, and out again.
+        public static List<Vector3> Stops(CampaignDirector game,int floor,Vector3 near)
+        {
+            var stops=new List<Vector3>(); var rooms=RoomSweep.Near(floor,near,game);
+            for(int i=0;i<rooms.Count&&i<3;i++) stops.AddRange(RoomSweep.Inside(rooms[i],floor));
+            if(stops.Count==0) foreach(float x in new[]{-43f,-8f,40f}) stops.Add(new Vector3(x,BuildingLayout.Y(floor),2.5f));
+            return stops;
         }
         void BuildRoute(int floor)
         {

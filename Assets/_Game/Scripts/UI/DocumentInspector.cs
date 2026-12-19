@@ -39,9 +39,9 @@ namespace AfterHours
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) { bounds.Encapsulate(r.bounds); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             copy.transform.position -= bounds.center - held.transform.position;
-            // Nine tenths of the view height, or the width left beside the description, whichever fills first.
+            // Most of the view's height or width, whichever fills first; the key hints sit underneath.
             bool flat = bounds.size.y < bounds.size.z; rest = flat ? Tilt * Upright : Tilt; float tall = flat ? bounds.size.z : bounds.size.y;
-            fit = Mathf.Max(tall, bounds.size.x / 1.02f) * .5f / .9f / Mathf.Tan(FieldOfView * .5f * Mathf.Deg2Rad); near = Mathf.Min(Near, fit * .5f);
+            fit = Mathf.Max(tall, bounds.size.x / 1.6f) * .5f / .79f / Mathf.Tan(FieldOfView * .5f * Mathf.Deg2Rad); near = Mathf.Min(Near, fit * .5f);
             ResetView(); shown = target; shownDistance = distance; Apply();
         }
 

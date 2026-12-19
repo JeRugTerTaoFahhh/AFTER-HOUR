@@ -27,7 +27,11 @@ namespace AfterHours
         float timer, searchWait, lostSight, hearingCooldown;
         Vector3 lastKnown;
         bool sawHide, enteredOffice;
-        int patrol;
+        int patrol, looks;
+        float pause;
+        readonly System.Collections.Generic.List<Vector3> stops = new System.Collections.Generic.List<Vector3>();
+        // A route walked once from end to end (the last chase); lastStops is asked for more just before he gives up and leaves.
+        bool once; Func<System.Collections.Generic.IEnumerable<Vector3>> lastStops;
         Renderer[] visuals;
         void Awake() { agent=GetComponent<NavMeshAgent>(); visuals=GetComponentsInChildren<Renderer>(); State=Mode.Dormant; }
         void Start() { if(CampaignDirector.Instance!=null) Dormant(); }
@@ -39,6 +43,8 @@ namespace AfterHours
             officePoint=inspection; departurePoint=departure; patrolPoints=route??Array.Empty<Transform>();
             if(!NavMesh.SamplePosition(spawn,out var hit,1.5f,agent.areaMask)) { CampaignDirector.Instance?.Notify("Ghost spawn has no navigation surface. Rebuild the scene NavMesh."); return false; }
             if (!agent.Warp(hit.position) || !agent.isOnNavMesh) return false; agent.isStopped=false; agent.speed=patrolSpeed;
+            stops.Clear(); foreach(var p in patrolPoints) if(p!=null) stops.Add(p.position);
+            once=false; lastStops=null; pause=0; looks=0;
             DynamicPatrol=false;activeTime=0; encounterSpawn=hit.position; blockedChecks=0;
             sawHide=enteredOffice=false; patrol=0; lostSight=hearingCooldown=0;
             foreach(var r in visuals) r.enabled=true;
@@ -60,11 +66,11 @@ namespace AfterHours
             return true;
         }
         public void ObserveHiding() { if(State!=Mode.Dormant) sawHide=SeesPlayer(); }
-        void Change(Mode mode) { State=mode; timer=searchWait=0; }
+        void Change(Mode mode) { State=mode; timer=searchWait=pause=0; looks=0; }
         void Destination(Vector3 position)
         {
             requested = position;
-            hasGoal = NavMesh.SamplePosition(position, out var point, 1.25f, agent.areaMask) &&
+            hasGoal = (NavMesh.SamplePosition(position, out var point, 1.25f, agent.areaMask) || NavMesh.SamplePosition(position, out point, 2.5f, agent.areaMask)) &&
                       agent.isOnNavMesh && agent.SetDestination(point.position);
             goal = hasGoal ? point.position : position;
         }
@@ -76,6 +82,8 @@ namespace AfterHours
             previousPosition = transform.position;
             if (Arrived || (hasGoal && agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathComplete && !stalled))
             { blockedChecks = 0; return; }
+            // Still walking, only the far end is out of reach for now (a door on the way has not swung open yet): ask again, do not give up.
+            if (!stalled) { Destination(requested); return; }
             blockedChecks++;
             if (Time.time >= lastWarning)
             {
@@ -95,14 +103,51 @@ namespace AfterHours
                     Destination(encounterSpawn);
                 else Destination(requested);
             }
-            else if (DynamicPatrol && State == Mode.Patrol && patrolPoints.Length > 0)
-                Destination(patrolPoints[patrol++ % patrolPoints.Length].position);
+            else if ((DynamicPatrol || once) && State == Mode.Patrol && blockedChecks >= 3) { blockedChecks = 0; NextStop(); }
             else Destination(requested);
             if (blockedChecks == 10 && OfficeEncounter)
                 CampaignDirector.Instance.Notify("The professor's route is obstructed. Pause, return to the title and continue from the checkpoint.", 8);
         }
         public void Investigate(Vector3 position) { if(State==Mode.Dormant) return; lastKnown=position; Change(Mode.Search); Destination(position); }
-        public void RedirectPatrol(Transform[] route){patrolPoints=route;patrol=0;Destination(route[0].position);}
+        public void Route(System.Collections.Generic.IEnumerable<Vector3> points) { stops.Clear(); stops.AddRange(points); patrol=0; }
+        public void RouteOnce(System.Collections.Generic.IEnumerable<Vector3> points, Func<System.Collections.Generic.IEnumerable<Vector3>> more) { Route(points); once=true; lastStops=more; }
+        public void RedirectPatrol(System.Collections.Generic.IEnumerable<Vector3> points) { Route(points); pause=0; if(stops.Count>0) NextStop(); }
+        void NextStop()
+        {
+            if(once&&patrol>=stops.Count&&lastStops!=null) { stops.AddRange(lastStops()); lastStops=null; }
+            if(stops.Count==0||(once?patrol>=stops.Count:DynamicPatrol&&activeTime>=dynamicDuration)) { Change(Mode.Depart); Destination(departurePoint.position); return; }
+            Destination(stops[patrol++%stops.Count]);
+        }
+        // Another spot a few steps from where he lost the trail, so he searches the room instead of standing in its doorway.
+        bool LookAround()
+        {
+            var path=new NavMeshPath();
+            for(int i=0;i<10;i++)
+            {
+                var at=lastKnown+Quaternion.Euler(0,UnityEngine.Random.Range(0f,360f),0)*Vector3.forward*UnityEngine.Random.Range(2.5f,5f);
+                if(!NavMesh.SamplePosition(at,out var hit,.6f,agent.areaMask)||Mathf.Abs(hit.position.y-transform.position.y)>.4f) continue;
+                if(!agent.CalculatePath(hit.position,path)||path.status!=NavMeshPathStatus.PathComplete||RoomSweep.Length(path)>9) continue;
+                Destination(hit.position); return true;
+            }
+            return false;
+        }
+        // The doorway his path goes through next. Closed doors carve the floor, so every door he may open carries a link across its threshold.
+        bool Doorway(out Vector3 at)
+        {
+            var link=agent.isOnOffMeshLink?agent.currentOffMeshLinkData:agent.nextOffMeshLinkData;
+            at=link.valid?(link.startPos+link.endPos)*.5f:Vector3.zero; return link.valid;
+        }
+        public bool HeadsThrough(Vector3 door)
+        {
+            if(State==Mode.Dormant||agent==null||!agent.isOnNavMesh||!Doorway(out var at)) return false;
+            at.y=door.y; return Vector3.Distance(at,door)<1f&&Vector3.Distance(transform.position,at)<(State==Mode.Chase?5.5f:3.2f);
+        }
+        bool DoorStillShut()
+        {
+            if(!Doorway(out var at)) return false;
+            var door=CampaignInteractable.DoorAt(at); var gap=at-transform.position; gap.y=0;
+            return door!=null&&!door.PassageClear&&gap.magnitude<1.45f;
+        }
         bool Arrived => hasGoal && !agent.pathPending &&
             Vector3.Distance(transform.position, goal) <= agent.stoppingDistance + .35f &&
             (!agent.hasPath || agent.pathStatus == NavMeshPathStatus.PathComplete);
@@ -128,7 +173,7 @@ namespace AfterHours
                 return;
             }
             if(Frozen) { agent.isStopped=true; return; }
-            agent.isStopped=State==Mode.Detection; timer+=Time.deltaTime; hearingCooldown-=Time.deltaTime;
+            agent.isStopped=State==Mode.Detection||DoorStillShut(); timer+=Time.deltaTime; hearingCooldown-=Time.deltaTime;
             activeTime+=Time.deltaTime;
             RetryBlockedRoute();
             if(!player.Hidden) sawHide=false;
@@ -171,13 +216,16 @@ namespace AfterHours
             if(State==Mode.Search)
             {
                 if(sawHide&&player.Hidden&&distance<4.5f&&Arrived) { Capture(); return; }
-                if(Arrived || blockedChecks >= 2 || (!agent.pathPending && (!agent.hasPath || agent.pathStatus != NavMeshPathStatus.PathComplete))) searchWait+=Time.deltaTime;
-                if(searchWait>=searchDuration)
+                // Only standing still counts as searching: the walk to the place does not use the time up.
+                if(Arrived || blockedChecks >= 3) searchWait+=Time.deltaTime;
+                if(looks<3 && searchWait>=searchDuration*.2f) { looks++; searchWait=0; LookAround(); }
+                else if(searchWait>=searchDuration*.4f)
                 {
                     bool resumeOffice = OfficeEncounter && !enteredOffice;
-                    bool resumeRoaming = DynamicPatrol && activeTime < dynamicDuration && patrolPoints.Length > 0;
-                    Change(resumeOffice || resumeRoaming ? Mode.Patrol : Mode.Depart);
-                    Destination(resumeOffice ? officePoint.position : resumeRoaming ? patrolPoints[0].position : departurePoint.position);
+                    bool resumeRoaming = DynamicPatrol && activeTime < dynamicDuration && stops.Count > 0;
+                    if(resumeOffice) { Change(Mode.Patrol); Destination(officePoint.position); }
+                    else if(resumeRoaming || once) { Change(Mode.Patrol); NextStop(); }
+                    else { Change(Mode.Depart); Destination(departurePoint.position); }
                 }
             }
             else if(State==Mode.Patrol)
@@ -185,13 +233,18 @@ namespace AfterHours
                 if(Arrived)
                 {
                     if(!enteredOffice) { enteredOffice=true; timer=0; }
-                    if(DynamicPatrol?activeTime>=dynamicDuration:timer>=8) { Change(Mode.Depart); Destination(departurePoint.position); }
-                    else if(patrolPoints.Length>0) Destination(patrolPoints[patrol++%patrolPoints.Length].position);
+                    // At every stop he stands for a moment and turns his head over the room.
+                    pause+=Time.deltaTime;
+                    if((DynamicPatrol||once)&&pause<2.6f) { transform.Rotate(0,Mathf.Cos(pause*2.4f)*62*Time.deltaTime,0); return; }
+                    pause=0;
+                    if(once) NextStop();
+                    else if(DynamicPatrol?activeTime>=dynamicDuration:timer>=8) { Change(Mode.Depart); Destination(departurePoint.position); }
+                    else if(stops.Count>0) NextStop();
                 }
             }
-            else if(State==Mode.Depart && Arrived)
+            else if(State==Mode.Depart && (Arrived || (!OfficeEncounter&&timer>5&&distance>15&&GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position))))
             {
-                if(DynamicPatrol&&!GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position)) { Change(Mode.Patrol); Destination(patrolPoints[patrol++ % patrolPoints.Length].position); return; }
+                if(DynamicPatrol&&stops.Count>0&&!GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position)) { Change(Mode.Patrol); NextStop(); return; }
                 if(SliceSession.Instance!=null) SliceSession.Instance.EncounterComplete=true;
                 Dormant(); EncounterFinished?.Invoke();
             }

@@ -610,21 +610,18 @@ make_print('Nameplate', .24, .07, WHITE, nameplate, ppm=2400, rough=.2, post=acr
 
 
 def patch_chart(w, h):
-    """The R17 / D12 / S04 clue as a wiring diagram: each patch port runs to what it feeds."""
+    """What hangs on the server room's UPS: one bar per breaker, as long as the amps it takes (RecoveryRules.Amps)."""
     p_rect(0, h / 2 - .035, w, .07, RED); i_warn(-w / 2 + .04, h / 2 - .035, .045)
-    p_text('ผังสายสัญญาณ  PATCH SCHEDULE', .026, WHITE, .02, h / 2 - .035, w - .14, font=SB)
-    p_round(-w / 2 + .1, -.02, .12, .25, .01, (.2, .2, .22)); p_text('PATCH', .012, WHITE, -w / 2 + .1, .09, font=SB)
-    rows = [('R17', 'perimeter feed', 'กล้องวงจรปิดรอบอาคาร', i_cctv), ('D12', 'workstation bank', 'เครื่องในห้องปฏิบัติการ', i_monitor), ('S04', 'archive vault', 'คลังข้อมูลนักศึกษา', i_db)]
-    for k, ((port, eng, thai, icon), col) in enumerate(zip(rows, (ORANGE, BLUE, GREEN))):
-        y = .045 - k * .075
-        p_rect(-w / 2 + .08, y, .035, .028, col); p_text(port, .02, WHITE, -w / 2 + .135, y, .06, font=K)
-        p_line([(-w / 2 + .16, y), (.02, y)], .006, col); p_circle(.02, y, .008, col)
-        p_round(.15, y, .25, .062, .01, (.95, .95, .95)); icon(.06, y, .045, col)
-        p_text(eng, .019, INK, .09, y + .01, .17, 'LEFT', font=SB); p_text(thai, .012, GREY, .09, y - .015, .17, 'LEFT', font=SR)
-    i_battery(-w / 2 + .05, -h / 2 + .05, .05, GREEN)
-    p_text('ไฟสำรองจ่ายเฉพาะเครือข่ายภายในเท่านั้น', .014, INK, -w / 2 + .09, -h / 2 + .06, .4, 'LEFT', font=SB)
-    p_text('ต่อสายแต่ละเส้นได้ครั้งเดียว  ห้ามถอดโดยไม่ได้รับอนุญาต', .011, RED, -w / 2 + .09, -h / 2 + .035, .4, 'LEFT', font=SR)
-    p_hand('D12 ห้ามสลับ!!', .024, PEN, .2, -h / 2 + .045, .14, 'CENTER', font=M, seed=4)
+    p_text('วงจรไฟสำรอง ห้องเครือข่าย ชั้น 3', .026, WHITE, .02, h / 2 - .035, w - .14, font=SB)
+    rows = (('ไฟห้องนี้', 3, 0), ('สายไฟเบอร์', 2, 1), ('แอร์', 5, 0), ('เราเตอร์', 3, 1), ('กล้องวงจรปิด', 2, 0), ('พัดลมตู้', 2, 1), ('แฟ้มนักศึกษา', 4, 0), ('สวิตช์หลัก', 3, 1))
+    for k, (name, amp, net) in enumerate(rows):
+        y = h / 2 - .092 - k * .0285; col = GREEN if net else GREY
+        p_text(str(k + 1), .019, GREY, -w / 2 + .03, y, .03, font=SB); p_text(name, .0215, INK, -w / 2 + .05, y, .148, 'LEFT', font=SB if net else SR)
+        p_rect(-w / 2 + .2 + amp * .025, y, amp * .05, .017, col); p_text(f'{amp} A', .02, INK, -w / 2 + .213 + amp * .05, y, .06, 'LEFT', font=SB)
+    p_rect(.185, -h / 2 + .042, .016, .012, GREEN); p_text('ระบบเน็ต', .017, INK, .2, -h / 2 + .042, .1, 'LEFT', font=SR)
+    i_battery(-w / 2 + .05, -h / 2 + .045, .05, GREEN)
+    p_text('เครื่องสำรองไฟจ่ายรวมกันได้ไม่เกิน 10 แอมป์', .02, RED, -w / 2 + .09, -h / 2 + .055, .33, 'LEFT', font=SB)
+    p_text('เกินเมื่อไร เบรกเกอร์ตัวล่าสุดจะเด้งกลับ', .0165, INK, -w / 2 + .09, -h / 2 + .03, .33, 'LEFT', font=SR)
 make_print('PatchChart', .6, .42, WHITE, patch_chart, rough=.25, post=paper(.25, 8))
 
 # ------------------------------------------------------------------ safety signs (ISO-style pictograms)
@@ -1002,7 +999,8 @@ def owner_paper(name, w=.21, h=.297, crop=None, lines=(), rough=.6):
     """One of the owner's pictures as a print. crop = (x0, y0, x1, y1) in picture pixels; left out, the sides are trimmed to
     the sheet's proportions. lines = (text, x0, y0, x1, y1[, font]): a line of small print where the generator garbled
     letters. The ink inside that box is lifted off the paper and the right words are set in its place, at the same size,
-    width and baseline, so folds, stamps, photos and layout stay the owner's."""
+    width and baseline, so folds, stamps, photos and layout stay the owner's. A line that now says something else also gives
+    the words that were there (after the font): those set the size."""
     if _ONLY and name not in _ONLY: PRINT_SPECS[name] = (rough, 0, False); return
     img = bpy.data.images.load(str(ROOT / f'ArtSource/Papers/{name}.jpeg')); W, H = img.size
     a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(H, W, 4)[::-1, :, :3].copy()
@@ -1028,15 +1026,15 @@ def owner_paper(name, w=.21, h=.297, crop=None, lines=(), rough=.6):
         paper_under = paper_under[oy:oy + y1 - y0]
         grain = (box[~m] - paper_under[~m]).std() if (~m).any() else .004
         box[m] = paper_under[m] + rng.normal(0, min(grain, .008), (int(m.sum()), 1))
-        sets.append((text, x0 + cols[0], x0 + cols[-1] + 1, y0 + base + 1, base + 1 - top, font[0] if font else SR, tuple(float(c) for c in colour)))
+        sets.append((text, x0 + cols[0], x0 + cols[-1] + 1, y0 + base + 1, base + 1 - top, font[0] if font else SR, tuple(float(c) for c in colour), font[1] if len(font) > 1 else text))
     s = 2048 / max(w, h); page = np.ones((round(h * s), round(w * s), 4), np.float32)
     page[..., :3] = _cubic(a[cy0:cy1, cx0:cx1], *page.shape[:2])
 
     def draw(w, h):
         p_image(0, 0, w, h, page[::-1])
-        for text, l, r, base, body, font, rgb in sets:
-            cu = bpy.data.curves.new('text', 'FONT'); cu.body = text; cu.font = font; cu.size = 1; cu.align_y = 'TOP_BASELINE'
-            o = _put(cu, rgb); ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); xs = [v.co.x for v in ev.to_mesh().vertices]; ev.to_mesh_clear()
+        for text, l, r, base, body, font, rgb, was in sets:
+            cu = bpy.data.curves.new('text', 'FONT'); cu.body = was; cu.font = font; cu.size = 1; cu.align_y = 'TOP_BASELINE'
+            o = _put(cu, rgb); ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); xs = [v.co.x for v in ev.to_mesh().vertices]; ev.to_mesh_clear(); cu.body = text
             f = (r - l) * k / (max(xs) - min(xs)); o.scale = (f, f / .9, 1)  # the generator's face is Sarabun about a tenth narrower
             o.location.x = (l - cx0) * k - w / 2 - min(xs) * f; o.location.y = h / 2 - (base - cy0) * k
 
@@ -1078,9 +1076,9 @@ owner_paper('Records', lines=(
     ('ขาดเรียนตั้งแต่ 12 พ.ย. 69', 81, 646, 246, 669), ('ขาดเรียนตั้งแต่ 3 ธ.ค. 69', 264, 646, 420, 669), ('ขาดเรียน', 490, 646, 552, 669), ('ขาดเรียน', 669, 646, 731, 669),
     ('พยานทั้งสี่ออกจากห้องทางหน้าต่าง และไม่มีผู้ใดแจ้งว่ายังมีผู้ติดอยู่ภายใน', 81, 778, 682, 815), ('ประตูห้องปฏิบัติการอยู่ในสภาพปิดเมื่อเจ้าหน้าที่ไปถึง', 81, 826, 518, 861),
     ('พยานทุกรายขอไม่ให้การเพิ่มเติม', 81, 873, 352, 908), ('อย่าให้เขาเห็นขณะหลบใต้โต๊ะ', 240, 1074, 453, 1101)))
-owner_paper('MaintLog', lines=tuple((t, 180, y, 682, y + 52) for t, y in (
-    ('UPS สำรองไฟ จ่ายเฉพาะเครือข่ายภายใน (LAN) เท่านั้น', 277), ('สายแพทช์หนึ่งเส้นต่อหนึ่งช่อง ห้ามต่อซ้ำช่อง', 340), ('ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อข้อมูล', 403),
-    ('ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ', 467), ('จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 530))))
+owner_paper('MaintLog', lines=tuple((t, 180, y, 682, y + 52, SR, was or t) for t, y, was in (
+    ('UPS สำรองไฟ จ่ายได้ไม่เกิน 10 แอมป์', 277, 'UPS สำรองไฟ จ่ายเฉพาะเครือข่ายภายใน (LAN) เท่านั้น'), ('เปิดเกินกำลัง เบรกเกอร์จะเด้งกลับเอง', 340, 'สายแพทช์หนึ่งเส้นต่อหนึ่งช่อง ห้ามต่อซ้ำช่อง'),
+    ('ไฟดับ ให้ปิดแอร์กับไฟห้องก่อน เน็ตจึงจะขึ้น', 403, 'ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อข้อมูล'), ('ตรวจพัดลมระบายความร้อน ตู้เครือข่าย ปกติ', 467, 'ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ'), ('จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 530, None))))
 
 
 # The old newspaper of F5: front page from the owner's picture, back page typeset (see ArtSource/Handmade/src/newspaper_stack.py).

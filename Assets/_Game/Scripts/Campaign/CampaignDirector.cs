@@ -19,6 +19,7 @@ namespace AfterHours
         public CampaignAudio audioDirector;
         public HorrorEventManager horror;
         public ServerPuzzle puzzle;
+        public EndingScenery endingScenery;
         public CampaignHUD hud;
         public CampaignDocument[] documents;
         public Transform initialSpawn, officeGhostSpawn, officeInspection, officeDeparture;
@@ -114,9 +115,9 @@ namespace AfterHours
                     case CampaignStage.ResearchNotice: return "Search the east end of floor 5 for a research notice.";
                     case CampaignStage.OfficeKey: return KeyCabinetOpen ? "Take the office key from the key cabinet." : "Open the key cabinet outside the Electrical Department office. Find its code.";
                     case CampaignStage.Records: return "Unlock the large Electrical Department office and inspect the records.";
-                    case CampaignStage.SurviveOffice: return "Hide under a desk. Stay quiet and wait for the professor to leave.";
+                    case CampaignStage.SurviveOffice: return "He is coming. Hide under a desk, or slip past him and take the key to floor 3.";
                     case CampaignStage.FloorThree: return "Use the floor 3 key at the stairs. Find the computer department.";
-                    case CampaignStage.Network: return "Enter the server room and restore the network using the rack labels.";
+                    case CampaignStage.Network: return "Enter the server room and get the network running on the backup power.";
                     case CampaignStage.SendHelp: return ChaseSurvived ? "Open your phone (Q) and send a help message." : finalEncounter ? "Break line of sight. Stay quiet until the professor finishes searching and leaves." : CurrentFloor != 3 ? "Return to the computer department on floor 3." : "Leave the server room and put the phone away.";
                     case CampaignStage.Escape: return "Help is coming. Return to floor 2 and leave through the east exit.";
                     default: return "Reach the outside.";
@@ -300,13 +301,13 @@ namespace AfterHours
         public void ReadRecords(CampaignDocument doc)
         {
             if (!HasItem("office_key")) return;
-            NoteTitle=doc != null ? doc.title : "Missing student records";
-            NoteBody=doc != null ? doc.body : "The witnesses never returned.";
+            NoteTitle=doc != null ? doc.title : "แฟ้มรายงานเหตุเพลิงไหม้";
+            NoteBody=doc != null ? doc.body : "พยานไม่เคยกลับมาอีกเลย";
             NoteImage=doc != null ? doc.image : null; NoteModel=doc != null ? doc.model : null; lastNote="records";
             if (Stage == CampaignStage.Records)
             {
                 Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;
-                NoteBody += "\n\nA FLOOR 3 key is clipped to the file. Footsteps are approaching.";
+                NoteBody += "\n\nมีกุญแจชั้น 3 หนีบติดมากับแฟ้ม ตอนนี้อยู่ในมือคุณแล้ว และมีเสียงฝีเท้ากำลังเดินมาทางนี้";
             }
             SetScreen(Screen.Note);
         }
@@ -331,6 +332,13 @@ namespace AfterHours
             if (!ghost.BeginEncounter(chaseSpawn.position,chaseInspection,chaseDeparture,chasePatrol)) return;
             Events.Add("H10"); finalEncounter=true; Caption("[The professor is in the corridor. Run.]");
 
+            // He goes where the player was, then through the lab and the server room, and last into whatever room the player has run to.
+            var rooms = RoomSweep.Near(3, player.transform.position, this); var stops = new List<Vector3>();
+            foreach (var r in rooms) if (r.id == "computer" || r.id == "server") stops.AddRange(RoomSweep.Inside(r, 3));
+            ghost.RouteOnce(stops, () => {
+                var r = CurrentFloor == 3 ? RoomSweep.At(3, player.Hidden ? player.HideEntrance : player.transform.position, this) : null;
+                return r == null || r.id == "computer" || r.id == "server" ? Array.Empty<Vector3>() : RoomSweep.Inside(r, 3);
+            });
             ghost.Investigate(player.transform.position);
             audioDirector.PlayScare("sting",.85f);
         }
@@ -356,6 +364,12 @@ namespace AfterHours
             CurrentFloor=floor;
             if(!enteredInterior)return;
             if (floor == 5 && Stage>=CampaignStage.Explore && Stage < CampaignStage.ResearchNotice) Advance(CampaignStage.ResearchNotice);
+            if (floor == 3 && Stage == CampaignStage.SurviveOffice)
+            {
+                // The player ran for it with the key. Unless he is right behind them, the office encounter ends here.
+                officePending = false; Events.Add("H07"); Advance(CampaignStage.FloorThree);
+                if (ghost.State != SliceGhost.Mode.Chase && ghost.State != SliceGhost.Mode.Detection) { ghost.Dormant(); GetComponent<GhostEncounterDirector>()?.ResetQuiet(true); }
+            }
             if (floor == 3 && Stage == CampaignStage.FloorThree) Advance(CampaignStage.Network);
             if(lastInteriorFloor!=floor){lastInteriorFloor=floor;SaveCheckpoint();}
         }
@@ -367,7 +381,7 @@ namespace AfterHours
         }
         public void NetworkRestored()
         {
-            NetworkOnline=true; Advance(CampaignStage.SendHelp); Caption("[Network relay online. A breath outside the door.]");
+            NetworkOnline=true; Advance(CampaignStage.SendHelp); Caption("[The network is back. Something moves outside the door.]");
             audioDirector.PlayUI("milestone"); SaveCheckpoint(); UIChanged?.Invoke();
         }
         public void SendHelp()
@@ -383,11 +397,12 @@ namespace AfterHours
         IEnumerator FalseEscape()
         {
             Advance(CampaignStage.Ending); SetScreen(Screen.Ending); ghost.Dormant();
-            player.Teleport(courtyardSpawn.position,courtyardSpawn.eulerAngles.y);
-            Caption("[The door opens. Night air. For a moment, everything feels normal.]",5);
-            yield return new WaitForSeconds(4);
-            audioDirector.DuckAmbience = true; Caption("[The night falls silent.]",3);
-            yield return new WaitForSeconds(2);
+            player.Teleport(courtyardSpawn.position,courtyardSpawn.eulerAngles.y); if (endingScenery != null) endingScenery.Begin(player.view);
+            Caption("[Night air. Headlights at the gate: someone has come for you.]",5);
+            yield return new WaitForSeconds(5.5f);
+            audioDirector.DuckAmbience = true; if (endingScenery != null) endingScenery.LampsOut();
+            audioDirector.PlayUI("click"); Caption("[The headlights go out. The night falls silent.]",3);
+            yield return new WaitForSeconds(2.2f);
             Vector3 forward=player.transform.forward; endingGhost.transform.position=player.transform.position+forward*7;
             endingGhost.transform.LookAt(player.transform.position); endingGhost.SetActive(true);
             audioDirector.PlayAt("breath",endingGhost.transform.position,1); Caption("[A familiar breath.]");

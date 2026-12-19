@@ -110,11 +110,12 @@ public static class UniversityWalkCheck
         yield return Walk(-35.35f,-18);yield return Door();yield return Path(-32.5f,-18,-22.6f,-18,-22.6f,hall,lab,hall,lab,3);
         yield return Door();yield return Path(lab,5.2f,server-.6f,5.2f,server-.6f,6.4f);yield return Door();yield return Path(server+1.2f,6.4f,server+3.5f,5.6f);
         Note("Network Recovery");Use(CampaignInteractable.Action.Terminal);var puzzle=game.puzzle;
-        puzzle.TogglePower();puzzle.SelectFault(1);if(!puzzle.Validate())throw new Exception("diagnosis");
-        int[] ports={2,0,1};for(int i=0;i<3;i++)while(puzzle.Ports[i]!=ports[i])puzzle.Cycle(i);
-        if(!puzzle.Validate())throw new Exception("wiring");
-        for(int i=0;i<3;i++)puzzle.CycleConfig(i);
-        if(!puzzle.Validate())throw new Exception("configuration");game.ClosePanel();
+        puzzle.Toggle(1);if(puzzle.On(1)||puzzle.Tripped!=1)throw new Exception("the panel takes more than ten amps");
+        if(puzzle.Press())throw new Exception("the network starts without its breakers");
+        foreach(int i in new[]{0,2,4,1,3,5,7})puzzle.Toggle(i);
+        if(puzzle.RoomLit||!puzzle.Press())throw new Exception("breakers "+puzzle.Feedback);
+        until=Time.realtimeSinceStartup+10;while(!puzzle.Solved&&Time.realtimeSinceStartup<until)yield return null;
+        if(!puzzle.Solved)throw new Exception("network start-up");game.ClosePanel();
         yield return Path(server+1.2f,6.4f,server-.6f,6.4f,server-.6f,5.2f,lab,5.2f,lab,2.5f);game.StartFinalChase();
         yield return Path(startDoor,hall,startDoor,3);yield return Door();yield return Path(startDoor,front,desk,front,desk,cz);Use(CampaignInteractable.Action.Hide);
         until=Time.realtimeSinceStartup+150;while(!game.CanSendHelp && Time.realtimeSinceStartup<until)yield return null;

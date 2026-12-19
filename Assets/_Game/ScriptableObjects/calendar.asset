@@ -13,16 +13,7 @@ MonoBehaviour:
   m_Name: calendar
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: calendar
-  title: Calendar, December 2569
-  body: '<color=#E67A2E>WHAT IT SHOWS</color>
-
-    A temple hall by the water, and this month.
-
-    A gift from the copy shop in front of the university.
-
-
-    <color=#E67A2E>WORTH NOTING</color>
-
-    Friday the 11th was two years to the day since the fire.'
+  title: "\u0E1B\u0E0F\u0E34\u0E17\u0E34\u0E19\u0E40\u0E14\u0E37\u0E2D\u0E19\u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569"
+  body: "\u0E1B\u0E0F\u0E34\u0E17\u0E34\u0E19\u0E41\u0E02\u0E27\u0E19\u0E23\u0E39\u0E1B\u0E28\u0E32\u0E25\u0E32\u0E27\u0E31\u0E14\u0E23\u0E34\u0E21\u0E19\u0E49\u0E33 \u0E02\u0E2D\u0E07\u0E41\u0E08\u0E01\u0E08\u0E32\u0E01\u0E23\u0E49\u0E32\u0E19\u0E16\u0E48\u0E32\u0E22\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E2B\u0E19\u0E49\u0E32\u0E21\u0E2B\u0E32\u0E27\u0E34\u0E17\u0E22\u0E32\u0E25\u0E31\u0E22\n\n\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C\u0E17\u0E35\u0E48 11 \u0E17\u0E35\u0E48\u0E1C\u0E48\u0E32\u0E19\u0E21\u0E32 \u0E04\u0E23\u0E1A\u0E2A\u0E2D\u0E07\u0E1B\u0E35\u0E1E\u0E2D\u0E14\u0E35\u0E19\u0E31\u0E1A\u0E08\u0E32\u0E01\u0E04\u0E37\u0E19\u0E17\u0E35\u0E48\u0E44\u0E1F\u0E44\u0E2B\u0E21\u0E49"
   image: {fileID: 0}
   model: {fileID: 8742350843165929867, guid: 1c4d9cb2fdc36604eb9d32486f2a4320, type: 3}

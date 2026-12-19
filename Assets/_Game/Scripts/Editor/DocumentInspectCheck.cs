@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using UnityEditor;
@@ -97,16 +97,21 @@ namespace AfterHours.Editor
             Must(game.Events.Contains("H13"), "the scare after putting it back still fires");
             game.OpenJournal(paper.document); yield return Frames(3);
             Must(hud.Inspector.IsOpen, "the journal opens the same view"); game.ClosePanel(); yield return Frames(2);
-            // Everything readable is held up the same way; its description must fit beside it. OpenJournal never writes the player's save.
+            // Everything readable is held up the same way; its description replaces it on the whole screen, in Thai, and must fit there. OpenJournal never writes the player's save.
             var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) all.Add(p.Value.document);
             Must(all.Count >= 9 + 12, all.Count + " things to hold");
             foreach (var d in all)
             {
                 Must(d.model != null, d.id + " has a model to hold"); game.Collected.Add(d.id); game.OpenJournal(d); yield return Frames(3);
                 Must(hud.Inspector.IsOpen, d.id + " is held up in 3D"); hud.Inspector.Flip(); hud.Inspector.Turn(new Vector2(12, 6)); yield return Frames(2); hud.Inspector.ResetView();
-                yield return Press(keys, Key.E); Must(hud.Describing, d.id + " opens its description with E"); yield return Wait(.6f);
+                yield return Press(keys, Key.E); Must(hud.Describing, d.id + " opens its description with E"); yield return Wait(.3f); int shown = 0;
                 foreach (var t in hud.GetComponentsInChildren<UnityEngine.UI.Text>())
-                    if (t.name == "Description") Must(t.preferredHeight <= t.rectTransform.rect.height, d.id + " description fits (" + t.preferredHeight.ToString("F0") + " of " + t.rectTransform.rect.height.ToString("F0") + ")");
+                    if (t.name == "Description")
+                    {
+                        Must(t.preferredHeight <= t.rectTransform.rect.height && t.preferredWidth <= t.rectTransform.rect.width + 1, d.id + " description fits (" + t.preferredWidth.ToString("F0") + " x " + t.preferredHeight.ToString("F0") + ")"); shown++;
+                        int latin = 0; foreach (char c in t.text) if (c >= 'a' && c <= 'z') latin++; Must(latin < 12 && t.text.IndexOf('|') < 0 && t.text.IndexOf('<') < 0, d.id + " is written in Thai");
+                    }
+                Must(shown == 1, d.id + " shows one description"); foreach (var r in hud.GetComponentsInChildren<UnityEngine.UI.RawImage>()) Must(r.name != "Held document", d.id + " is out of the way while its description is open");
                 Shoot(hud, "Held_" + d.id); game.ClosePanel(); yield return Frames(2);
             }
             game.SetScreen(CampaignDirector.Screen.Phone); yield return Frames(3); Must(hud.Inspector.IsOpen, "the phone is held in 3D while there is no signal"); yield return Wait(.5f); Shoot(hud, "Held_phone");
@@ -146,24 +151,19 @@ namespace AfterHours.Editor
             game.ClosePanel(); yield return Frames(2); Must(!hud.Puzzles.IsOpen, "stepping back closes the lock");
             for (int i = 0; i < 3; i++) game.LockDigits[i] = 0;
 
-            // Restore only redraws: none of this is written to the player's save.
+            // Restore only redraws, and the breakers are set through it: none of this is written to the player's save.
             var puzzle = game.puzzle; var before = puzzle.Snapshot(); bool solved = puzzle.Solved;
-            puzzle.Restore(false); game.SetScreen(CampaignDirector.Screen.Puzzle); yield return Frames(3); Points(hud, new Vector2(392, 1035), "Rocker"); Shoot(hud, "Puzzle_3_no_power");
-            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1 }); yield return Frames(3); Points(hud, new Vector2(1400, 372), "Fault 1"); Shoot(hud, "Puzzle_4_diagnosis");
-            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 1 }); puzzle.SelectLead(0); yield return Frames(3); 
-            Points(hud, new Vector2(423, 431), "Port 2"); Points(hud, new Vector2(1037, 431), "Port 0"); Points(hud, new Vector2(1651, 431), "Port 1"); Points(hud, new Vector2(1152, 958), "Lead S04"); Shoot(hud, "Puzzle_5_leads_out");
-            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 1, ports = new[] { 2, -1, 0 } }); puzzle.SelectLead(1); yield return Frames(3); Shoot(hud, "Puzzle_6_wrong_port");
-            puzzle.Restore(false, new RecoverySnapshot { power = true, fault = 1, stage = 2, ports = new[] { 2, 0, 1 } }); yield return Frames(3); Points(hud, new Vector2(850, 320), "Config 0"); Shoot(hud, "Puzzle_7_settings");
-            puzzle.Restore(true); yield return Frames(3); Shoot(hud, "Puzzle_8_online");
+            puzzle.Restore(false); game.SetScreen(CampaignDirector.Screen.Puzzle); yield return Wait(.8f);
+            for (int i = 0; i < RecoveryRules.Count; i++) Points(hud, new Vector2(130 + i * 184.4f, 680), "Breaker " + i);
+            Points(hud, new Vector2(1715, 670), "Start"); Must(puzzle.Load == RecoveryRules.Capacity, "the UPS starts out full"); Shoot(hud, "Puzzle_3_panel");
+            puzzle.Restore(false, new RecoverySnapshot { breakers = 1 << 0 | 1 << 1 | 1 << 3 | 1 << 5 }); yield return Wait(.8f); Must(puzzle.RoomLit, "the room light can stay on until the last one"); Shoot(hud, "Puzzle_4_three_ready");
+            puzzle.Restore(false, new RecoverySnapshot { breakers = 1 << 1 | 1 << 3 | 1 << 5 }); yield return Wait(.8f); Must(!puzzle.RoomLit, "its breaker puts the room light out"); Shoot(hud, "Puzzle_5_dark");
+            puzzle.Restore(false, new RecoverySnapshot { breakers = RecoveryRules.Needed }); yield return Wait(.8f); Must(puzzle.Complete, "the four on the note are exactly enough"); Shoot(hud, "Puzzle_6_ready");
+            puzzle.Restore(true); yield return Frames(3); Shoot(hud, "Puzzle_7_online");
             puzzle.Restore(solved, before);
-            // Every way the three leads can sit must have its picture.
-            int states = 0;
-            for (int r = -1; r < 3; r++) for (int d = -1; d < 3; d++) for (int s = -1; s < 3; s++)
-            {
-                if ((r >= 0 && (r == d || r == s)) || (d >= 0 && d == s)) continue;
-                string name = PuzzleScreens.PatchName(new[] { r, d, s }); if (Resources.Load<Texture2D>("Puzzle/" + name) == null) Must(false, "picture " + name); states++;
-            }
-            Must(states == 34, "all 34 cable pictures present");
+            // Only one set of breakers may start the network.
+            int ways = 0; for (int b = 0; b < 1 << RecoveryRules.Count; b++) if (RecoveryRules.Complete(b)) ways++;
+            Must(ways == 1, "one way to set the breakers (" + ways + ")");
         }
         // Asks the canvas what the mouse would hit at a spot of the 1920 x 1080 layout.
         static void Points(CampaignHUD hud, Vector2 at, string expected)

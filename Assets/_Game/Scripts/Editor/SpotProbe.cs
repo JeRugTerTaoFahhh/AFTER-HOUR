@@ -16,6 +16,8 @@ namespace AfterHours.Editor
             ("F2_newspaper", new Vector3(-31.35f, 1.65f, -17.6f), new Vector3(0, -1.2f, .9f)),
             ("F5_door_glass", new Vector3(ClassE, 1.65f, 2.3f) + F5, new Vector3(0, -.02f, 1)),
             ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
+            ("F5_stair_guard", new Vector3(-36.2f, 1.65f, -17.6f) + F5, new Vector3(-.75f, -.45f, -1)),
+            ("F5_stair_guard_below", new Vector3(-40.6f, 1.65f - 1.5f, -22.6f) + F5, new Vector3(.45f, .25f, 1)),
             ("F3_stair_figure", new Vector3(-36.1f, 1.65f + 2.7f, -21.1f) + F3, new Vector3(0, -.12f, 1)),
         };
         static Vector3 F3 => Vector3.up * BuildingLayout.Y(3);
@@ -53,6 +55,22 @@ namespace AfterHours.Editor
             }
             File.WriteAllText("Logs/SpotProbe.txt", sb.ToString());
         }
+        // Batch: -executeMethod AfterHours.Editor.SpotProbe.Ending -quit → Logs/Ending_*.png, through the player's own camera at night:
+        // the car at the gate, its lamps out, and the professor where he appears.
+        public static void Ending() => Ending(false);
+        public static void EndingDraft() => Ending(true);   // with FullGameBuilder.Courtyard built afresh, nothing saved: for trying things out
+        static void Ending(bool draft)
+        {
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/Environment/AfterHours_FullGame_EnvironmentPass.unity");
+            var game = Object.FindAnyObjectByType<CampaignDirector>(); if (draft) FullGameBuilder.RebuildCourtyard(game); var set = game.endingScenery; var cam = game.player.view;
+            game.player.transform.SetPositionAndRotation(game.courtyardSpawn.position, game.courtyardSpawn.rotation); cam.transform.localRotation = Quaternion.identity;
+            foreach (var r in cam.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            set.Begin(cam); set.Drive(.35f); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_1_coming.png"); /* the first picture only loads the textures */ AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_1_coming.png");
+            set.Drive(1); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_2_waiting.png");
+            set.LampsOut(); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_3_lamps_out.png");
+            game.endingGhost.transform.position = game.player.transform.position + game.player.transform.forward * 7; game.endingGhost.transform.LookAt(game.player.transform.position); game.endingGhost.SetActive(true);
+            for (int i = 0; i < 2; i++) AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_4_him.png");
+        }
         // Batch: -executeMethod AfterHours.Editor.SpotProbe.Props -quit → Logs/SpotProps_<name>.png, one daylight shot in front of the
         // first instance of each named prop (in the environment pass, so it can be checked before promotion).
         public static void Props()
@@ -69,7 +87,7 @@ namespace AfterHours.Editor
                          ("Storage rack", 2.8f, .5f, .9f), ("Rubbish bag", 1.6f, 1f, .3f), ("Wall clock", 1.4f, -.4f, 0f), ("Plastic chair", 2f, 1.1f, .4f),
                          ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f),
                          ("Bench / exit", 1.9f, 1.1f, .4f), ("Wall calendar", 1.6f, 0f, 0f), ("Key cabinet", .95f, .05f, 0f), ("Key cabinet open", .95f, .05f, 0f), ("Key sign-out sheet", .75f, .05f, 0f), ("Old newspaper", .8f, .75f, 0f), ("Open notebook", .75f, .6f, 0f),
-                         ("Merit-making notice", .75f, .05f, 0f), ("Building Services memo", .75f, .05f, 0f), ("Research notice", .75f, .05f, 0f),
+                         ("Merit-making notice", .75f, .05f, 0f), ("UPS circuit chart", 1.1f, .05f, 0f), ("Open carton", 1.3f, .8f, .2f), ("Building Services memo", .75f, .05f, 0f), ("Research notice", .75f, .05f, 0f),
                          ("Lost property notice", .75f, .05f, 0f), ("Building directory", 1.2f, .05f, 0f), ("Missing student records", .7f, .55f, 0f), ("Network maintenance log", .7f, .55f, 0f) })
             {
                 if (name == "Key cabinet open")

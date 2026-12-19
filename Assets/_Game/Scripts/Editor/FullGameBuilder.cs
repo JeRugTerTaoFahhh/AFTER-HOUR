@@ -374,7 +374,7 @@ namespace AfterHours.Editor
         {
             var top=furniture.transform.childCount>0?furniture.transform.GetChild(0):furniture.transform;
             double roll=rng.NextDouble();
-            if(roll<.3) UniversityProps.Model(rng.Next(2)==0?"Carton":"CartonOpen","Carton on top",top,new Vector3((float)rng.NextDouble()*.16f-.08f,height,0),rng.Next(-25,25));
+            if(roll<.3){bool open=rng.Next(2)!=0;UniversityProps.Model(open?"CartonOpen":"Carton",open?"Open carton":"Carton on top",top,new Vector3((float)rng.NextDouble()*.16f-.08f,height,0),rng.Next(-25,25));}
             else if(roll<.5) UniversityProps.Model("PaperSheets","Paper on top",top,new Vector3((float)rng.NextDouble()*.2f-.1f,height,0),rng.Next(-40,40));
         }
         // Corridor face of a wing room: painted lower wall (a different scheme per floor, as departments repaint their own),
@@ -592,7 +592,7 @@ namespace AfterHours.Editor
         {
             float left=room.West,right=room.East,south=room.South;
             var desk=Instantiate(deskPrefab,new Vector3(left+2.3f,y,south+1.4f),group);
-            Readable("computer_log","Read maintenance log","Network maintenance log","<color=#E67A2E>WHAT IT IS</color>\nNetwork maintenance log, server room, floor 3.\n\n<color=#E67A2E>WHAT THE TECHNICIANS WROTE</color>\n2 Dec: backup power (UPS) feeds the local network only.\n4 Dec: one patch lead per port. Never two leads in one port.\n5 Dec: ARCHIVE stores student records. It does not route traffic.\n8 Dec: cooling fans checked, cabinet R17. Normal.\n9 Dec: the lab screens switched themselves on at 2 a.m. again.\n\n<color=#E67A2E>IN A BOX AT THE BOTTOM</color>\nIf a screen turns on by itself, do not look at the reflection in it.",
+            Readable("computer_log","Read maintenance log",
                 Fixture("MaintLogFile","Network maintenance log",desk.transform.position+new Vector3(-.2f,.77f,0),172,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f),true);
             // Three rows of benches with a central aisle from the corridor door; monitors face the seats to the south.
             float aisleWest=-5.8f,aisleEast=-3f;var labRng=new System.Random(Seed(room.id,3));
@@ -637,10 +637,10 @@ namespace AfterHours.Editor
             var consoleRoot=Prop("LowCabinet","Network recovery console",new Vector3((left+right)*.5f,y,south+1.3f),180,group,new Vector3(0,.75f,0),new Vector3(1,1.5f,.46f));
             var cabinetUnit=UniversityProps.Model("NetworkCabinet","Network cabinet",consoleRoot.transform,new Vector3(0,.9f,.225f));
             var display=UniversityProps.Part(cabinetUnit,"Screen");if(display!=null) display.sharedMaterial=green;
-            var terminal=consoleRoot.AddComponent<CampaignInteractable>();terminal.action=CampaignInteractable.Action.Terminal;terminal.displayName="Inspect server status / patch panel";
+            var terminal=consoleRoot.AddComponent<CampaignInteractable>();terminal.action=CampaignInteractable.Action.Terminal;terminal.displayName="Look at the breaker panel";
             Fixture("WallAC","Air conditioner",new Vector3(right-.08f,y+2.5f,(south+north)*.5f),90,group);
-            // Patch schedule (R17 / D12 / S04 clue) is a printed chart on the wall beside the console.
-            Look(Fixture("PatchChart","Patch schedule",new Vector3((left+right)*.5f+1.05f,y+1.6f,south+.08f),180,group),"PatchChart");
+            // The UPS circuit chart (which breaker takes how much) is a print on the wall beside the panel.
+            Look(Fixture("PatchChart","UPS circuit chart",new Vector3((left+right)*.5f+1.05f,y+1.6f,south+.08f),180,group),"PatchChart");
             lights.Add(Lamp(new Vector3(left+2.5f,y+2.85f,south+3.4f),group,.95f));
             lights.Add(Lamp(new Vector3(right-2.5f,y+2.85f,south+3.4f),group,.95f));
         }
@@ -652,7 +652,7 @@ namespace AfterHours.Editor
             // The incident file is on the desk in the far north-east corner, almost 30 m from the only door: when the
             // professor comes in, the player has to hide right there and let him walk the whole room towards them.
             Instantiate(deskPrefab,new Vector3(RecordsDesk.x,y,RecordsDesk.y),group);
-            var doc=Readable("records","Missing student records","Missing student records","<color=#E67A2E>WHAT IT IS</color>\nThe department's own review of the fire in power laboratory EE-417, 11 December 2567.\n\n<color=#E67A2E>THE FOUR WITNESSES</color>\nPhuri: absent since 12 November 2569.\nTon: absent since 3 December.\nMint and Kaew: absent.\n\n<color=#E67A2E>WHAT IT ADMITS</color>\nAll four left through the window. None of them said that someone was still inside.\nThe laboratory door was found shut.\nFinding: no offence. Case closed.\n\n<color=#E67A2E>AT THE BOTTOM</color>\nIn this room: do not let him see you hide under a desk.",
+            var doc=Readable("records","Missing student records",
                 Fixture("RecordsFile","Missing student records",new Vector3(RecordsDesk.x-.3f,y+.77f,RecordsDesk.y),8,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f),true);doc.action=CampaignInteractable.Action.Records;
             UniversityProps.Model("Binders","Binders",doc.transform.parent,Vector3.zero).transform.position=new Vector3(RecordsDesk.x+.45f,y+.765f,RecordsDesk.y+.1f);
             // The head of department faces the entrance; the name plate stands on the front edge of the desk.
@@ -791,7 +791,7 @@ namespace AfterHours.Editor
             float mid=BuildingLayout.CorridorNorth*.5f;
             // Pinned to the meeting hall's corridor wall, between its two doors.
             // A real A4 department notice taped to the wall (paper sheet with curl and tape), not a flat board.
-            Readable("research_notice","Read research notice","Electrical Department / research notice","<color=#E67A2E>WHAT IT SAYS</color>\nThe network room on floor 3 stays locked. Its key is filed with the incident records in the large Electrical Department office, on this floor.\n\n<color=#E67A2E>GETTING INTO THE OFFICE</color>\n"+CampaignLevelRepair.KeyClue+"\n\n<color=#E67A2E>SIGNED</color>\nAsst. Prof. Dr. Thana Wongprasert, Head of Department. 14 December 2569.",
+            Readable("research_notice","Read research notice",
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
             game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneModel=phonePrefab;
             KeyCabinet(y);
@@ -872,20 +872,19 @@ namespace AfterHours.Editor
             // The spare office key hangs on the empty fourth hook of the top row (build_props.py KEY_HOOKS / OFFICE_HOOK).
             var key=new GameObject("Office key");key.transform.SetParent(cabinet.transform,false);key.transform.localPosition=new Vector3(side*(.04f+3*.052f),.144f,-.04f);
             UniversityProps.Model("OfficeKey","Key",key.transform,Vector3.zero);
-            var keyPaper=Document("office_key","Department office key","<color=#E67A2E>WHAT IT IS</color>\nThe spare key to the large Electrical Department office, on its red tag.\n\n<color=#E67A2E>WHERE IT FITS</color>\nThe office door right beside this cabinet, floor 5.",Held("office_key",key));
+            var keyPaper=Document("office_key",Held("office_key",key));
             var keyHit=key.AddComponent<BoxCollider>();keyHit.center=new Vector3(0,-.04f,0);keyHit.size=new Vector3(.05f,.09f,.03f);
             var pick=key.AddComponent<CampaignInteractable>();pick.id="office_key";pick.displayName="Office key";pick.action=CampaignInteractable.Action.Pickup;pick.document=keyPaper;
             // Sign-out sheet clipped beside it: the last line is tonight, and the note box gives the rule for the code.
-            Readable("keybox_log","Read key sign-out sheet","Key sign-out sheet",
-                "<color=#E67A2E>WHAT IT IS</color>\nWho took which key from the floor 5 key cabinet, 8 to 15 December.\n\n<color=#E67A2E>THE LAST LINE</color>\n15 December, 00:05. Department office key.\nTaken by: Asst. Prof. Prasert. Not returned.\n\n<color=#E67A2E>NOTE AT THE BOTTOM</color>\n\"The cabinet code has been changed. The new code is the number of the lab where it happened. Do not write the code on this sheet.\"\nBuilding Services",
+            Readable("keybox_log","Read key sign-out sheet",
                 Printed("TapedA4","Key sign-out sheet","KeyLog",new Vector3(BuildingLayout.OfficeWestF5-.08f,y+1.4f,KeyCabinetZ+.5f),90,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
         }
         // Story paper the player can read: a printed prop with a reading collider and a document for the journal.
-        static CampaignInteractable Readable(string id,string label,string title,string body,GameObject prop,Vector3 center,Vector3 size,bool turned=false)
+        static CampaignInteractable Readable(string id,string label,GameObject prop,Vector3 center,Vector3 size,bool turned=false)
         {
             var held=Held(id,prop,turned);
             var c=prop.AddComponent<BoxCollider>();c.center=center;c.size=size;
-            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,title,body,held);return i;
+            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,held);return i;
         }
         // A copy of the thing itself, saved as a prefab, so the player holds up and turns exactly what hung on the wall or lay on
         // the desk (DocumentInspector). Saved before any collider or script goes on the original.
@@ -905,45 +904,43 @@ namespace AfterHours.Editor
             var held=AssetDatabase.LoadAssetAtPath<GameObject>(path);if(held==null) throw new Exception("Held copy missing: "+path);return held;
         }
         // Everything else made of paper - posters, taped sheets, laminated notices, the calendar, the patch chart - can be taken
-        // down and looked at too: print name -> (prompt, title, description). Screwed-on plates and exit signs stay put.
-        static readonly Dictionary<string,(string label,string title,string body)> Papers=new Dictionary<string,(string,string,string)>{
-            {"Taped_Toilet",("Look at toilet notice","Toilet notice","<color=#E67A2E>WHAT IT SAYS</color>\nToilet closed for repairs.\nPlease use the toilets on floor 3. Sorry for the inconvenience.\n\n<color=#E67A2E>WORTH NOTING</color>\nThe stair door to floor 3 is locked at night.")},
-            {"Taped_Lost",("Look at lost property notice","Lost property notice","<color=#E67A2E>WHAT IT SAYS</color>\nLost: a student card and a set of room keys, somewhere around floor 4, after eight in the evening.\nIf you find them, please leave them at room EE-207. Thank you.\n\n<color=#E67A2E>WORTH NOTING</color>\nFloor 4 has been closed for two years.\nTwo of the tear-off strips are gone.")},
-            {"Taped_Night",("Look at handwritten note","Unsigned note","<color=#E67A2E>WHAT IT SAYS</color>\n\"Don't stay past eight.\"\n\"He is still teaching.\"\n\"Don't answer if he calls your name.\"\n\n<color=#E67A2E>WHO WROTE IT</color>\nNobody signed it.")},
-            {"Taped_Quiet",("Look at exam notice","Exam notice","<color=#E67A2E>WHAT IT SAYS</color>\nQuiet. Exam in progress.\nPlease make no noise in this area.")},
-            {"Poster_EngDay",("Look at poster","Poster: Engineering Day 2026","<color=#E67A2E>WHAT</color>\nExhibition, robot contest, open lab and live music.\n\n<color=#E67A2E>WHEN AND WHERE</color>\n15 - 16 December 2569, 09:00 - 20:00.\nActivity court, Electrical Engineering building.\n\n<color=#E67A2E>WORTH NOTING</color>\nIt opens in a few hours. Until then the building is empty.")},
-            {"Poster_Seminar",("Look at poster","Poster: renewable energy seminar","<color=#E67A2E>WHAT</color>\nRenewable energy and the Thai power system.\nGuest speaker: Dr. Natthawut Saengthong.\n\n<color=#E67A2E>WHEN AND WHERE</color>\n17 December 2569, 13:00 - 16:00.\nMeeting room EE-507, floor 5. Free of charge.")},
-            {"Poster_Safety",("Look at poster","Poster: electrical safety","<color=#E67A2E>FOUR RULES FOR THE LAB</color>\n1. Never touch equipment with wet hands.\n2. Cut the power before you wire anything.\n3. Never plug one power strip into another.\n4. Damaged cable? Tell the technician at once.\n\n<color=#E67A2E>IN AN EMERGENCY</color>\nElectric shock: call 1669, and campus security on 2222.")},
-            {"Poster_Club",("Look at poster","Poster: music club","<color=#E67A2E>WHAT</color>\nThe international music club is looking for new members, all years.\nNo experience needed. Instruments can be borrowed.\n\n<color=#E67A2E>WHEN AND WHERE</color>\nPractice every Wednesday, 17:00, room EE-207.")},
-            {"Poster_Missing",("Look at missing person poster","Missing person","<color=#E67A2E>WHO</color>\nPhuri, 21. Third-year electrical engineering student.\nAbout 172 cm tall, in student uniform.\n\n<color=#E67A2E>LAST SEEN</color>\nFloor 5 of this building, 12 November 2569.\n\n<color=#E67A2E>IF YOU SEE HIM</color>\nCall campus security on 2222 immediately.\n\n<color=#E67A2E>WRITTEN UNDERNEATH BY HAND</color>\n\"Don't stay after eight.\"")},
-            {"Timetable",("Look at timetable","Room timetable, semester 2/2569","<color=#E67A2E>WHAT IT SAYS</color>\nWhich electrical engineering class uses the room, Monday to Friday, 08:00 to 17:00.\nNothing is ever booked after 17:00.\n\n<color=#E67A2E>WRITTEN IN RED</color>\n\"Friday 18 December: no class (exam).\"")},
-            {"Calendar",("Look at calendar","Calendar, December 2569","<color=#E67A2E>WHAT IT SHOWS</color>\nA temple hall by the water, and this month.\nA gift from the copy shop in front of the university.\n\n<color=#E67A2E>WORTH NOTING</color>\nFriday the 11th was two years to the day since the fire.")},
-            {"PatchChart",("Look at patch schedule","Patch schedule, floor 3 server room","<color=#E67A2E>WHICH PORT FEEDS WHAT</color>\nR17 (orange): perimeter feed, the cameras around the building.\nD12 (blue): workstation bank, the machines in the lab.\nS04 (green): archive vault, the student records.\n\n<color=#E67A2E>SMALL PRINT</color>\nBackup power feeds the internal network only.\nOne connection per lead. Do not unplug without permission.\n\n<color=#E67A2E>WRITTEN BY HAND</color>\n\"Do NOT swap D12!!\"")},
-            {"Notice_Door",("Look at notice","Notice: keep the door closed","<color=#E67A2E>WHAT IT SAYS</color>\nThis room is air-conditioned. Please close the door every time.\nThank you :)")},
-            {"Notice_Lights",("Look at notice","Notice: save energy","<color=#E67A2E>WHAT IT SAYS</color>\nLast one out of the room?\nLights off, air conditioning off, fans off.\n\n<color=#E67A2E>SIGNED</color>\nBuilding Services, Faculty of Engineering.")},
-            {"Notice_NoFood",("Look at notice","Notice: no food or drink","<color=#E67A2E>WHAT IT SAYS</color>\nNo food or drink in the laboratory.\nBreaking this rule costs five conduct points. Bottles with a lid are allowed.")}};
+        // down and looked at too: print name -> prompt; title and description are in StoryTexts. Screwed-on plates and exit signs stay put.
+        static readonly Dictionary<string,string> Papers=new Dictionary<string,string>{
+            {"Taped_Toilet","Look at toilet notice"},
+            {"Taped_Lost","Look at lost property notice"},
+            {"Taped_Night","Look at handwritten note"},
+            {"Taped_Quiet","Look at exam notice"},
+            {"Poster_EngDay","Look at poster"},
+            {"Poster_Seminar","Look at poster"},
+            {"Poster_Safety","Look at poster"},
+            {"Poster_Club","Look at poster"},
+            {"Poster_Missing","Look at missing person poster"},
+            {"Timetable","Look at timetable"},
+            {"Calendar","Look at calendar"},
+            {"PatchChart","Look at patch schedule"},
+            {"Notice_Door","Look at notice"},
+            {"Notice_Lights","Look at notice"},
+            {"Notice_NoFood","Look at notice"}};
         static GameObject Look(GameObject prop,string print)
         {
-            var paper=Papers[print];string id=print.ToLowerInvariant();var held=Held(id,prop);
+            string id=print.ToLowerInvariant();var held=Held(id,prop);
             // Size of the sheet in its own axes.
             var turned=prop.transform.rotation;prop.transform.rotation=Quaternion.identity;
             var parts=prop.GetComponentsInChildren<Renderer>();var box=parts[0].bounds;foreach(var r in parts) box.Encapsulate(r.bounds);
             var centre=box.center-prop.transform.position;prop.transform.rotation=turned;
             var c=prop.AddComponent<BoxCollider>();c.center=centre;c.size=new Vector3(box.size.x,box.size.y,Mathf.Max(box.size.z,.02f));
             prop.AddComponent<NavMeshModifier>().ignoreFromBuild=true;
-            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=paper.label;i.action=CampaignInteractable.Action.Note;i.document=Document(id,paper.title,paper.body,held);
+            var i=prop.AddComponent<CampaignInteractable>();i.id=id;i.displayName=Papers[print];i.action=CampaignInteractable.Action.Note;i.document=Document(id,held,print);
             return prop;
         }
         static void StoryReadables()
         {
             float y5=BuildingLayout.Y(5),y2=BuildingLayout.Y(2);
             // F2 stair lobby, beside the shrine: the merit-making notice for the professor's second anniversary.
-            Readable("merit_flyer","Read merit-making notice","Merit-making notice",
-                "<color=#E67A2E>WHAT IT IS</color>\nAn invitation to make merit for a lecturer, on the second anniversary of his death.\n\n<color=#E67A2E>WHO</color>\nAsst. Prof. Dr. Prasert Sriwongchai\n11 December 2510 - 11 December 2567\n\n<color=#E67A2E>WHEN AND WHERE</color>\nFriday 11 December 2569, 07:00. Alms for nine monks in front of the Electrical Engineering building.\n\n<color=#E67A2E>AT THE BOTTOM</color>\nRoom EE-417 on floor 4 stays closed (under renovation).",
+            Readable("merit_flyer","Read merit-making notice",
                 Printed("TapedA4","Merit-making notice","Merit",new Vector3(-23.65f,y2+1.45f,-21.92f),180,roots[2]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
             // F5 stair lobby: Building Services' memo to the night cleaners, next to the unsigned warning.
-            Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
-                "<color=#E67A2E>WHAT IT IS</color>\nBuilding Services to the night cleaners, 1 December 2569.\n\n<color=#E67A2E>THE RULES</color>\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\n<color=#E67A2E>THE SIGNATURE</color>\nThe line for the Head of Building Services is empty.",
+            Readable("night_memo","Read Building Services memo",
                 Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
             // F2 stair lobby, on a bench right beside the exit door (the way in and out of the floor): the local paper from the morning
             // after the fire, kept by someone, 417 written on it. Laid along the seat (a full broadsheet is deeper than the bench).
@@ -951,12 +948,10 @@ namespace AfterHours.Editor
             // backrest: the usual bench box is taller than the paper and would swallow the player's interaction ray.
             var exitBench=Prop("CorridorBench","Bench / exit",new Vector3(-31.6f,y2,-16.7f),0,roots[2],new Vector3(0,.22f,0),new Vector3(1.8f,.44f,.44f));
             var backrest=exitBench.AddComponent<BoxCollider>();backrest.center=new Vector3(0,.64f,.19f);backrest.size=new Vector3(1.8f,.4f,.06f);
-            Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
-                "<color=#E67A2E>THE NEWS</color>\nFire in an engineering lab. A lecturer died inside the room; four students got out alive.\n\n<color=#E67A2E>WHERE</color>\nPower laboratory EE-417, 4th floor, Electrical Engineering building.\n\n<color=#E67A2E>WHO</color>\nAsst. Prof. Dr. Prasert Sriwongchai, 58. He was found inside the lab.\nFour third-year students escaped through a window. None of them will talk about that night.\n\n<color=#E67A2E>WHEN AND WHY</color>\nThe night of 11 December 2567. Police blame a short circuit. Floor 4 has been closed ever since.\n\n<color=#E67A2E>WRITTEN ON IT IN BLUE PEN</color>\n\"417\"\n\"We shut the door behind us.\"",
+            Readable("newspaper_fire","Read old newspaper",
                 Fixture("Newspaper","Old newspaper",new Vector3(-31.35f,y2+.451f,-16.705f),-87,roots[2]),new Vector3(0,.025f,0),new Vector3(.42f,.055f,.59f));
             // F5 T branch study table: a student's lab booklet, left open at the page he added himself.
-            Readable("student_note","Read open booklet","Lab booklet (EE301)",
-                "<color=#E67A2E>WHAT IT IS</color>\nA lab booklet for Circuits II, room EE-417. A student has filled the facing page by hand.\n\n<color=#E67A2E>WHAT HE WROTE</color>\n\"That night the four of us were in lab 417. The professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast. We broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\"\n\n<color=#E67A2E>HIS WARNING</color>\n\"Phuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\"\n- Ton",
+            Readable("student_note","Read open booklet",
                 Fixture("OpenNotebook","Open notebook",new Vector3(-17.95f,y5+.742f,-11.2f),105,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.24f),true);
         }
         static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { if(l.name.StartsWith("Practical",StringComparison.Ordinal)) continue;float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }
@@ -967,8 +962,9 @@ namespace AfterHours.Editor
             {"research_notice","ResearchNotice"},{"keybox_log","KeyLog"},{"merit_flyer","Merit"},{"night_memo","NightMemo"},
             {"newspaper_fire","Newspaper"},{"student_note","StudentNote"},{"records","Records"},{"computer_log","MaintLog"}};
         public static Texture2D PrintTexture(string print)=>AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Art/Props/Prints/"+print+".png");
-        static CampaignDocument Document(string id,string title,string body,GameObject held)
+        static CampaignDocument Document(string id,GameObject held,string text=null)
         {
+            string title=StoryTexts.Title(text??id),body=StoryTexts.Body(text??id);
             var image=DocumentPrints.TryGetValue(id,out var print)?PrintTexture(print):null;
             if(print!=null&&image==null) throw new Exception("Story print missing: Art/Props/Prints/"+print+".png (run build_props.py)");
             // The builder is the source of truth for story text: an existing asset is brought up to date, not kept stale.
@@ -996,14 +992,85 @@ namespace AfterHours.Editor
             var o=ProfessorModel.Create(name,position,parent);
             o.AddComponent<ProfessorMotion>();return o;
         }
+        // The ending: out of the east exit onto the campus road at night. The player stands at (0,-39.5) looking along -Z and
+        // cannot move, so this is built for that one view (screen right is -X). Only the slab under their feet is always there;
+        // the rest is switched on by EndingScenery.Begin.
         static void Courtyard()
         {
+            const float y=-3.6f;
             var root=new GameObject("Fictional exit courtyard").transform;
-            Box("Courtyard floor",new Vector3(0,-3.7f,-47),new Vector3(20,.2f,22),floor,root);
-            Box("Building facade",new Vector3(0,-.5f,-58),new Vector3(22,6,.3f),wall,root);
-            foreach(float side in new[]{-10f,10f}) Box("Courtyard boundary",new Vector3(side,-2,-47),new Vector3(.3f,3.2f,22),wall,root);
-            Box("Courtyard end",new Vector3(0,-2,-36),new Vector3(20,3.2f,.3f),wall,root);
-            game.courtyardSpawn=Point("Exit arrival",new Vector3(0,-3.55f,-54),root,0);Lamp(new Vector3(-4,0,-48),root,1.1f);
+            var slab=Box("Courtyard floor",new Vector3(0,y-.16f,-47),new Vector3(20,.2f,22),floor,root);slab.GetComponent<Renderer>().enabled=false;
+            game.courtyardSpawn=Point("Exit arrival",new Vector3(0,y+.05f,-39.5f),root,180);
+            var set=new GameObject("Ending scenery").transform;set.SetParent(root,false);
+            GameObject Put(string model,string name,float x,float z,float yaw=0,float size=1)
+            {
+                var o=UniversityProps.Placed(model,name,new Vector3(x,y,z),yaw,set,Vector3.zero,Vector3.zero);o.transform.localScale=Vector3.one*size;return o;
+            }
+            Light Beam(string name,Transform parent,Vector3 local,Quaternion turn,Color colour,float power,float range,float angle,float inner,bool shadow)
+            {
+                var l=new GameObject(name).AddComponent<Light>();l.transform.SetParent(parent,false);l.transform.localPosition=local;l.transform.localRotation=turn;
+                l.type=LightType.Spot;l.color=colour;l.intensity=power;l.range=range;l.spotAngle=angle;l.innerSpotAngle=inner;l.shadows=shadow?LightShadows.Soft:LightShadows.None;return l;
+            }
+            Put("CampusForecourt","Forecourt",0,-37);
+            for(int k=0;k<9;k++) Put("CampusRoad","Campus road "+k,0,-46-k*10);
+            var sodium=new Color(1,.70f,.40f);
+            // Lamps on both sides; the arm reaches over the road. The first one stands just beyond where he will be.
+            foreach(var (x,z) in new[]{(-5.4f,-48.5f),(5.4f,-57f),(-5.4f,-77f),(5.4f,-88f),(-5.4f,-100f)})
+            {
+                var lamp=Put("StreetLamp","Street lamp",x,z,x<0?-90:90);
+                Beam("Sodium lamp",lamp.transform,new Vector3(0,6.95f,-1.78f),Quaternion.LookRotation(Vector3.down,Vector3.forward),sodium,72,19,132,60,z>-75);
+                Glare(lamp.transform,new Vector3(0,7.0f,-1.78f),4f,sodium*.9f);
+            }
+            foreach(var (tree,x,z,yaw,size) in new[]{("RainTree",11f,-50f,20f,1.05f),("RainTreeB",-12f,-55f,80f,1.1f),("RainTreeB",12f,-60.5f,200f,1.1f),("RainTree",-13f,-72f,140f,1.2f),("RainTree",14f,-76f,300f,1.2f),("RainTreeB",-15f,-88f,30f,1.25f)})
+                Put(tree,"Rain tree",x,z,yaw,size);
+            Put("CampusGate","Campus gate",0,-64);
+            var booth=Put("GuardBooth","Guard booth",-5.1f,-60.6f,160);
+            var tube=Beam("Booth light",booth.transform,new Vector3(0,2.3f,0),Quaternion.LookRotation(Vector3.down,Vector3.forward),new Color(.80f,.95f,.90f),5,7,150,110,false);tube.type=LightType.Point;
+            Put("BarrierArm","Barrier",-3.95f,-62.6f,180);
+            Put("CampusBlock","Teaching block",38,-84,112);Put("CampusBlock","Teaching block",-42,-86,-112);Put("CampusBlock","Teaching block",16,-128,180);
+            Put("PowerLine","Roadside cables",0,-73);
+            // The car that answered the message: it comes up to the shut barrier and stops.
+            var car=Put("PickupTruck","Pickup",-1.5f,-67.6f,180);
+            foreach(var t in car.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject,0);
+            var white=new Color(.93f,.96f,1);var beams=new List<Light>();
+            var glares=new List<GameObject>();
+            foreach(float side in new[]{-.68f,.68f})
+            {
+                beams.Add(Beam("Headlight",car.transform,new Vector3(side,.85f,-2.75f),Quaternion.Euler(2.5f,180,0),white,260,55,44,12,side>0));
+                glares.Add(Glare(car.transform,new Vector3(side,.85f,-2.9f),5.5f,white*2.4f));
+            }
+            var scenery=set.gameObject.AddComponent<EndingScenery>();scenery.car=car.transform;scenery.carTo=car.transform.position;scenery.carFrom=car.transform.position+new Vector3(0,0,-38);
+            scenery.headlights=beams.ToArray();scenery.lampFaces=car.GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterials.Any(m=>m!=null&&m.name=="AHP_HeadLamp")).ToArray();
+            if(scenery.lampFaces.Length==0) throw new Exception("The pickup has no lamps to switch off.");
+            scenery.glares=glares.ToArray();scenery.lampsOff=UniversityProps.Finish("GlassDark");scenery.sky=NightSky();
+            game.endingScenery=scenery;set.gameObject.SetActive(false);
+        }
+        // Light scattered round a lamp: a picture added to what is behind it, turned to where the player stands.
+        static GameObject Glare(Transform lamp,Vector3 local,float size,Color colour)
+        {
+            const string folder=Root+"/Art/Environment/",picture=folder+"Glare.png";
+            var import=(TextureImporter)AssetImporter.GetAtPath(picture);if(import==null) throw new Exception("Run ArtSource/Blender/night_sky.py first: "+picture+" is missing.");
+            if(import.wrapMode!=TextureWrapMode.Clamp){import.wrapMode=TextureWrapMode.Clamp;import.SaveAndReimport();}
+            string path=folder+(colour.b>colour.r?"GlareWhite":"GlareSodium")+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+            if(m==null){m=new Material(Shader.Find("Universal Render Pipeline/Unlit"));AssetDatabase.CreateAsset(m,path);}
+            m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(picture));m.SetColor("_BaseColor",colour);m.SetFloat("_Surface",1);m.SetFloat("_Blend",2);m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.One);m.SetFloat("_ZWrite",0);m.SetFloat("_Cull",0);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");m.SetOverrideTag("RenderType","Transparent");m.renderQueue=3000;EditorUtility.SetDirty(m);
+            var o=GameObject.CreatePrimitive(PrimitiveType.Quad);o.name="Glare";Object.DestroyImmediate(o.GetComponent<Collider>());o.transform.SetParent(lamp,false);o.transform.localPosition=local;o.transform.localScale=Vector3.one*size;
+            o.transform.rotation=Quaternion.LookRotation(o.transform.position-(game.courtyardSpawn.position+Vector3.up*1.65f));
+            var r=o.GetComponent<Renderer>();r.sharedMaterial=m;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;return o;
+        }
+        // For SpotProbe.EndingDraft: the courtyard built again in an open scene that is not saved.
+        public static void RebuildCourtyard(CampaignDirector director)
+        {
+            game=director;Object.DestroyImmediate(GameObject.Find("Fictional exit courtyard"));UniversityProps.Prepare();Materials();Courtyard();
+        }
+        static Material NightSky()
+        {
+            const string picture=Root+"/Art/Environment/NightSky.png",path=Root+"/Art/Environment/NightSky.mat";
+            var import=(TextureImporter)AssetImporter.GetAtPath(picture);if(import==null) throw new Exception("Run ArtSource/Blender/night_sky.py first: "+picture+" is missing.");
+            if(import.mipmapEnabled||import.wrapMode!=TextureWrapMode.Repeat){import.mipmapEnabled=false;import.wrapMode=TextureWrapMode.Repeat;import.textureCompression=TextureImporterCompression.CompressedHQ;import.maxTextureSize=2048;import.SaveAndReimport();}
+            var sky=AssetDatabase.LoadAssetAtPath<Material>(path);if(sky==null){sky=new Material(Shader.Find("Skybox/Panoramic"));AssetDatabase.CreateAsset(sky,path);}
+            sky.SetTexture("_MainTex",AssetDatabase.LoadAssetAtPath<Texture2D>(picture));sky.SetColor("_Tint",new Color(.5f,.5f,.5f,.5f));sky.SetFloat("_Exposure",1);EditorUtility.SetDirty(sky);return sky;
         }
         static Transform Point(string name,Vector3 position,Transform parent,float yaw=0) { var t=new GameObject(name).transform;t.SetParent(parent,false);t.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));return t; }
         static GameObject Box(string name,Vector3 position,Vector3 size,Material material,Transform parent)

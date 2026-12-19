@@ -13,18 +13,7 @@ MonoBehaviour:
   m_Name: poster_seminar
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: poster_seminar
-  title: 'Poster: renewable energy seminar'
-  body: '<color=#E67A2E>WHAT</color>
-
-    Renewable energy and the Thai power system.
-
-    Guest speaker: Dr. Natthawut Saengthong.
-
-
-    <color=#E67A2E>WHEN AND WHERE</color>
-
-    17 December 2569, 13:00 - 16:00.
-
-    Meeting room EE-507, floor 5. Free of charge.'
+  title: "\u0E42\u0E1B\u0E2A\u0E40\u0E15\u0E2D\u0E23\u0E4C\u0E2A\u0E31\u0E21\u0E21\u0E19\u0E32\u0E1E\u0E25\u0E31\u0E07\u0E07\u0E32\u0E19"
+  body: "\u0E2A\u0E31\u0E21\u0E21\u0E19\u0E32\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E1E\u0E25\u0E31\u0E07\u0E07\u0E32\u0E19\u0E2B\u0E21\u0E38\u0E19\u0E40\u0E27\u0E35\u0E22\u0E19\u0E01\u0E31\u0E1A\u0E23\u0E30\u0E1A\u0E1A\u0E44\u0E1F\u0E1F\u0E49\u0E32\u0E44\u0E17\u0E22 \u0E27\u0E34\u0E17\u0E22\u0E32\u0E01\u0E23\u0E04\u0E37\u0E2D \u0E14\u0E23.\u0E13\u0E31\u0E10\u0E27\u0E38\u0E12\u0E34 \u0E41\u0E2A\u0E07\u0E17\u0E2D\u0E07 \u0E27\u0E31\u0E19\u0E17\u0E35\u0E48 17 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569 \u0E40\u0E27\u0E25\u0E32 13.00 \u0E16\u0E36\u0E07 16.00 \u0E19. \u0E2B\u0E49\u0E2D\u0E07\u0E1B\u0E23\u0E30\u0E0A\u0E38\u0E21 EE-507 \u0E0A\u0E31\u0E49\u0E19 5 \u0E40\u0E02\u0E49\u0E32\u0E1F\u0E31\u0E07\u0E1F\u0E23\u0E35"
   image: {fileID: 0}
   model: {fileID: 7078111922545088071, guid: 9787c7fa9f4205941bbe88fe2bc79182, type: 3}

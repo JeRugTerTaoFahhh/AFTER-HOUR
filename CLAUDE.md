@@ -39,7 +39,9 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `ArtSource/Blender/build_props.py` | All furniture and fixtures (~94 props) → `Assets/_Game/Art/Props/*.fbx`, previews in `ArtSource/Blender/Props/` |
 | `ArtSource/Blender/prop_textures.py` | Procedural PBR finishes plus real ambientCG wear maps (`load_real`) |
 | `ArtSource/Blender/prints.py` | All in-world lettering as images → `Art/Props/Prints`. Fonts in `ArtSource/Fonts` (Sarabun, Kanit, Sriracha/Mali; use `FONT_H` for handwriting) |
-| `ArtSource/Blender/puzzle_plates.py` | Rendered pictures for the lock and server screens (`PuzzleScreens`) → `Assets/_Game/Resources/Puzzle` |
+| `ArtSource/Blender/puzzle_plates.py` | Rendered pictures for the lock and the UPS breaker panel (`PuzzleScreens`; rules in `RecoveryRules`) → `Assets/_Game/Resources/Puzzle` |
+| `ArtSource/Blender/night_sky.py` | The sky of the ending → `Art/Environment/NightSky.png` |
+| `Assets/_Game/Scripts/Editor/StoryTexts.cs` | Titles and Thai descriptions of everything readable |
 | `ArtSource/Prompts/STORY_PAPERS.md`, `ArtSource/Papers/` | Image prompts for the story papers, and the owner's finished pictures. `owner_paper()` in `prints.py` trims them to size and re-sets lines the generator misspelled |
 | `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
 | `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
@@ -96,9 +98,13 @@ Never promote after a failed or stale walk.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
 - `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
 
-**Reading UI**: everything readable is held up and turned by the player (`DocumentInspector`), and its body is the description, opened with E. `Readable` (story papers) and `Look` (posters, notices, calendar, patch chart; texts in the `Papers` table) save a copy of the placed prop to `Prefabs/Held/<id>.prefab` for this. The office key and the phone without a signal use the same view. A description must fit its panel (about 24 lines). `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
+**Reading UI**: everything readable is held up and turned by the player (`DocumentInspector`), and its body is the description, opened with E: the model goes away and the Thai prose of `StoryTexts` fills the screen (lines break at spaces and at `|`). `Readable` (story papers) and `Look` (posters, notices, calendar, patch chart; prompts in the `Papers` table) save a copy of the placed prop to `Prefabs/Held/<id>.prefab` for this. The office key and the phone without a signal use the same view. A description must fit the screen (about 14 lines). `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
 
 **Things that move at run time** (the thrown chair, door leaves) must have every static flag cleared in the builder: a statically batched mesh stays where it was built while its transform moves.
+
+**The ghost in rooms**: `AfterHours.Editor.GhostRoomCheck.Batch` (**without** `-quit`) proves that the floor 3 key works while he is still about, that he can walk through every door that opens, and that the last chase and the patrols take him into rooms → `Logs/GhostRooms.txt`. Run it after touching `SliceGhost`, `RoomSweep`, `GhostEncounterDirector`, doors or room furniture. It works on the existing scene.
+
+**The ending**: `AfterHours.Editor.SpotProbe.Ending` (`-quit`) → `Logs/Ending_*.png`, through the player's own camera. The road outside is `FullGameBuilder.Courtyard`, switched on by `EndingScenery`; it is built for that one view.
 
 **Jump scares**: `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
 

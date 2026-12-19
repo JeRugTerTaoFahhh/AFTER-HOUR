@@ -320,6 +320,13 @@ def _finish_base(kind, rgb, metallic, roughness, seed, wear=1.0):
         alb = mix(base, np.array([.12, .12, .12]), .5 * dust)
         return alb, met, roughness + .25 * smudge + .3 * dust, np.zeros((N, N)), 0
 
+    if kind in ('ground', 'asphalt'):  # outdoor surfaces: stones in the mix, broad stains; asphalt keeps damp patches after rain
+        stone = noise(seed, 190); fine = noise(seed + 1, 250); broad = fbm(seed + 2, 3)
+        alb = base * np.clip(1 + .28 * np.clip(stone - .6, 0, None) + .12 * fine + .06 * broad, .35, 2)[..., None]
+        damp = np.clip(fbm(seed + 3, 3) * .35 + .25, 0, .8) if kind == 'asphalt' else 0
+        alb = alb * (1 - .2 * np.asarray(damp))[..., None] if kind == 'asphalt' else alb
+        return alb, met, np.clip(roughness - .5 * damp + .04 * fine, .2, 1), (.35 * stone + .2 * fine) * (1 - .6 * damp), .45 if kind == 'asphalt' else 1.2
+
     # 'rubber' and anything else: matte with slight variation
     alb = base * (1 + .06 * noise(seed, 80))[..., None] * (1 - .1 * grime)[..., None]
     return alb, met, roughness + .05 * noise(seed + 1, 50), .2 * noise(seed + 2, 150), 1.0

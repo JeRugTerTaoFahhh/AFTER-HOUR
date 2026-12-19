@@ -13,11 +13,7 @@ MonoBehaviour:
   m_Name: taped_quiet
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: taped_quiet
-  title: Exam notice
-  body: '<color=#E67A2E>WHAT IT SAYS</color>
-
-    Quiet. Exam in progress.
-
-    Please make no noise in this area.'
+  title: "\u0E1B\u0E49\u0E32\u0E22\u0E2B\u0E49\u0E2D\u0E07\u0E2A\u0E2D\u0E1A"
+  body: "\u0E42\u0E1B\u0E23\u0E14\u0E40\u0E07\u0E35\u0E22\u0E1A \u0E01\u0E33\u0E25\u0E31\u0E07\u0E2A\u0E2D\u0E1A \u0E01\u0E23\u0E38\u0E13\u0E32\u0E07\u0E14\u0E43\u0E0A\u0E49\u0E40\u0E2A\u0E35\u0E22\u0E07\u0E43\u0E19\u0E1A\u0E23\u0E34\u0E40\u0E27\u0E13\u0E19\u0E35\u0E49"
   image: {fileID: 0}
   model: {fileID: 7140797953780902440, guid: cb6fe44c70559584a844b357d261bb18, type: 3}

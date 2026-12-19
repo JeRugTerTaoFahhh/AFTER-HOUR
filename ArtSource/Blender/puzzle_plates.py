@@ -1,6 +1,6 @@
-"""AFTER HOURS - the close-up pictures behind the puzzle screens (key cabinet lock, server console, patch panel).
+"""AFTER HOURS - the close-up pictures behind the puzzle screens (key cabinet lock, UPS breaker panel).
 Run headless from the project root:
-  blender -b --factory-startup --python ArtSource/Blender/puzzle_plates.py [-- lock server patch] [-- draft]
+  blender -b --factory-startup --python ArtSource/Blender/puzzle_plates.py [-- lock panel] [-- draft]
 Writes Assets/_Game/Resources/Puzzle/*.jpg|png. The HUD (PuzzleScreens.cs) lays its click areas over them, so when a
 picture's layout changes, copy the pixel positions this script prints (HOT ...) into that file.
 Units here are centimetres. The picture lies in the XY plane, +Z comes towards the viewer. Everything is modelled for this
@@ -15,7 +15,7 @@ import numpy as np
 ROOT = Path.cwd(); OUT = ROOT / 'Assets/_Game/Resources/Puzzle'; OUT.mkdir(parents=True, exist_ok=True)
 ACG = ROOT / 'ArtSource/Downloads/ambientCG'; FD = ROOT / 'ArtSource/Fonts'
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-DRAFT = 'draft' in ARGS; WANT = [a for a in ARGS if a != 'draft'] or ['lock', 'server', 'patch']
+DRAFT = 'draft' in ARGS; WANT = [a for a in ARGS if a != 'draft'] or ['lock', 'panel']
 W, H = 1920, 1080
 sc = bpy.context.scene
 FONTS = {k: bpy.data.fonts.load(str(FD / f)) for k, f in dict(r='Sarabun-Regular.ttf', b='Sarabun-Bold.ttf', n='NotoSansThai-CondensedBold.ttf', hand='Mali-Regular.ttf').items()}
@@ -288,150 +288,85 @@ def lock():
     save('LockKnob.png', atlas)
 
 
-# ------------------------------------------------------------------ 2. the rack console: monitor, UPS
-def rack_rails(width, ys):
-    black = worn('rack black', (.016, .017, .019), .2, .5, dirt=.3, orange=.1, tile=30, seed=4.2, edge=.4, scratch=.4, under=(.2, .2, .2))
-    for sx in (-1, 1):
-        box((sx * (width / 2 + 1.6), 0, -.6), (3.2, 80, 1), black, .06)
-        for k in range(-30, 30): box((sx * (width / 2 + 1.6), k * 1.48, -.08), (.9, .9, .12), plain('hole', (.004, .004, .004), .9), .02)
-    return black
+# ------------------------------------------------------------------ 2. the UPS breaker panel in the server room
+# ServerPuzzle.Breakers keeps the same order, loads and names.
+BREAKERS = (('ไฟห้องนี้', 3), ('สายไฟเบอร์', 2), ('แอร์', 5), ('เราเตอร์', 3), ('กล้องวงจรปิด', 2), ('พัดลมตู้', 2), ('แฟ้มนักศึกษา', 4), ('สวิตช์หลัก', 3))
+BX, BY = [-27 + 6 * i for i in range(8)], -4.7
+GAUGE, GS = (-23, 10), (12, 10)
+NEEDLE = 31                                                   # frames: 0, .5, 1 ... 15 A
 
 
-def server(on):
-    wipe(); engine(128); camera(64, 120); cy = 33.75 / 64  # px per cm = 30
-    rng = random.Random(8)
-    black = rack_rails(48.2, None)
-    box((0, 0, -30), (90, 60, 1), plain('deep', (.004, .004, .005), .9), 0)
-    bez = worn('bezel', (.020, .020, .022), 0, .42, dirt=.35, orange=.05, tile=22, seed=5.1, scratch=.3, gloss=.015, under=(.06, .06, .065))
-    # switch above the monitor
-    box((0, 17.4, -1), (48.2, 4.0, 4), worn('switch', (.10, .12, .14), .3, .45, dirt=.3, tile=20, seed=6.0, scratch=.3, under=(.2, .2, .2)), .06)
-    for k in range(26):
-        x = -21 + k * 1.62; box((x, 16.35, 1.02), (1.25, 1.0, .1), plain('hole', (.004, .004, .004), .9), .03)
-        if on and rng.random() < .7: box((x - .35, 17.15, 1.05), (.2, .12, .06), plain('led g', (.05, .9, .2), .4, emit=14), 0)
-        elif on and rng.random() < .4: box((x - .35, 17.15, 1.05), (.2, .12, .06), plain('led a', (1, .45, .04), .4, emit=10), 0)
-    # monitor: screen 48 x 27 cm at the picture centre (y +1.9)
-    SW, SH, SY = 48, 27, 1.75
-    frame = box((0, SY - .55, .4), (SW + 3.2, SH + 4.1, 3.6), bez, .35, 5); cut(frame, (0, SY, 3), (SW, SH, 4))
-    glass = plain('screen on', (.46, .55, .62), .12, emit=1.6) if on else worn('screen off', (.006, .007, .009), 0, .16, dirt=.5, tile=40, seed=7.0, scratch=.05, under=(.02, .02, .02))
-    box((0, SY, .9), (SW + .4, SH + .4, .2), glass, 0)
-    # asset sticker like every piece of Thai state property carries
-    tag = box((-18.9, SY - SH / 2 - 1.25, 2.22), (9.4, 1.25, .03), plain('asset', (.62, .60, .50), .6), .01); tag.rotation_euler.z = .012
-    text('ครุภัณฑ์  วศ.ฟฟ.  7440-001-0417/58', .84, plain('asset ink', (.02, .02, .05), .7), (-18.9, SY - SH / 2 - 1.3, 2.25), 'r', 'CENTER', rot=.012)
-    cyl((21.5, SY - SH / 2 - 1.2, 2.2), .35, .1, bez, seg=32, bevel=.04); cyl((23.2, SY - SH / 2 - 1.2, 2.2), .12, .06, plain('pwr on', (.05, .4, 1), .4, emit=12) if on else plain('pwr off', (.5, .16, .02), .4, emit=1.5), bevel=0)
-    # UPS with a big rocker
-    ups = worn('ups', (.055, .057, .062), .1, .45, dirt=.4, orange=.1, tile=24, seed=8.3, scratch=.45, gloss=.015, under=(.18, .18, .18), edge=.4)
-    box((0, -17.0, -.6), (48.2, 5.0, 5), ups, .12)
-    for k in range(22): box((6 + k * .72, -16.4, 1.9), (.34, 2.4, .12), plain('hole', (.004, .004, .004), .9), .08)
-    text('เครื่องสำรองไฟ  UPS 1 kVA', .95, plain('ups print', (.55, .56, .56), .6), (-12.2, -15.65, 1.92), 'b')
-    text('จ่ายเฉพาะตู้เครือข่าย', .68, plain('ups print', (.55, .56, .56), .6), (-12.2, -16.75, 1.92), 'r')
-    box((-18.6, -16.35, 1.95), (5.6, 2.9, .5), bez, .18); rk = box((-18.6, -16.35, 2.2), (4.6, 2.1, .9), plain('rocker on', (.60, .03, .02), .3, emit=.55) if on else plain('rocker off', (.10, .012, .010), .32), .18)
-    rk.rotation_euler.y = .14 if on else -.14
-    for s, x in (('I', -19.9), ('O', -17.3)): text(s, 1.1, plain('rocker ink', (.75, .74, .7), .6), (x, -16.35, 2.9), 'b', 'CENTER', .01)
-    for k, (m_on, m_off) in enumerate((('led g', None), ('led g', None), ('led a', 'led a'))):
-        nm = m_on if on else m_off; c = dict([('led g', (.05, .9, .2)), ('led a', (1, .45, .04))])
-        cyl((-14.0, -15.5 - k * .8, 1.95), .16, .1, plain(nm, c[nm], .4, emit=14 if nm == 'led g' else 10) if nm else plain('led dead', (.03, .04, .03), .4), bevel=0)
-    lamp('SPOT', (16, -20, 78), 230000 if on else 260000, (1, .94, .84), 2.0, (-3, -3, 0), 38, .95)
-    lamp('AREA', (-60, 60, 70), 22000, (.45, .6, 1), 40, (0, 0, 0))
-    if on:  # the screen lights its own surround
-        lamp('AREA', (0, SY, 10), 2200, (.62, .78, 1), 30, (0, SY, 40)); lamp('AREA', (0, -4, 22), 2600, (.62, .78, 1), 30, (0, -18, 0))
-    render('Server_On.jpg' if on else 'Server_Off.jpg', 92)
-    if on:
-        a, b = px((-SW / 2, SY + SH / 2, 1)), px((SW / 2, SY - SH / 2, 1)); print('HOT screen', *a, *b); print('HOT rocker', *px((-21.4, -14.9, 2)), *px((-15.8, -17.8, 2)))
-
-
-def glare():
-    """What sits on the glass in front of the pixels: a soft reflection, dust and wiped fingerprints (alpha over the UI)."""
-    w, h = 1024, 576; y, x = np.mgrid[0:h, 0:w]; u, v = x / w, y / h
-    def scan(rel):
-        img = bpy.data.images.load(str(ACG / rel)); img.scale(w, w); a = np.empty(w * w * 4, np.float32); img.pixels.foreach_get(a); return a.reshape(w, w, 4)[:h, :, 0]
-    smear, dust = scan('Smear008/Smear008_1K-JPG_Roughness.jpg'), scan('SurfaceImperfections003/SurfaceImperfections003_1K-JPG_Opacity.jpg')
-    band = np.exp(-(((u + v * .55) - .42) / .11) ** 2) * .5 + np.exp(-(((u + v * .55) - .68) / .035) ** 2) * .3
-    light = band * (1 - v) * .085 + np.clip(smear - .5, 0, 1) * .10 + np.clip(dust - .55, 0, 1) * .16
-    shade = np.clip(((2 * u - 1) ** 2 * .5 + (2 * v - 1) ** 2 * .5), 0, 1) ** 1.6 * .42
-    alpha = np.clip(light + shade, 0, 1); a = np.zeros((h, w, 4), np.float32)
-    for k, c in enumerate((.82, .9, 1)): a[..., k] = c * light / np.maximum(alpha, 1e-5)
-    a[..., 3] = alpha; save('ScreenGlass.png', a)
-
-
-# ------------------------------------------------------------------ 3. the patch panel: 34 ways to plug three leads into three ports
-PITCH, X0 = 1.9, -10.45
-PORTS = {0: 7, 1: 11, 2: 3}                                     # RecoveryRules: 0 = P07 workstations, 1 = P11 storage, 2 = P03 gateway
-LEADS = (('R17', (.85, .26, .02), -8.2), ('D12', (.03, .13, .62), -3.4), ('S04', (.02, .34, .10), 1.4))
-PY = 1.35
-
-
-def port_x(n): return X0 + (n - 1) * PITCH
-
-
-def plug(at, colour, seated):
-    """RJ45 with its moulded boot. Seated: only the boot shows; loose: clear plug, gold contacts, pointing up."""
-    x, y, z = at; boot = worn(f'boot {colour}', colour, 0, .42, dirt=.35, tile=5, seed=1.0, scratch=.15, under=tuple(c * .6 for c in colour))
-    if seated:
-        box((x, y, z + .55), (1.02, .82, 1.5), boot, .14, 4); box((x, y + .46, z + .2), (.5, .16, .9), plain('clear', (.8, .82, .8), .12, transmission=.9), .05)
-        return
-    clear = plain('clear', (.85, .87, .85), .12, transmission=.92)
-    box((x, y, z), (1.02, 1.5, .8), boot, .16, 4); box((x, y + 1.5, z), (1.14, 1.75, .78), clear, .06)
-    for k in range(8): box((x - .46 + k * .131, y + 2.05, z + .34), (.07, .55, .1), plain('gold', (.83, .58, .2), .25, 1), 0)
-    box((x, y + 1.3, z), (.8, 1.0, .3), boot, .05)
-
-
-def patch_scene():
-    wipe(); engine(72); camera(24, 62)
-    black = rack_rails(60, None); pan = worn('panel', (.020, .021, .023), .2, .48, dirt=.38, orange=.1, tile=18, seed=9.4, scratch=.5, under=(.22, .22, .22), edge=.3)
-    hole = plain('hole', (.004, .004, .004), .9); white = plain('strip', (.66, .65, .58), .7); ink = plain('print ink', (.02, .02, .03), .7)
-    sw = worn('switch', (.10, .12, .14), .3, .45, dirt=.3, tile=20, seed=6.0, scratch=.3, under=(.2, .2, .2))
-    box((0, 6.9, -1), (70, 3.7, 4), sw, .08); box((0, 2.35, -1.2), (70, 5.1, 3.4), pan, .08); box((0, -6, -3.2), (70, 11, 3), black, .1)
-    rng = random.Random(3)
-    for k in range(16):
-        x = -13 + k * 1.75; box((x, 5.75, 1.02), (1.3, 1.0, .1), hole, .04)
-        if rng.random() < .75: box((x - .4, 6.5, 1.04), (.2, .13, .06), plain('led g', (.05, .9, .2), .4, emit=8), 0)
-        if rng.random() < .3: box((x + .4, 6.5, 1.04), (.2, .13, .06), plain('led a', (1, .45, .04), .4, emit=7), 0)
-    for n in range(0, 14):
-        x = port_x(n); box((x, PY, .54), (1.62, 1.5, .12), worn('jack', (.05, .05, .055), 0, .5, dirt=.3, tile=6), .06); box((x, PY, .6), (1.2, .9, .06), hole, .02); box((x, PY + .5, .6), (.6, .22, .06), hole, .02)
-        for k in range(8): box((x - .42 + k * .12, PY - .3, .62), (.05, .22, .03), plain('gold dim', (.35, .24, .09), .4, 1), 0)
-        if n not in PORTS.values(): text(f'P{n:02d}', .5, plain('panel print', (.5, .5, .48), .6), (x, PY - 1.02, .51), 'b', 'CENTER')
-    for n, a, c in ((3, 'P03  เกตเวย์', 'ขอบเครือข่าย · วง 10'), (7, 'P07  ห้องแล็บ', 'เครื่องลูกข่าย · วง 20'), (11, 'P11  คลัง', 'ที่เก็บข้อมูล · วง 30')):
-        s = box((port_x(n), PY + 2.05, .53), (5.0, 1.75, .04), white, .02); s.rotation_euler.z = rng.uniform(-.012, .012)
-        text(a, .86, ink, (port_x(n), PY + 2.42, .56), 'b', 'CENTER'); text(c, .6, ink, (port_x(n), PY + 1.62, .56), 'r', 'CENTER')
-    for x in (-11.9, 11.9): screw(x, PY - 1.3, .5, .3)
-    # other people's cables, left where they are
-    old = worn('old cable', (.10, .105, .11), 0, .55, dirt=.4, tile=6, scratch=.1, under=(.2, .2, .2))
-    for n, bx in ((1, -11.6), (12, 13.0)):
-        x = port_x(n); box((x, PY, 1.1), (1.0, .8, 1.3), old, .14, 4); tube([(x, PY, 1.6), (x, PY - .7, 2.5), ((x * 2 + bx) / 3, PY - 3.6, 1.9), (bx, -9, -.6)], .24, old)
-    # the cable register, taped to the blank panel
-    card = box((8.2, -4.75, -1.62), (6.7, 3.8, .03), plain('card', (.70, .68, .58), .8), .01); card.rotation_euler.z = -.02
-    for sx, sy in ((-1, 1), (1, 1)): t = box((8.2 + sx * 3.1, -4.75 + sy * 1.85, -1.58), (1.5, .55, .02), plain('tape', (.62, .56, .40), .35), 0); t.rotation_euler.z = sx * -.7
-    text('ทะเบียนสาย', .78, ink, (5.15, -3.4, -1.59), 'b', rot=-.02)
-    for k, (a, b) in enumerate((('R17', 'ออกอินเทอร์เน็ต นอกอาคาร'), ('D12', 'โต๊ะคอมพิวเตอร์ในแล็บ'), ('S04', 'แฟ้มข้อมูลนักศึกษา'))):
-        text(a, .62, ink, (5.15, -4.35 - k * .85, -1.59), 'b', rot=-.02); text(b, .58, ink, (6.55, -4.38 - k * .85, -1.59), 'r', rot=-.02)
-    lamp('SPOT', (7, -9, 42), 60000, (1, .94, .84), 1.4, (-.4, -.6, 0), 34, .95)
-    lamp('AREA', (-32, 30, 34), 3600, (.45, .6, 1), 18, (0, 0, 0))
-
-
-def patch():
-    patch_scene(); tags = plain('tag', (.74, .73, .68), .6); ink = plain('print ink', (.02, .02, .03), .7)
-    for i in range(3): print('HOT port', i, *px((port_x(PORTS[i]), PY, .6)))
-    for i, (n, c, bx) in enumerate(LEADS): print('HOT tag', n, *px((bx, -5.0, 1.2)))
-    states = [(a, b, c) for a in (-1, 0, 1, 2) for b in (-1, 0, 1, 2) for c in (-1, 0, 1, 2) if len({p for p in (a, b, c) if p >= 0}) == sum(p >= 0 for p in (a, b, c))]
-    if DRAFT: states = [(-1, -1, -1), (2, 0, 1), (0, 1, 2)]
-    for st in states:
-        before = set(bpy.data.objects)
-        for i, (name, colour, bx) in enumerate(LEADS):
-            cable = worn(f'cable {name}', colour, 0, .45, dirt=.3, tile=5, seed=i * .7, scratch=.12, under=tuple(c * .55 for c in colour)); z = 1.0 + i * .75
-            if st[i] < 0:   # hanging loose, hooked over the cable bar
-                plug((bx + .25, -1.9, z + .3), colour, False)
-                tube([(bx + .25, -2.5, z + .3), (bx + .1, -3.8, z + .2), (bx, -5.0, z), (bx - .2, -9, z - 1)], .28, cable)
-            else:
-                x = port_x(PORTS[st[i]]); plug((x, PY, .6), colour, True); d = x - bx; sag = -1.25 - abs(d) * .02
-                tube([(x, PY, 1.7), (x - d * .03, PY - .75, 2.6 + i * .5), (x - d * .35, sag, 1.9 + i * .75), (bx + d * .05, -3.7, z + .2), (bx, -5.0, z), (bx - .2, -9, z - 1)], .28, cable)
-                box((x - .55, PY + .62, .62), (.2, .13, .06), plain('led g', (.05, .9, .2), .4, emit=8), 0)
-            t = box((bx + .9, -5.0, z + .34), (2.3, 1.15, .05), tags, .03); t.rotation_euler.z = .03 * (i - 1)
-            text(name, .95, ink, (bx + .9, -5.05, z + .38), 'b', 'CENTER', rot=.03 * (i - 1))
-        render('Patch_' + ''.join('x' if p < 0 else str(p) for p in st) + '.jpg', 88)
-        for o in set(bpy.data.objects) - before: bpy.data.objects.remove(o, do_unlink=True)
+def panel(lit):
+    """A grey steel distribution board. lit: the room's tubes are on; otherwise only the torch and the pilot lamps."""
+    wipe(); engine(110); camera(64, 120)
+    steel = worn('board', (.36, .37, .36), .1, .48, dirt=.5, orange=.2, tile=34, seed=2.4, scratch=.45, under=(.16, .15, .14))
+    black = worn('bakelite', (.020, .020, .022), 0, .40, dirt=.35, tile=12, seed=5.1, scratch=.3, under=(.07, .07, .07), edge=.3)
+    white = worn('moulding', (.60, .59, .54), 0, .42, dirt=.45, tile=12, seed=6.6, scratch=.25, under=(.35, .34, .30))
+    hole = plain('hole', (.004, .004, .004), .9); ink = plain('print ink', (.02, .02, .03), .7); tape = plain('label tape', (.70, .69, .62), .6)
+    box((0, 0, -.5), (90, 60, 1), steel, 0)
+    for y in (17.2, 3.0, -14.4): box((0, y, .05), (90, .14, .3), steel, .06)
+    for x in (-31, 31):
+        for y in (16, 4.4, -15.6): screw(x, y, 0, .42)
+    # ammeter: black case, cream face, red beyond ten
+    gx, gy = GAUGE; box((gx, gy, .7), (GS[0], GS[1], 1.6), black, .35, 5); box((gx, gy + .55, 1.45), (GS[0] - 1.5, GS[1] - 2.9, .2), plain('dial', (.78, .75, .62), .6), .12)
+    px0, py0, R = gx, gy - 2.6, 5.3
+    def spoke(v, r): a = math.radians(142 - v / 15 * 104); return px0 + r * math.cos(a), py0 + r * math.sin(a), a
+    for k in range(31):
+        v = k / 2; x, y, a = spoke(v, R - (.28 if k % 2 == 0 else .16)); t = box((x, y, 1.57), (.56 if k % 2 == 0 else .3, .07 if k % 10 else .13, .02), plain('dial red', (.55, .03, .02), .6) if v > 10 else ink, 0); t.rotation_euler.z = a
+        if k % 10 == 0: x, y, _ = spoke(v, R - 1.05); text(str(int(v)), .95, ink, (x, y, 1.57), 'b', 'CENTER')
+    for k in range(40):
+        x, y, a = spoke(10.1 + 4.9 * k / 39, R + .2); t = box((x, y, 1.565), (.22, .12, .02), plain('dial red', (.55, .03, .02), .6), 0); t.rotation_euler.z = a
+    text('แอมป์', .85, ink, (gx, gy - .4, 1.57), 'b', 'CENTER'); text('โหลดเครื่องสำรองไฟ', .78, plain('case print', (.62, .62, .58), .6), (gx, gy - 4.1, 1.52), 'b', 'CENTER')
+    cyl((px0, py0 + .1, 1.6), .55, .5, black, seg=40, bevel=.1)
+    needle = link(bpy.data.objects.new('needle', None)); needle.location = (px0, py0, 1.78); n = box((R / 2 - .35, 0, 0), (R - .5, .1, .05), plain('needle', (.02, .02, .02), .5), 0); n.parent = needle
+    # display: text is drawn over it by the HUD
+    box((-4.7, 10.2, .5), (21, 10.8, 1.2), black, .3, 5); box((-4.7, 10.2, 1.05), (19.6, 9.4, .2), plain('display', (.006, .012, .010), .16), .05)
+    # the technician's note
+    nx, ny, rot = 19, 10.2, -.018; note = box((nx, ny, .1), (21.4, 13.6, .03), plain('note', (.72, .66, .44), .85), .01); note.rotation_euler.z = rot
+    for sx in (-1, 1): t = box((nx + sx * 8.6, ny + 6.6 - sx * .15, .16), (3.4, 1.3, .02), plain('tape', (.62, .56, .40), .35), 0); t.rotation_euler.z = sx * .06
+    pen = plain('pen', (.02, .05, .30), .7); red = plain('red pen', (.50, .03, .02), .7)
+    text('เน็ตล่ม ทำตามนี้', 1.5, red, (nx - 9.7, ny + 4.9, .14), 'hand', rot=rot)
+    for k, (t, col) in enumerate((('1. เปิด 4 ตัวนี้ให้ติดพร้อมกัน', pen), ('      สายไฟเบอร์', pen), ('      เราเตอร์', pen), ('      พัดลมตู้', pen), ('      สวิตช์หลัก', pen), ('2. ไฟสำรองจ่ายได้แค่ 10 แอมป์', pen), ('    ตัวอื่นปิดให้หมด  แล้วกดปุ่มเขียว', pen))):
+        y = ny + 3.0 - k * 1.48; text(t, 1.34, col, (nx - 9.7 + (y - ny) * .018, y, .14), 'hand', rot=rot)
+    text('ช่างวิทย์', 1.0, pen, (nx + 6.4, ny + 4.6, .14), 'hand', rot=rot + .05)
+    # breakers on their rail
+    box((-6, BY, .35), (49.5, 3.4, .7), worn('rail', (.5, .5, .5), .9, .4, dirt=.5, tile=9), .05); box((-6, BY, .1), (50.5, 13.6, .3), hole, .1)
+    levers, pilots = [], []
+    for i, (name, amp) in enumerate(BREAKERS):
+        x = BX[i]; b = box((x, BY, 1.5), (5.5, 11.4, 2.6), white, .22, 4); m = box((x, BY + .5, 2.9), (5.5, 6.2, 1.6), white, .25, 4); cut(m, (x, BY + .5, 3.4), (2.3, 4.6, 2.4))
+        box((x, BY + .5, 2.2), (2.3, 4.6, .1), hole, 0)
+        for sx in (-1, 1): box((x + sx * 1.75, BY + .5, 3.73), (.12, 4.4, .04), plain('groove', (.22, .21, .19), .7), 0)
+        text('เปิด', .72, ink, (x, BY + 3.02 + .95, 2.83), 'b', 'CENTER'); text('ปิด', .72, ink, (x, BY - 3.02 + .05, 2.83), 'b', 'CENTER')
+        text(f'{amp} A', 1.55, ink, (x, BY - 4.35, 2.83), 'b', 'CENTER')
+        for y in (BY + 5.1, BY - 5.1): cyl((x + 2.0, y, 2.8), .3, .1, worn('screw', (.55, .55, .56), 1, .34, dirt=.5, tile=3), seg=24, bevel=.03)
+        piv = link(bpy.data.objects.new('lever', None)); piv.location = (x, BY + .5, 2.2); lev = box((0, 0, 1.5), (2.0, 1.5, 3.0), worn('lever', (.03, .07, .20), 0, .36, dirt=.25, tile=6, scratch=.2, under=(.1, .12, .2)), .22, 4); lev.parent = piv; levers.append(piv)
+        pilots.append(cyl((x - 1.9, BY + 5.0, 2.86), .36, .3, plain('pilot off', (.03, .06, .03), .3), seg=28, bevel=.08))
+        lx = x * 1.023; l = box((lx, -12.95, .12), (5.7, 1.9, .05), tape, .02); l.rotation_euler.z = random.Random(i * 5 + 2).uniform(-.012, .012); text(name, 1.02 if len(name) < 11 else .9, ink, (lx, -12.95, .17), 'b', 'CENTER')
+    # start button
+    bx, by = 25, BY + .4; box((bx, by, .3), (9.4, 10.6, .9), worn('button plate', (.48, .44, .05), .1, .45, dirt=.45, orange=.1, tile=16, scratch=.4), .2, 4)
+    cyl((bx, by, 1.2), 3.5, 1.4, worn('collar', (.5, .5, .5), .95, .28, dirt=.35, tile=8), seg=96, bevel=.15); push = cyl((bx, by, 2.0), 2.9, 1.4, plain('push off', (.012, .10, .035), .3), seg=96, bevel=.3)
+    text('เริ่มระบบ', 1.35, ink, (bx, by - 4.5, .78), 'b', 'CENTER'); l = box((bx, -12.95, .12), (8.6, 1.9, .05), tape, .02); text('กดเมื่อครบ 4 ตัว', 1.0, ink, (bx, -12.95, .17), 'b', 'CENTER')
+    if lit: lamp('AREA', (8, 34, 70), 38000, (.90, 1, .93), 46, (0, 0, 0)); lamp('AREA', (-60, -20, 60), 6000, (.8, .9, 1), 40, (0, 0, 0)); lamp('SPOT', (14, -18, 78), 70000, (1, .94, .84), 2.0, (-2, 0, 0), 42, .95)
+    else: lamp('SPOT', (14, -18, 78), 150000, (1, .94, .84), 2.0, (1, -.5, 0), 43, .98); lamp('AREA', (-60, 60, 70), 9000, (.45, .6, 1), 40, (0, 0, 0))
+    green = plain('pilot on', (.05, .9, .2), .3, emit=9); ready = plain('push on', (.03, .75, .16), .3, emit=.8)
+    def state(on):
+        for p in levers: p.rotation_euler.x = -.5 if on else .5
+        for p in pilots: p.data.materials[0] = green if on else plain('pilot off', (.03, .06, .03), .3)
+        push.data.materials[0] = ready if on else plain('push off', (.012, .10, .035), .3)
+    tag = 'Lit' if lit else 'Dark'
+    def swing(v): needle.rotation_euler.z = math.radians(142 - v / 15 * 104)
+    swing(0); state(False); render(f'Panel_Off_{tag}.jpg', 92); state(True); render(f'Panel_On_{tag}.jpg', 92); state(False)
+    x0, y0 = px((gx - GS[0] / 2, gy + GS[1] / 2, 1.5)); w, h = 368, 308; x0 -= 2; y0 -= 2; atlas = np.ones((h * 4, w * 8, 4), np.float32)
+    for f in range(NEEDLE):
+        swing(f / 2); atlas[(f // 8) * h:(f // 8 + 1) * h, (f % 8) * w:(f % 8 + 1) * w] = pixels((x0, y0, x0 + w, y0 + h))
+        if DRAFT and f % 10: continue
+    save(f'Needle_{tag}.png', atlas)
+    if lit:
+        print('HOT gauge', x0, y0, w, h); print('HOT display', *px((-14.5, 14.9, 1.1)), *px((5.1, 5.5, 1.1)))
+        for i in range(8): print('HOT breaker', i, *px((BX[i] - 3, BY + 6.2, 2.8)), *px((BX[i] + 3, BY - 6.2, 2.8)))
+        print('HOT start', *px((bx, by, 2.6))); print('HOT ticks', [px((nx - 8.6 + (3.0 - k * 1.48) * .018, ny + 3.0 - k * 1.48 - .15, .14)) for k in (1, 2, 3, 4)])
 
 
 if 'lock' in WANT: lock()
-if 'server' in WANT: server(False); server(True); glare()
-if 'patch' in WANT: patch()
+if 'panel' in WANT: panel(True); panel(False)
 print('PLATES DONE')
