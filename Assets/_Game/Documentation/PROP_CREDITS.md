@@ -50,6 +50,19 @@ real-size copies are made by `ArtSource/Blender/meshy_prep.py` into `ArtSource/M
 | Marigold and jasmine garland with rose tassel | ArtSource/Meshy/MarigoldGarland/MarigoldGarland.glb | 7,931,424 -> 20,000 | 42 cm long |
 | Steel tray with bananas and oranges | ArtSource/Meshy/FruitOffering/FruitOffering.glb | 1,224,342 -> 15,000 | 30 cm across |
 
+Generated 2026-12-20 on the same account and licence, from pictures made there from generic, unbranded prompts. These are rebuilt
+light, with the colour, roughness and shape of the raw model baked on (`rebake` in `meshy_prep.py`).
+
+| Model | Output | Raw tris -> game tris | Real size |
+|---|---|---|---|
+| Used canvas backpack (navy; grey made from it) | ArtSource/Meshy/StudentBackpack/StudentBackpack.glb | 2,016,346 -> 5,000 | 46 cm tall |
+| Worn office swivel chair | ArtSource/Meshy/WornOfficeChair/WornOfficeChair.glb | 798,004 -> 7,000 | 98 cm tall |
+| Neglected snake plant in a dirty pot | ArtSource/Meshy/NeglectedPlant/NeglectedPlant.glb | 1,069,512 -> 6,000 | 62 cm tall |
+| Grimy mop bucket with wringer and mop | ArtSource/Meshy/GrimyMopBucket/GrimyMopBucket.glb | 1,594,502 -> 8,000 | 86 cm tall |
+| Faded plastic stool (red; blue made from it) | ArtSource/Meshy/FadedStool/FadedStool.glb | 1,080,204 -> 3,000 | 45 cm tall |
+| Waste bin with liner and rubbish | ArtSource/Meshy/FullWasteBin/FullWasteBin.glb | 1,822,014 -> 5,000 | 50 cm tall |
+| Offering tray for the dead | ArtSource/Meshy/OfferingTray/OfferingTray.glb | 2,334,132 -> 8,000 | 42 cm across |
+| Worn black leather shoes | ArtSource/Meshy/LeatherShoes/LeatherShoes.glb | 2,271,462 -> 5,000 | 30 cm long |
 
 ## Fonts (SIL Open Font License 1.1)
 

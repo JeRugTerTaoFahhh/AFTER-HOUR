@@ -69,6 +69,10 @@ Example: `src/buddha_seated.py` builds `BuddhaSeated.glb`, a Maravijaya statue a
 
 Example: `src/newspaper_stack.py` builds `NewspaperStack.glb` from the owner's picture `src/newspaper_reference.webp`. Its materials are named after two prints (`Print_Newspaper`, `Print_NewspaperBack`), which `prints.py` copies in with `picture_print`. The back page is typeset by `ArtSource/Previews/Newspaper/newspaper_back.py`.
 
+## Meshy models (`ArtSource/Meshy/`)
+
+Organic, worn or one-off things made on the owner's Meshy account (Private licence; ask before spending credits or downloading). Raw files go to `ArtSource/Downloads/Meshy/<Name>/`; `ArtSource/Blender/meshy_prep.py` (`$env:AH_MESHY_ONLY="Name,..."`) rebuilds each one light with everything baked on and renders `ArtSource/Meshy/Compare_Props.png`; `build_props.py` places it with `meshy_part('<Name>')`. Same origin, front and size rules as handmade models. Credit each in `PROP_CREDITS.md`.
+
 ## How to build and check
 
 Unity is `C:\Program Files\Unity\Hub\Editor\6000.6.0f1\Editor\Unity.exe`. Blender is `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
@@ -98,7 +102,7 @@ Never promote after a failed or stale walk.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
 - `AfterHours.Editor.DoorSwingCheck.Batch`: every door must push away from the opener (`Logs/DoorSwingCheck.txt`).
 
-**Reading UI**: everything readable is held up and turned by the player (`DocumentInspector`), and its body is the description, opened with E: the model goes away and the Thai prose of `StoryTexts` fills the screen (lines break at spaces and at `|`). `Readable` (story papers) and `Look` (only the three wall sheets that matter: the missing person poster, the handwritten warning and the UPS chart; prompts in the `Papers` table. The owner asked that ordinary posters and notices stay plain dressing) save a copy of the placed prop to `Prefabs/Held/<id>.prefab` for this. The office key and the phone without a signal use the same view. A description must fit the screen (about 14 lines). `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
+**Reading UI**: everything readable is held up and turned by the player (`DocumentInspector`), and its body is the description, opened with E: the model goes away and the Thai prose of `StoryTexts` fills the screen (lines break at spaces and at `|`). `Readable` (story papers) and `Look` (only the three wall sheets that matter: the missing person poster (in one place only, the floor 2 corridor; its other copies are dressing), the handwritten warning and the UPS chart; prompts in the `Papers` table. The owner asked that ordinary posters and notices stay plain dressing) save a copy of the placed prop to `Prefabs/Held/<id>.prefab` for this. The office key and the phone without a signal use the same view. A description must fit the screen (about 14 lines). `AfterHours.Editor.DocumentInspectCheck.Batch` (**without** `-quit`) tests it in play mode → `Logs/Inspect_*.png` and `Logs/DocumentInspect.txt`. It also proves that the player's eye ray reaches every paper, key cabinet and terminal, and tests the lock and server screens (`Logs/Puzzle_*.png`).
 
 **Things that move at run time** (the thrown chair, door leaves) must have every static flag cleared in the builder: a statically batched mesh stays where it was built while its transform moves.
 

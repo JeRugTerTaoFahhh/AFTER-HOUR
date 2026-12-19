@@ -782,8 +782,58 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_FadedStool
+    second: {fileID: 2100000, guid: 5b632efaa5ae0b4448d26becbe9d8357, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_FadedStool_Blue
+    second: {fileID: 2100000, guid: f364f98edededef429783c2f1b1c9767, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_FullWasteBin
+    second: {fileID: 2100000, guid: 1bbcb3655fee67843908c3c3762a870c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_GrimyMopBucket
+    second: {fileID: 2100000, guid: 4dac5176365cf3b4eba1e0b2a1ffb5dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_LeatherShoes
+    second: {fileID: 2100000, guid: 5265e9c0d18518e42b256360a64eb271, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Scan_Meshy_MarigoldGarland
     second: {fileID: 2100000, guid: 26ef6bfaeb453ff4b8f9b675841d6eea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_NeglectedPlant
+    second: {fileID: 2100000, guid: 1db4461f03c1b6d4096dd14e3254f03c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_OfferingTray
+    second: {fileID: 2100000, guid: 293115d80a95a634a876d1737c6bf427, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_StudentBackpack
+    second: {fileID: 2100000, guid: bc6a6070589638841b7f68b9bb844678, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_StudentBackpack_Grey
+    second: {fileID: 2100000, guid: 8487ccfcd4de36e439900098e4fab815, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_WornOfficeChair
+    second: {fileID: 2100000, guid: 0769b983ac3cd014e97f94256d3f9572, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

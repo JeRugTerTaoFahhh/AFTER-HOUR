@@ -2398,6 +2398,84 @@
   "transparent": false
  },
  {
+  "name": "AHP_Scan_Meshy_StudentBackpack",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_StudentBackpack_Grey",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_NeglectedPlant",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_WornOfficeChair",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_FadedStool",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_FadedStool_Blue",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
   "name": "AHP_Scan_Meshy_BuddhaMeshy",
   "color": [
    1,
@@ -2412,6 +2490,58 @@
  },
  {
   "name": "AHP_Scan_Meshy_MarigoldGarland",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_FullWasteBin",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_OfferingTray",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_LeatherShoes",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.5,
+  "emission": 0,
+  "alpha": 1,
+  "textured": true
+ },
+ {
+  "name": "AHP_Scan_Meshy_GrimyMopBucket",
   "color": [
    1,
    1,

@@ -5,11 +5,11 @@ TeacherDesk	1904 tris
 StaffDesk	3952 tris
 StaffDeskB	4684 tris
 StaffDeskC	4188 tris
-BackpackNavy	1160 tris
-BackpackGrey	1160 tris
+BackpackNavy	5000 tris
+BackpackGrey	5000 tris
 WaterBottle	224 tris
 PaperSheets	48 tris
-SnakePlant	524 tris
+SnakePlant	6000 tris
 WallCalendar	94 tris
 RoomPlate	166 tris
 FlagSign	352 tris
@@ -25,8 +25,8 @@ PosterWide	1168 tris
 NoticeLights	1168 tris
 NoticeNoFood	1168 tris
 NoticeDoor	1168 tris
-OfficeChair	2960 tris
-LabChair	2960 tris
+OfficeChair	7000 tris
+LabChair	7000 tris
 LabWorkstation	3820 tris
 ServerRack	8416 tris
 NetworkCabinet	2716 tris
@@ -38,8 +38,8 @@ Chalkboard480	1142 tris
 ClassDoor	1576 tris
 Phone	1418 tris
 WallFan	3104 tris
-StoolRed	3269 tris
-StoolBlue	3269 tris
+StoolRed	3000 tris
+StoolBlue	3000 tris
 GrassBroom	1948 tris
 WaterCooler	4592 tris
 PowerStrip	1204 tris
@@ -51,8 +51,10 @@ CeilingFan	1152 tris
 WallAC	1056 tris
 NoticeBoard	1058 tris
 CorridorTable	1400 tris
-TrashBin	292 tris
+TrashBin	5000 tris
 WaterDispenser	664 tris
+OfferingTray	8000 tris
+LeatherShoes	5000 tris
 KeyCabinet	6200 tris
 KeyCabinetDoor	860 tris
 OfficeKey	2232 tris
@@ -86,7 +88,7 @@ FoldingTable	376 tris
 LockerBank	3964 tris
 Carton	156 tris
 CartonOpen	1056 tris
-MopBucket	596 tris
+MopBucket	8000 tris
 FireDoor	1152 tris
 WetFloorSign	228 tris
 WallClock	3658 tris

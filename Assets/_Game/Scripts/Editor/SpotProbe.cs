@@ -18,6 +18,16 @@ namespace AfterHours.Editor
             ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
             ("F5_stair_guard", new Vector3(-36.2f, 1.65f, -17.6f) + F5, new Vector3(-.75f, -.45f, -1)),
             ("F5_stair_guard_below", new Vector3(-40.6f, 1.65f - 1.5f, -22.6f) + F5, new Vector3(.45f, .25f, 1)),
+            ("F4_offering", new Vector3(-35.6f, 1.6f, -17.9f) + Vector3.up * BuildingLayout.Y(4), new Vector3(.85f, -1.35f, 1.15f)),
+            ("F4_offering_close", new Vector3(-35.1f, .75f, -17.5f) + Vector3.up * BuildingLayout.Y(4), new Vector3(.45f, -.62f, .78f)),
+            ("F2_lobby_dressing", new Vector3(-24.9f, 1.5f, -19.6f), new Vector3(-.45f, -.55f, -1)),
+            ("F5_office_chairs", new Vector3(-4.2f, 1.6f, -20.4f) + F5, new Vector3(.45f, -.4f, -1)),
+            ("F5_office_plant", new Vector3(-12.3f, 1.4f, -18f) + F5, new Vector3(-1, -.75f, 1)),
+            ("F5_office_floor_edge", new Vector3(-12.6f, .5f, -17.4f) + F5, new Vector3(.3f, -.45f, 1)),
+            ("F5_office_floor_edge_south", new Vector3(-9f, .6f, -29f) + F5, new Vector3(.3f, -.45f, -1)),
+            ("F3_lab_floor_edge", new Vector3(-8f, .6f, 12f) + F3, new Vector3(.3f, -.45f, 1)),
+            ("F3_lab_chairs", new Vector3(-5f, 1.6f, 5f) + F3, new Vector3(-.8f, -.35f, 1)),
+            ("F4_landing", new Vector3(-36.1f, 1.65f, -18.9f) + Vector3.up * BuildingLayout.Y(4), new Vector3(.7f, -.45f, 1)),
             ("F3_stair_figure", new Vector3(-36.1f, 1.65f + 2.7f, -21.1f) + F3, new Vector3(0, -.12f, 1)),
         };
         static Vector3 F3 => Vector3.up * BuildingLayout.Y(3);
@@ -82,7 +92,7 @@ namespace AfterHours.Editor
             sun.type = LightType.Directional; sun.intensity = .9f; sun.transform.rotation = Quaternion.Euler(50, -30, 0);
             RenderSettings.ambientLight = new Color(.6f, .6f, .62f);
             var all = Object.FindObjectsByType<Transform>();
-            foreach (var (name, distance, height, lift) in new[] { ("Drinking water", 2.6f, 1.4f, .5f), ("Shrine shelf", 2.2f, -.4f, 0f), ("Plastic stool", 1.6f, 1f, .3f),
+            foreach (var (name, distance, height, lift) in new[] { ("Drinking water", 2.6f, 1.4f, .5f), ("Shrine shelf", 2.2f, -.4f, 0f), ("Plastic stool", 1.6f, 1f, .3f), ("Backpack", 1.2f, .5f, .2f), ("Mop bucket", 2f, .9f, .4f), ("Potted plant", 1.6f, .7f, .3f), ("Lobby bin", 1.4f, .8f, .3f), ("Office chair", 1.9f, .8f, .5f),
                          ("Plastic armchair", 2f, 1.1f, .4f), ("Fire alarm call point", 1.1f, .1f, 0f), ("Electrical panel", 1.8f, .1f, 0f), ("Old steel desk", 2.6f, 1.3f, .5f),
                          ("Storage rack", 2.8f, .5f, .9f), ("Rubbish bag", 1.6f, 1f, .3f), ("Wall clock", 1.4f, -.4f, 0f), ("Plastic chair", 2f, 1.1f, .4f),
                          ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f),

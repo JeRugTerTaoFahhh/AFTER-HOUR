@@ -79,6 +79,7 @@ namespace AfterHours.Editor
                 papers.TryGetValue(i.id, out var n); papers[i.id] = (i.document, n.all + 1, n.within + (Reachable(i, out _) ? 1 : 0));
             }
             Must(papers.Count == 3, papers.Count + " kinds of sheet can be looked at besides the story papers: " + string.Join(", ", papers.Keys));
+            foreach (var p in papers) Must(p.Value.all == 1, p.Key + " can be looked at in one place only");
             foreach (var p in papers) Must(p.Value.within > 0, p.Key + ": " + p.Value.within + " of " + p.Value.all + " within reach");
             var shots = PuzzleShots(game, hud); while (shots.MoveNext()) yield return shots.Current;   // stepped here, so Guard sees its failures
             game.SetScreen(CampaignDirector.Screen.Game); yield return Frames(2);

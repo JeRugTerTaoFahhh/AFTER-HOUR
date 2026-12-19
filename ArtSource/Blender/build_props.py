@@ -588,7 +588,15 @@ def handmade_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
 # (albedo, URP metallic/smoothness, OpenGL normal), and box_uv leaves Scan_ faces on the model's own UVs.
 MESHY = ROOT / 'ArtSource/Meshy'
 SCAN_SPECS = {}
-def meshy_finish(name, mat):
+MESHY_MATTE = {'StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'LeatherShoes'}  # cloth, plastic, leather: never metal
+def meshy_recolour(px, colour):
+    """The same object in another colour, made from its albedo (n x 4 floats), so wear and dirt stay where they are."""
+    r, g, b = px[:, 0].copy(), px[:, 1].copy(), px[:, 2].copy(); grey = r * .3 + g * .5 + b * .2
+    if colour == 'Blue': px[:, 0], px[:, 1], px[:, 2] = b * .85, g * .8 + r * .12, r * .78       # a red one: red and blue change places
+    elif colour == 'Grey': px[:, 0], px[:, 1], px[:, 2] = (grey * 1.25 + r * .05, grey * 1.23 + g * .05, grey * 1.18)
+    else: raise RuntimeError('Unknown colour ' + colour)
+    px[:, :3] = px[:, :3].clip(0, 1); return px
+def meshy_finish(name, mat, colour=None):
     if mat.name.startswith('AHP_Scan_'): return mat
     imgs = {}
     for n in mat.node_tree.nodes:
@@ -599,7 +607,7 @@ def meshy_finish(name, mat):
             elif t == 'NORMAL_MAP': imgs['nor'] = n.image
             elif t in ('SEPARATE_COLOR', 'SEPARATE_RGB'): imgs['mr'] = n.image  # glTF: G roughness, B metallic
     if 'diff' not in imgs: raise RuntimeError(f'Meshy {name}: material "{mat.name}" has no base colour texture')
-    key = 'Scan_Meshy_' + name
+    key = 'Scan_Meshy_' + name + ('_' + colour if colour else '')
     existing = bpy.data.materials.get('AHP_' + key)  # a second copy of the same model shares the first finish
     if existing: return existing
     for k, suffix in (('diff', 'Albedo'), ('nor', 'Normal')):  # copied pixel for pixel: GLB images are packed
@@ -607,7 +615,9 @@ def meshy_finish(name, mat):
             im = imgs[k]; cw, ch = im.size
             cp = bpy.data.images.new(f'AHP_{key}_{suffix}', cw, ch, alpha=False)
             cp.colorspace_settings.name = im.colorspace_settings.name
-            cp.pixels.foreach_set(np.array(im.pixels[:], dtype=np.float32))
+            px = np.array(im.pixels[:], dtype=np.float32)
+            if colour and k == 'diff': px = meshy_recolour(px.reshape(-1, 4), colour).ravel()
+            cp.pixels.foreach_set(px)
             cp.filepath_raw = str(TEX / f'AHP_{key}_{suffix}.png'); cp.file_format = 'PNG'; cp.save(); bpy.data.images.remove(cp)
     w, h = imgs['diff'].size
     if 'mr' in imgs:
@@ -615,6 +625,7 @@ def meshy_finish(name, mat):
         metal, rough = px[..., 2], px[..., 1]
     else:
         metal, rough = np.zeros((h, w), np.float32), np.full((h, w), .5, np.float32)
+    if name in MESHY_MATTE: metal, rough = np.zeros_like(metal), np.maximum(rough, .42)
     out = bpy.data.images.new(f'AHP_{key}_MS', w, h, alpha=True); out.colorspace_settings.name = 'Non-Color'
     out.pixels.foreach_set(np.ascontiguousarray(np.dstack([metal, metal, metal, 1 - rough]), dtype=np.float32).ravel())
     out.filepath_raw = str(TEX / f'AHP_{key}_MS.png'); out.file_format = 'PNG'; out.save(); bpy.data.images.remove(out)
@@ -622,7 +633,7 @@ def meshy_finish(name, mat):
     mat.name = 'AHP_' + key
     return mat
 
-def meshy_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
+def meshy_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0, colour=None):
     """Adds ArtSource/Meshy/<name>/<name>.glb to the current prop; False when the file is missing."""
     path = MESHY / name / (name + '.glb')
     if not path.exists(): return False
@@ -641,7 +652,7 @@ def meshy_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
     for o in meshes:
         me = o.data; me.transform(place @ o.matrix_world); o.matrix_world = Matrix.Identity(4)
         for i, m in enumerate(me.materials):
-            if m: me.materials[i] = meshy_finish(name, m)
+            if m: me.materials[i] = meshy_finish(name, m, colour)
         o.name = name; parts.append(o)
     print('MESHY', name, sum(len(p.vertices) - 2 for o in meshes for p in o.data.polygons), 'tris')
     return True
@@ -926,6 +937,7 @@ def bottle(x, y, z, h=.23):
 
 # --- Office chair (fabric) on a five-star base with castors.
 def office_chair(prop, fabric):
+    if meshy_part('WornOfficeChair'): finish(prop); return
     for i in range(5):
         a = math.radians(90 + i * 72); dx, dy = math.cos(a), math.sin(a)
         box('Base', (dx * .15, dy * .15, .07), (.3, .045, .035), 'PlasticBlack', .01, 2, (0, 0, a))
@@ -1155,6 +1167,7 @@ def wall_fan():
 # --- Plastic stool (the red one every Thai building has a few of). Origin: floor.
 def plastic_stool(prop, mat):
     """One moulded piece: a splayed, hollow square body with a big arched cut-out in each side, and a seat with a hand hole."""
+    if meshy_part('FadedStool', colour='Blue' if mat == 'PlasticBlue' else None): finish(prop); return
     # Real proportions (the common 45 cm Thai stool): 36 cm square at the floor, 29 cm under the seat, openings 20 cm wide
     # and 30 cm high, so the corner legs are broad and the skirt under the seat is a deep band.
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, cap_tris=False, segments=4, radius1=.255, radius2=.205, depth=.43)
@@ -1371,6 +1384,7 @@ def tilt(objs, angle, pivot):
 
 def backpack(prop, fabric):
     """Student backpack, standing. Origin at the bottom centre; front pocket towards +Y."""
+    if meshy_part('StudentBackpack', colour='Grey' if fabric == 'BagGrey' else None): finish(prop); return
     box('Body', (0, 0, .21), (.3, .16, .42), fabric, .06, 4)
     box('Pocket', (0, .095, .14), (.24, .06, .2), fabric, .03, 3)
     box('Zip', (0, .126, .2), (.2, .004, .008), 'PlasticBlack', .001)
@@ -1396,6 +1410,7 @@ def paper_sheets():
 
 
 def snake_plant():
+    if meshy_part('NeglectedPlant'): finish('SnakePlant'); return
     cyl('Pot', (0, 0, 0), (0, 0, .28), .11, 'PlasticWhite', 24, .15)
     cyl('Pot rim', (0, 0, .26), (0, 0, .3), .155, 'PlasticWhite', 24)
     cyl('Soil', (0, 0, .27), (0, 0, .285), .14, 'Soil', 20)
@@ -1792,6 +1807,7 @@ def carton(prop, w, d, h, open_top=False):
 
 def mop_bucket():
     """Cleaner's wringer bucket with a mop leaning on it. Origin on the floor."""
+    if meshy_part('GrimyMopBucket'): finish('MopBucket'); return
     cyl('Bucket', (0, 0, .02), (0, 0, .3), .16, 'MopYellow', 24, .19)
     for x, y in ((-.13, -.13), (.13, -.13), (-.13, .13), (.13, .13)): cyl('Castor', (x, y, 0), (x, y, .04), .02, 'PlasticBlack', 10)
     box('Wringer', (0, .06, .38), (.22, .14, .16), 'PlasticGrey', .02)
@@ -1837,6 +1853,7 @@ def corridor_table():
     finish('CorridorTable')
 
 def trash_bin():
+    if meshy_part('FullWasteBin'): finish('TrashBin'); return
     cyl('Bin', (0, 0, 0), (0, 0, .42), .14, 'PlasticGrey', 24, .17)
     cyl('Bin rim', (0, 0, .42), (0, 0, .45), .175, 'PlasticGrey', 24)
     box('Lid flap', (0, 0, .455), (.24, .26, .012), 'PlasticBlack', .004)
@@ -2099,6 +2116,10 @@ office_chair('OfficeChair', 'FabricCharcoal'); office_chair('LabChair', 'FabricM
 lab_workstation(); server_rack(); network_cabinet(); low_cabinet(); bookshelf()
 whiteboard('Whiteboard480', 4.8); whiteboard('Whiteboard400', 4.0); chalkboard('Chalkboard480', 4.8, 'Chalk_1')
 class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); torn_notice('TapedA4Torn', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); water_dispenser()
+# What someone leaves for the dead on the floor 4 landing: an offering tray and a pair of shoes. Meshy models only, there is no scripted version.
+for _prop, _model in (('OfferingTray', 'OfferingTray'), ('LeatherShoes', 'LeatherShoes')):
+    if not meshy_part(_model): raise RuntimeError('ArtSource/Meshy/' + _model + ' is missing')
+    finish(_prop)
 key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
 folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()

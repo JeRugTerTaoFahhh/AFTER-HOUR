@@ -2,6 +2,7 @@
 
 Run headless from the project root:
   blender -b --factory-startup --python ArtSource/Blender/meshy_prep.py
+  ($env:AH_MESHY_ONLY = "Name,..." reduces only those)
 
 Reads   ArtSource/Downloads/Meshy/<Name>/*.glb   (raw, millions of faces, 2K textures; git-ignored)
 Writes  ArtSource/Meshy/<Name>/<Name>.glb         (reduced to a light game budget, real size, 512-1K textures)
@@ -9,9 +10,9 @@ Writes  ArtSource/Meshy/<Name>/<Name>.glb         (reduced to a light game budge
 
 Conventions match ArtSource/Handmade: origin at the base centre, front facing +Y, metres, real size.
 Meshy exports face glTF +Z, which Blender imports as -Y, so every model is turned 180 degrees.
-The generations were made on the owner's Meshy account with the Private licence (2026-12-18).
+The generations were made on the owner's Meshy account with the Private licence (2026-12-18 and 2026-12-20).
 """
-import bpy, math
+import bpy, bmesh, math, os
 from pathlib import Path
 from mathutils import Vector, Matrix
 
@@ -25,12 +26,69 @@ MODELS = {
     'BuddhaMeshy':     ('z', .19, 8000, 1024),  # same height as ArtSource/Handmade/BuddhaSeated.glb
     'MarigoldGarland': ('z', .42, 12000, 512),  # phuang malai: hundreds of loose petals, which shred into confetti below ~10k
     'FruitOffering':   ('x', .30, 5000, 512),   # small steel tray with bananas and oranges
+    'StudentBackpack': ('z', .46, 5000, 1024),
+    'WornOfficeChair': ('z', .98, 7000, 1024),  # stands in rows in the labs and the office
+    'NeglectedPlant':  ('z', .62, 6000, 1024),  # snake plant in a dirty pot
+    'GrimyMopBucket':  ('z', .86, 8000, 1024),
+    'FadedStool':      ('z', .45, 3000, 1024),
+    'FullWasteBin':    ('z', .50, 5000, 1024),
+    'OfferingTray':    ('x', .42, 8000, 1024),  # left for the dead on the floor 4 landing
+    'LeatherShoes':    ('y', .30, 5000, 1024),
 }
+
+NEW = ('StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'OfferingTray', 'LeatherShoes')
 
 
 def bounds(objs):
     vs = [o.matrix_world @ v.co for o in objs for v in o.data.vertices]
     return Vector([min(v[k] for v in vs) for k in range(3)]), Vector([max(v[k] for v in vs) for k in range(3)])
+
+
+def rebake(name, high, budget, TEX):
+    """A light copy of a raw model with clean UVs, and everything the raw one shows (colour, roughness, metal, and its shape as
+    a normal map) baked onto it. Reducing the raw mesh itself tears it open: its UV layout is hundreds of small pieces, and it is
+    split along every one of them."""
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 1
+    lo, hi = bounds([high]); big = max(hi - lo)
+    low = high.copy(); low.data = high.data.copy(); sc.collection.objects.link(low)
+    while low.data.uv_layers: low.data.uv_layers.remove(low.data.uv_layers[0])
+    for a in ('custom_normal', 'sharp_edge', 'sharp_face'):
+        if a in low.data.attributes: low.data.attributes.remove(low.data.attributes[a])
+    bm = bmesh.new(); bm.from_mesh(low.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=big * 2e-5); bm.to_mesh(low.data); bm.free()
+    bpy.ops.object.select_all(action='DESELECT'); low.select_set(True); bpy.context.view_layer.objects.active = low
+    mod = low.modifiers.new('Reduce', 'DECIMATE'); mod.decimate_type = 'COLLAPSE'; mod.use_collapse_triangulate = True
+    mod.ratio = min(1.0, budget / max(1, sum(len(p.vertices) - 2 for p in low.data.polygons))); bpy.ops.object.modifier_apply(modifier=mod.name)
+    low.data.polygons.foreach_set('use_smooth', [True] * len(low.data.polygons))
+    low.data.uv_layers.new(name='UVMap')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT')
+    raw = high.data.materials[0]; nt = raw.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+    colour = bsdf.inputs['Base Color'].links[0].from_socket
+    split = next((n for n in nt.nodes if n.type in ('SEPARATE_COLOR', 'SEPARATE_RGB')), None)
+    mat = bpy.data.materials.new(name); mat.use_nodes = True; low.data.materials.clear(); low.data.materials.append(mat)
+    ln = mat.node_tree; target = ln.nodes.new('ShaderNodeTexImage'); ln.nodes.active = target
+    glow = nt.nodes.new('ShaderNodeEmission')
+    bpy.ops.object.select_all(action='DESELECT'); high.select_set(True); low.select_set(True); bpy.context.view_layer.objects.active = low
+    maps = {}
+    for kind in ('Normal', 'Colour', 'MR'):
+        if kind == 'MR' and split is None: continue
+        im = bpy.data.images.new(name + '_' + kind, TEX * 2, TEX * 2, alpha=False)
+        if kind != 'Colour': im.colorspace_settings.name = 'Non-Color'
+        target.image = im; maps[kind] = im
+        if kind != 'Normal':
+            nt.links.new(colour if kind == 'Colour' else split.inputs[0].links[0].from_socket, glow.inputs['Color']); nt.links.new(glow.outputs[0], out.inputs['Surface'])
+        bpy.ops.object.bake(type='NORMAL' if kind == 'Normal' else 'EMIT', use_selected_to_active=True, cage_extrusion=big * .012,
+                            max_ray_distance=big * .035, margin=12, use_clear=True)
+        im.scale(TEX, TEX); im.pack()
+    b = next(n for n in ln.nodes if n.type == 'BSDF_PRINCIPLED'); target.image = maps['Colour']; ln.links.new(target.outputs['Color'], b.inputs['Base Color'])
+    t = ln.nodes.new('ShaderNodeTexImage'); t.image = maps['Normal']; nm = ln.nodes.new('ShaderNodeNormalMap')
+    ln.links.new(t.outputs['Color'], nm.inputs['Color']); ln.links.new(nm.outputs['Normal'], b.inputs['Normal'])
+    if 'MR' in maps:
+        t = ln.nodes.new('ShaderNodeTexImage'); t.image = maps['MR']; sp = ln.nodes.new('ShaderNodeSeparateColor'); ln.links.new(t.outputs['Color'], sp.inputs[0])
+        ln.links.new(sp.outputs[1], b.inputs['Roughness']); ln.links.new(sp.outputs[2], b.inputs['Metallic'])
+    bpy.data.objects.remove(high, do_unlink=True); low.name = name; low.data.name = name
+    return low
 
 
 def prep(name, axis, size, budget, TEX):
@@ -49,11 +107,13 @@ def prep(name, axis, size, budget, TEX):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     tris_in = sum(len(p.vertices) - 2 for p in o.data.polygons)
 
-    # Reduce to the budget. Collapse keeps the UV layout, so the baked textures still fit.
-    o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
-    mod = o.modifiers.new('Reduce', 'DECIMATE'); mod.decimate_type = 'COLLAPSE'
-    mod.ratio = min(1.0, budget / max(1, tris_in)); mod.use_collapse_triangulate = True
-    bpy.ops.object.modifier_apply(modifier=mod.name)
+    if name in NEW: o = rebake(name, o, budget, TEX)
+    else:
+        # The first three: reduced as they are. Collapse keeps the UV layout, so the baked textures still fit.
+        o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+        mod = o.modifiers.new('Reduce', 'DECIMATE'); mod.decimate_type = 'COLLAPSE'
+        mod.ratio = min(1.0, budget / max(1, tris_in)); mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
 
     # Real size, front to +Y, origin at the base centre.
     lo, hi = bounds([o]); k = 'xyz'.index(axis)
@@ -75,8 +135,9 @@ def prep(name, axis, size, budget, TEX):
     print('MESHY', name, tris_in, '->', tris, 'tris, size cm', [round((hi[i] - lo[i]) * 100, 1) for i in range(3)])
 
 
+ONLY = [n for n in os.environ.get('AH_MESHY_ONLY', '').split(',') if n]
 for name, (axis, size, budget, tex) in MODELS.items():
-    prep(name, axis, size, budget, tex)
+    if not ONLY or name in ONLY: prep(name, axis, size, budget, tex)
 
 
 # ---------------------------------------------------------------- comparison renders
@@ -116,6 +177,14 @@ def shoot(sc, target, dist, height, out):
     sc.render.filepath = str(out); bpy.ops.render.render(write_still=True)
     print('RENDER', out.name)
 
+
+if any(n in NEW for n in ONLY or NEW):
+    # From the front (+Y) and from above: shows at once whether a model faces the right way.
+    sc = studio(); sc.render.resolution_x = 2400; sc.render.resolution_y = 800
+    for i, n in enumerate(NEW):
+        if (OUT / n / (n + '.glb')).exists(): place(OUT / n / (n + '.glb'), (3.5 - i) * .78)
+    bpy.ops.object.light_add(type='SUN', rotation=(math.radians(-40), 0, 0)); bpy.context.object.data.energy = 2
+    shoot(sc, Vector((0, 0, .4)), 10.5, 3, OUT / 'Compare_Props.png')
 
 sc = studio()
 place(ROOT / 'ArtSource/Handmade/BuddhaSeated.glb', -.13)

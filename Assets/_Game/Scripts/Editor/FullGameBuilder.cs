@@ -47,7 +47,7 @@ namespace AfterHours.Editor
             layout.floors=BuildingLayout.DefaultFloors();layout.sourceNote=CreateInstanceNote();EditorUtility.SetDirty(layout);
             var manager=new GameObject("AFTER HOURS / Campaign");game=manager.AddComponent<CampaignDirector>();
             game.audioDirector=manager.AddComponent<CampaignAudio>();game.horror=manager.AddComponent<HorrorEventManager>();game.puzzle=manager.AddComponent<ServerPuzzle>();game.hud=manager.AddComponent<CampaignHUD>();
-            foreach(var f in layout.floors) CreateFloor(f);
+            missingFound=false;exitTable=null;foreach(var f in layout.floors) CreateFloor(f);
             foreach(var f in layout.floors) ConnectFloors(f.floor);
             var startRoom=Array.Find(layout.floors[0].rooms,r=>r.id=="class_a");
             var player=CreatePlayer(new Vector3(startRoom.West+2.9f,.05f,(startRoom.South+startRoom.North)*.5f));
@@ -221,6 +221,7 @@ namespace AfterHours.Editor
         }
         // Corridors are furnished like a working faculty: benches and study tables on the window side, lockers, extinguishers
         // and posters on the room fronts, odds and ends at the dead end, and wear on floors and ceilings.
+        static bool missingFound;
         static Vector3? exitTable;   // the study table by the F2 exit, where the old newspaper lies
         static void CorridorDressing(int f,float y,Transform root)
         {
@@ -263,7 +264,7 @@ namespace AfterHours.Editor
             Prop("ChairStack","Chair stack",new Vector3(-50.55f,y,.45f),-80,group,new Vector3(0,.55f,0),new Vector3(.5f,1.1f,.5f));
             Prop("Carton","Carton",new Vector3(-50.6f,y,3.05f),rng.Next(-20,20),group,new Vector3(0,.15f,0),new Vector3(.45f,.3f,.35f));
             Prop("CartonOpen","Carton",new Vector3(-50.55f,y,2.4f),rng.Next(60,110),group,new Vector3(0,.16f,0),new Vector3(.5f,.32f,.38f));
-            if(f==2){Prop("MopBucket","Mop bucket",new Vector3(-49.4f,y,3.1f),30,group,new Vector3(0,.2f,0),new Vector3(.4f,.4f,.4f));Fixture("PushBroom","Push broom",new Vector3(-48.85f,y,3.25f),rng.Next(-20,20),group);}
+            if(f==2){Prop("MopBucket","Mop bucket",new Vector3(-49.4f,y,3.1f),30,group,new Vector3(0,.25f,0),new Vector3(.6f,.5f,.38f));Fixture("PushBroom","Push broom",new Vector3(-48.85f,y,3.25f),rng.Next(-20,20),group);}
             // Long blank front of the east hall: two banks of student lockers, an extinguisher point and posters.
             foreach(float x0 in new[]{25.2f,34.2f}) for(int k=0;k<4;k++) Prop("LockerBank","Lockers",new Vector3(x0+k*.9f,y,3.295f),0,group,new Vector3(0,.915f,0),new Vector3(.9f,1.83f,.45f));
             Fixture("FireExtinguisher","Fire extinguisher",new Vector3(31,y,3.52f),0,group);
@@ -316,7 +317,10 @@ namespace AfterHours.Editor
             bool department=f==5&&room.id=="large_office";
             if(room.topPixel>310)
             {
-                Box("Office platform",new Vector3((left+right)*.5f,y-.1f,(south+north)*.5f),new Vector3(right-left,.2f,north-south),floor,group);
+                // The department office has window bays for outside walls (north and south): their inner face stands a little outside the
+                // room line, so its floor runs on under them. Cut at the line it left a strip open to the night along the skirting.
+                float under=department?.14f:0;
+                Box("Office platform",new Vector3((left+right)*.5f,y-.1f,(south+north)*.5f),new Vector3(right-left,.2f,north-south+under*2),floor,group);
                 Box("Office ceiling",new Vector3((left+right)*.5f,y+3.2f,(south+north)*.5f),new Vector3(right-left,.2f,north-south),ceiling,group);
             }
             if(room.InWing)
@@ -485,7 +489,12 @@ namespace AfterHours.Editor
             // Corridor side of the room front: extinguisher point, notice board, poster, bin by the door and a bank of lockers.
             Fixture("NoticeBoard","Notice board",new Vector3(left+3f,y+1.5f,south-.08f),0,group);
             Prop("TrashBin","Corridor bin",new Vector3(door+1f,y,south-.28f),0,group,new Vector3(0,.23f,0),new Vector3(.36f,.46f,.36f));
-            if(rng.NextDouble()<.6) Printed("Poster","Poster",PosterPrints[rng.Next(PosterPrints.Length)],new Vector3(left+4.75f,y+1.55f,south-.08f),0,group);
+            if(rng.NextDouble()<.6)
+            {
+                string sheet=PosterPrints[rng.Next(PosterPrints.Length)];var poster=Printed("Poster","Poster",sheet,new Vector3(left+4.75f,y+1.55f,south-.08f),0,group);
+                // Phuri's notice hangs in several places; only this one, in the floor 2 corridor, can be looked at (the owner's choice).
+                if(sheet=="Poster_Missing"&&f==2&&!missingFound) { missingFound=true;Look(poster,sheet); }
+            }
             if((room.id[room.id.Length-1]-'a')%2==0)
             {
                 Fixture("FireExtinguisher","Fire extinguisher",new Vector3(left+1f,y,south-.08f),0,group);
@@ -554,7 +563,7 @@ namespace AfterHours.Editor
                     fallen.localRotation=Quaternion.Euler(0,rng.Next(-40,40),0)*Quaternion.Euler(0,0,84);fallen.localPosition+=Vector3.up*.27f;
                 }
             }
-            for(int i=0;i<4;i++) UniversityProps.Model(rng.Next(2)==0?"BackpackNavy":"BackpackGrey","Backpack",chairs[rng.Next(chairs.Count)].transform.GetChild(0),new Vector3(.36f,0,.04f),rng.Next(-30,30));
+            for(int i=0;i<4;i++) UniversityProps.Model(rng.Next(2)==0?"BackpackNavy":"BackpackGrey","Backpack",chairs[rng.Next(chairs.Count)].transform.GetChild(0),new Vector3(.43f,0,.04f),rng.Next(-30,30));
             if(style==3)
             {
                 Prop("ChairStack","Chair stack",new Vector3(right-.55f,y,north-.5f),rng.Next(-10,10),group,new Vector3(0,.55f,0),new Vector3(.5f,1.1f,.5f));
@@ -613,7 +622,7 @@ namespace AfterHours.Editor
                         // Seats left wherever the last class got up; about one in eight has been borrowed by another row.
                         if(labRng.NextDouble()<.12) continue;
                         var labChair=Instantiate(labChairPrefab,new Vector3(x,y,z-.62f),group,180);UniversityProps.Leave(labChair,labRng);
-                        if(labRng.NextDouble()<.08) UniversityProps.Model(labRng.Next(2)==0?"BackpackNavy":"BackpackGrey","Backpack",labChair.transform.GetChild(0),new Vector3(.38f,0,.1f),labRng.Next(-30,30));
+                        if(labRng.NextDouble()<.08) UniversityProps.Model(labRng.Next(2)==0?"BackpackNavy":"BackpackGrey","Backpack",labChair.transform.GetChild(0),new Vector3(.48f,0,.1f),labRng.Next(-30,30));
                         if(labRng.NextDouble()<.15) UniversityProps.Model("PaperSheets","Handout",station.transform,new Vector3(.42f,.751f,.12f),labRng.Next(-30,30));
                         if(hauntedMonitor==null&&z==7.6f&&from==aisleEast&&x>from+1.2f)
                         {
@@ -797,7 +806,7 @@ namespace AfterHours.Editor
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
             game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneModel=phonePrefab;
             KeyCabinet(y);
-            StoryReadables();
+            StoryReadables();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
             Prop("WetFloorSign","Wet floor sign",new Vector3(-46.2f,BuildingLayout.Y(2),3.0f),200,roots[2],new Vector3(0,.31f,0),new Vector3(.34f,.62f,.36f));
             game.officeGhostSpawn=Point("H07 spawn",new Vector3(-22.5f,y,-10),roots[5],180);
@@ -843,6 +852,10 @@ namespace AfterHours.Editor
             var stairGhost=Professor("H11 stair apparition",new Vector3(-36.1f,BuildingLayout.Y(4),-18.75f),stairRoot);Bind("H11",null,stairGhost);
             var stairZone=Point("H11 trigger",new Vector3(-36.1f,c+2.7f,-21.1f),stairRoot).gameObject.AddComponent<HorrorZone>();
             stairZone.eventId="H11";stairZone.floor=-1;stairZone.minimumStage=CampaignStage.Explore;stairZone.radius=1.1f;stairZone.lookTarget=stairGhost.transform;stairZone.lookHeight=1.5f;
+            // Floor 4 has been shut since the fire. Someone still climbs up here with an offering, and a pair of shoes stands beside it,
+            // in the corner by the locked door, out of the way of the stairs. No colliders: nobody has to walk there.
+            Fixture("OfferingTray","Offering for the dead",new Vector3(-34.42f,BuildingLayout.Y(4),-16.78f),-60,stairRoot);
+            Fixture("LeatherShoes","Shoes by the offering",new Vector3(-34.95f,BuildingLayout.Y(4),-16.62f),8,stairRoot);
             // H12 (office door bangs once the key cabinet opens) needs no binding. H13: behind the player after the newspaper (floor 2).
             Bind("H13",null,Professor("H13 behind you",new Vector3(-31,0,-18.4f),roots[2]));
             // H14: floor 3, walking to the lab: he stands under a tube eight metres off, the tubes die one by one
@@ -1076,7 +1089,7 @@ namespace AfterHours.Editor
         // A printed sign/poster model with its picture (no lettering is typed in the scene: all text lives in the Prints images).
         static GameObject Printed(string model,string name,string print,Vector3 position,float yaw,Transform parent)
         {
-            var o=UniversityProps.Print(Fixture(model,name,position,yaw,parent),print);return Papers.ContainsKey(print)?Look(o,print):o;
+            var o=UniversityProps.Print(Fixture(model,name,position,yaw,parent),print);return print!="Poster_Missing"&&Papers.ContainsKey(print)?Look(o,print):o;
         }
         static readonly string[] PosterPrints={"Poster_EngDay","Poster_Seminar","Poster_Safety","Poster_Club","Poster_Missing"};
         // Dirty band along the foot of a wall, interrupted at door openings (holes are door centres along the wall).
