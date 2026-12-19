@@ -24,7 +24,8 @@ MonoBehaviour:
     The incident file is on the desk in the far corner of the office.
 
 
-    Somebody has scratched a line underneath:
+    Announced on 14 December 2569.
 
-    HE STILL CHECKS WHO IS HERE AFTER HOURS.'
+    Asst. Prof. Dr. Thana Wongprasert, Head of Department'
   image: {fileID: 2800000, guid: 6b8ed3f68eaea324da504418736284a0, type: 3}
+  model: {fileID: 0}

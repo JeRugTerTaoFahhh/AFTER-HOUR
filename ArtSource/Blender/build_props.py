@@ -1329,13 +1329,16 @@ def exit_sign():
     finish('ExitSign')
 
 
-def paper_sheet(tex, w, h, seed, taped=('tl', 'tr'), lift=.009, wave=.0012, folds=(), flat=False, nx=14, nz=20, tape=True):
+def paper_sheet(tex, w, h, seed, taped=('tl', 'tr'), lift=.009, wave=.0012, folds=(), flat=False, nx=14, nz=20, tape=True, torn=()):
     """A real sheet of paper, not a card: a grid that bellies off the wall, lifts and curls at its untaped corners and
     keeps the ridges of the folds it came out of the envelope with. Printed face (+Y, UV 0..1) and a plain back face.
+    torn = ((u0, u1, v), ...): strips torn off the bottom edge between u0 and u1, up to height v (picture fractions).
     Corners: tl tr bl br (as seen from the front). flat=True lays the same sheet on a desk instead (+Z up)."""
     corners = {'tl': (0, 1), 'tr': (1, 1), 'bl': (0, 0), 'br': (1, 0)}
     free = [corners[k] for k in corners if k not in taped]
     ph = random.Random(seed).random() * 6
+    us = sorted({i / nx for i in range(nx + 1)} | {u for t in torn for u in t[:2]}); ws = sorted({j / nz for j in range(nz + 1)} | {t[2] for t in torn})
+    nx, nz = len(us) - 1, len(ws) - 1
 
     def depth(u, v):
         y = wave * (1 + .6 * math.sin(u * 4.7 + ph) * math.sin(v * 3.3 + ph * .7) + .4 * math.sin(u * 9.1 + v * 6.7 + ph * 2))
@@ -1350,10 +1353,11 @@ def paper_sheet(tex, w, h, seed, taped=('tl', 'tr'), lift=.009, wave=.0012, fold
         vs, fs, uvs = [], [], []
         for j in range(nz + 1):
             for i in range(nx + 1):
-                u, v = i / nx, j / nz
+                u, v = us[i], ws[j]
                 vs.append((w / 2 - u * w, depth(u, v) + off, (v - .5) * h)); uvs.append((u, v))
         for j in range(nz):
             for i in range(nx):
+                if any(u0 <= us[i] < u1 and ws[j] < v for u0, u1, v in torn): continue
                 a = j * (nx + 1) + i; q = (a, a + 1, a + nx + 2, a + nx + 1)
                 fs.append(q[::-1] if flip else q)
         me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs)
@@ -1388,6 +1392,12 @@ def poster(prop, w, h, tex='Blank', laminated=False):
 def folded_notice(prop, w, h, tex='Blank'):
     """An A4 memo that came folded in three (envelope folds still in it), taped at the top and one bottom corner."""
     paper_sheet(tex, w, h, 17, ('tl', 'tr', 'bl'), lift=.01, wave=.0011, folds=(1 / 3, 2 / 3))
+    finish(prop)
+
+
+def torn_notice(prop, w, h, tex='Blank'):
+    """A lost-and-found sheet with tear-off strips along the bottom, two of them already taken (cut as in the Taped_Lost picture)."""
+    paper_sheet(tex, w, h, 23, ('tl', 'tr'), lift=.011, wave=.0014, torn=((.142, .286, .172), (.714, .86, .172)))
     finish(prop)
 
 
@@ -1751,7 +1761,7 @@ def desk_file(prop, tex):
 
 def open_notebook():
     """A lecture notebook lying open (both pages printed as one picture), blue card cover showing round the edge."""
-    w, h = .30, .21
+    w, h = .30, .218
     start = len(parts)
     box('Cover', (0, -.0045, 0), (w + .008, .002, h + .008), 'BinderBlue', .001)
     for s in (-1, 1): box('Pages', (s * w / 4, -.002, 0), (w / 2 - .002, .004 + .001 * s, h), 'Paper', .001)
@@ -1915,7 +1925,7 @@ a4_notice('NoticeLights', 'Notice_Lights'); a4_notice('NoticeNoFood', 'Notice_No
 office_chair('OfficeChair', 'FabricCharcoal'); office_chair('LabChair', 'FabricMaroon')
 lab_workstation(); server_rack(); network_cabinet(); low_cabinet(); bookshelf()
 whiteboard('Whiteboard480', 4.8); whiteboard('Whiteboard400', 4.0); chalkboard('Chalkboard480', 4.8, 'Chalk_1')
-class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); water_dispenser()
+class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plastic_stool('StoolBlue', 'PlasticBlue'); grass_broom(); water_cooler(); power_strip(); sandals('SandalsBlue', 'SandalBlue'); shrine_shelf(); poster('TapedA4', .21, .297); torn_notice('TapedA4Torn', .21, .297); ceiling_fan(); wall_ac(); notice_board(); corridor_table(); trash_bin(); water_dispenser()
 key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
 folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
@@ -1951,7 +1961,7 @@ LIFT = {'CeilingFan': 1.6, 'Projector': 2.4, 'ProjectorScreen': 2.6, 'NoticeBoar
 def lift(prop):
     if prop in LIFT: return LIFT[prop]
     if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
-    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
+    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'TapedA4Torn', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
     if prop in ('WallFan', 'ShrineShelf'): return 2.0
     if prop in ('FireAlarm', 'ElectricPanel'): return 1.4
     return 0

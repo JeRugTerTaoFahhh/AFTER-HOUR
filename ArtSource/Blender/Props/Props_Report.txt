@@ -46,6 +46,7 @@ PowerStrip	1204 tris
 SandalsBlue	1016 tris
 ShrineShelf	33612 tris
 TapedA4	1144 tris
+TapedA4Torn	1408 tris
 CeilingFan	1152 tris
 WallAC	1056 tris
 NoticeBoard	1058 tris

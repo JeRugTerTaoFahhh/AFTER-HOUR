@@ -197,8 +197,8 @@ namespace AfterHours.Editor
             WallZ("Lobby north / east",Mathf.Min(-17.5f,officeWest),Mathf.Max(-17.5f,officeWest),-16.4f,y,root);
             // On F5 the department office's own west wall closes the lobby's east side.
             if(f!=5) WallX("Lobby east return",officeWest,BuildingLayout.Z(594),-16.4f,y,root);
-            // Elevator is an inaccessible landmark, as drawn beside the stair lobby.
-            Box("Former lift opening / temporary wall",new Vector3(-17.8f,y+1.55f,-16.35f),new Vector3(2.2f,3.1f,.15f),wall,root);
+            // Solid wall beside the stair lobby: the building has no lift.
+            Box("Lobby infill wall",new Vector3(-17.8f,y+1.55f,-16.35f),new Vector3(2.2f,3.1f,.15f),wall,root);
             arrivals[f]=Point("Stair arrival F"+f,new Vector3(-30,y+.05f,-18),root,0);
             // Lobby signage as printed boards: floor number on the lobby's south wall, building directory beside the small office door,
             // and a lit exit sign over the stair door.
@@ -287,12 +287,13 @@ namespace AfterHours.Editor
                 float size=.9f+(float)rng.NextDouble()*1.3f;
                 UniversityProps.Stain("ceiling_stain",new Vector3(-48+(float)rng.NextDouble()*96,y+3.095f,.8f+(float)rng.NextDouble()*2),Vector3.down,new Vector2(size,size),group,1,rng.Next(0,360));
             }
-            // Lived-in odds and ends: a broom at the dead end, someone's flip-flops under a bench, the out-of-order lift taped up,
+            // Lived-in odds and ends: a broom at the dead end, someone's flip-flops under a bench,
             // a lost-card sheet by the notice board, and one sheet nobody admits to writing.
             Fixture("GrassBroom","Broom",new Vector3(-50.92f,y,.9f),-90,group);
             if(rng.NextDouble()<.7) Fixture("SandalsBlue","Flip-flops",new Vector3(-12+(float)rng.NextDouble()*40,y,.6f),rng.Next(0,360),group);
-            foreach(var (z,yaw) in f==5?new[]{(-16.43f,0f),(-16.27f,180f)}:new[]{(-16.27f,180f)}) Taped("Taped_Lift",new Vector3(-17.8f+(yaw==0?-.3f:.4f),y+1.45f,z),yaw,group,rng);
-            if(f==2) Taped("Taped_Lost",new Vector3(-50.92f,y+1.35f,2.6f),-90,group,rng);
+            // Two sheets used to hang here; their random draws stay so that the rest of the dressing does not move.
+            for(int i=0;i<(f==5?2:1);i++) rng.NextDouble();
+            if(f==2) Taped("Taped_Lost",new Vector3(-50.92f,y+1.35f,2.75f),-90,group,rng,"TapedA4Torn","Lost property notice");
             if(f==5) Taped("Taped_Night",new Vector3(-22.3f,y+1.3f,-21.92f),180,group,rng);
             // The shrine's red lotus lamps are left on all night.
             if(f==2) Glow("shrine lamp",Fixture("ShrineShelf","Shrine shelf",new Vector3(-26.4f,y+2.1f,-21.92f),180,group).transform,new Vector3(0,.12f,-.2f),new Color(1f,.14f,.07f),.2f,1.2f);
@@ -412,9 +413,9 @@ namespace AfterHours.Editor
             if(room.id.StartsWith("class_") && rng.NextDouble()<.3) Taped("Taped_Quiet",new Vector3(door-.95f,y+1.45f,front),0,group,rng);
         }
         // An A4 sheet stuck up with tape, never quite straight.
-        static GameObject Taped(string print,Vector3 position,float yaw,Transform parent,System.Random rng)
+        static GameObject Taped(string print,Vector3 position,float yaw,Transform parent,System.Random rng,string model="TapedA4",string name="Taped notice")
         {
-            var sheet=Printed("TapedA4","Taped notice",print,position,yaw,parent);
+            var sheet=Printed(model,name,print,position,yaw,parent);
             sheet.transform.rotation=sheet.transform.rotation*Quaternion.Euler(0,0,(float)rng.NextDouble()*7-3.5f);return sheet;
         }
         static List<float> Holes(RoomPlacement room,DoorPlacement.Side side)
@@ -587,7 +588,7 @@ namespace AfterHours.Editor
         {
             float left=room.West,right=room.East,south=room.South;
             var desk=Instantiate(deskPrefab,new Vector3(left+2.3f,y,south+1.4f),group);
-            Readable("computer_log","Read maintenance log","Network maintenance log","Backup power feeds the local network only.\nUse each patch lead exactly once.\nThe archive stores student records; it does not route traffic.\n\nIf the screens wake on their own, do not look at the reflection.",
+            Readable("computer_log","Read maintenance log","Network maintenance log","SERVER ROOM, FLOOR 3 / NETWORK MAINTENANCE LOG\n\n2 Dec    Backup power (UPS) feeds the local network only.    Wit\n4 Dec    One patch lead per port. Never two leads in one port.    Wit\n5 Dec    ARCHIVE stores student records. It does not route traffic.    Tor\n8 Dec    Checked the cooling fans, cabinet R17. Normal.    Tor\n9 Dec    The lab screens switched themselves on at 2 a.m. again.    Wit\n\nPrinted in a box at the bottom:\nIf a screen turns on by itself, do not look at the reflection in it.",
                 Fixture("MaintLogFile","Network maintenance log",desk.transform.position+new Vector3(-.2f,.77f,0),172,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f));
             // Three rows of benches with a central aisle from the corridor door; monitors face the seats to the south.
             float aisleWest=-5.8f,aisleEast=-3f;var labRng=new System.Random(Seed(room.id,3));
@@ -647,7 +648,7 @@ namespace AfterHours.Editor
             // The incident file is on the desk in the far north-east corner, almost 30 m from the only door: when the
             // professor comes in, the player has to hide right there and let him walk the whole room towards them.
             Instantiate(deskPrefab,new Vector3(RecordsDesk.x,y,RecordsDesk.y),group);
-            var doc=Readable("records","Missing student records","Missing student records","Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.\nThe department's report names four student witnesses: Phuri, Ton, Mint and Kaew.\nEvery later attendance sheet marks them absent.\n\nIn the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.\n\nNo names or events refer to real people.",
+            var doc=Readable("records","Missing student records","Missing student records","Incident review: fire in power laboratory EE-417, floor 4, 11 December 2567.\nThe department's report names four student witnesses: Phuri, Ton, Mint and Kaew.\nPhuri: absent since 12 November 2569. Ton: absent since 3 December. Mint and Kaew: absent.\n\nAll four left through the window. None of them reported that someone was still inside.\nThe laboratory door was found shut.\nFinding: no offence. Case closed.\n\nCaution in this room: do not let him see you hide under a desk.\n\nNo names or events refer to real people.",
                 Fixture("RecordsFile","Missing student records",new Vector3(RecordsDesk.x-.3f,y+.77f,RecordsDesk.y),8,group),new Vector3(0,.01f,0),new Vector3(.27f,.03f,.34f));doc.action=CampaignInteractable.Action.Records;
             UniversityProps.Model("Binders","Binders",doc.transform.parent,Vector3.zero).transform.position=new Vector3(RecordsDesk.x+.45f,y+.765f,RecordsDesk.y+.1f);
             // The head of department faces the entrance; the name plate stands on the front edge of the desk.
@@ -786,7 +787,7 @@ namespace AfterHours.Editor
             float mid=BuildingLayout.CorridorNorth*.5f;
             // Pinned to the meeting hall's corridor wall, between its two doors.
             // A real A4 department notice taped to the wall (paper sheet with curl and tape), not a flat board.
-            Readable("research_notice","Read research notice","Electrical Department / research notice","The network room on floor 3 remains locked.\nThe access key is filed with the incident records in the large Electrical Department office.\n\n"+CampaignLevelRepair.KeyClue+"\n\nSomebody has scratched a line underneath:\nHE STILL CHECKS WHO IS HERE AFTER HOURS.",
+            Readable("research_notice","Read research notice","Electrical Department / research notice","The network room on floor 3 remains locked.\nThe access key is filed with the incident records in the large Electrical Department office.\n\n"+CampaignLevelRepair.KeyClue+"\n\nAnnounced on 14 December 2569.\nAsst. Prof. Dr. Thana Wongprasert, Head of Department",
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
             game.phoneWallpaper=PrintTexture("Phone_Lock");
             KeyCabinet(y);
@@ -858,9 +859,9 @@ namespace AfterHours.Editor
             UniversityProps.Model("OfficeKey","Key",key.transform,Vector3.zero);
             var keyHit=key.AddComponent<BoxCollider>();keyHit.center=new Vector3(0,-.04f,0);keyHit.size=new Vector3(.05f,.09f,.03f);
             var pick=key.AddComponent<CampaignInteractable>();pick.id="office_key";pick.displayName="Office key";pick.action=CampaignInteractable.Action.Pickup;
-            // Sign-out sheet clipped beside it: the last line is tonight, and Building Services' note gives the rule for the code.
+            // Sign-out sheet clipped beside it: the last line is tonight, and the note box gives the rule for the code.
             Readable("keybox_log","Read key sign-out sheet","Key sign-out sheet",
-                "ELECTRICAL ENGINEERING DEPARTMENT / KEY SIGN-OUT, FLOOR 5 KEY CABINET\n\n8 Dec    EE-207    Fon    08:10 - 16:30\n8 Dec    EE-509    Dr Thana    13:00 - 16:05\n9 Dec    EE-306    Technician Wit    09:20 - 11:45\n10 Dec    EE-204    Fon    07:55 - 17:10\n11 Dec    EE-510    Dr Wan    10:30 - 12:00\n14 Dec    EE-207    Department office    08:00 - 17:00\n15 Dec    DEPT. OFFICE    Asst. Prof. Prasert    00:05 - (not returned)\n\nIn red ballpoint along the bottom:\n\"Cabinet code changed = the number of the lab where it happened.\nDo NOT write the code on this sheet! - Building Services\"",
+                "ELECTRICAL ENGINEERING DEPARTMENT / KEY SIGN-OUT, FLOOR 5 KEY CABINET\n\n8 Dec    EE-207    Fon    08:10 - 16:30\n8 Dec    EE-509    Dr Thana    13:00 - 16:05\n9 Dec    EE-306    Technician Wit    09:20 - 11:45\n10 Dec    EE-204    Fon    07:55 - 17:10\n11 Dec    EE-510    Dr Wan    10:30 - 12:00\n14 Dec    EE-207    Department office    08:00 - 17:00\n15 Dec    DEPT. OFFICE    Asst. Prof. Prasert    00:05 - (not returned)\n\nNOTE\nThe cabinet code has been changed. The new code is the number of the lab where it happened.\nDo not write the code on this sheet.\nBuilding Services",
                 Printed("TapedA4","Key sign-out sheet","KeyLog",new Vector3(BuildingLayout.OfficeWestF5-.08f,y+1.4f,KeyCabinetZ+.5f),90,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
         }
         // Story paper the player can read: a printed prop with a reading collider and a document for the journal.
@@ -874,11 +875,11 @@ namespace AfterHours.Editor
             float y5=BuildingLayout.Y(5),y2=BuildingLayout.Y(2);
             // F2 stair lobby, beside the shrine: the merit-making notice for the professor's second anniversary.
             Readable("merit_flyer","Read merit-making notice","Merit-making notice",
-                "The department invites everyone to make merit for the second anniversary of the passing of\nASST. PROF. DR. PRASERT SRIWONGCHAI (11 December 2510 - 11 December 2567).\n\nFriday 11 December 2569, 07:00 - alms for nine monks in front of the Electrical Engineering building.\nRoom EE-417 on floor 4 stays closed (under renovation).\n\nSomeone has written underneath in blue pen:\n\"Why can we still hear him calling the roll?\"",
+                "The department invites everyone to make merit for the second anniversary of the passing of\nASST. PROF. DR. PRASERT SRIWONGCHAI (11 December 2510 - 11 December 2567).\n\nFriday 11 December 2569, 07:00 - alms for nine monks in front of the Electrical Engineering building.\nRoom EE-417 on floor 4 stays closed (under renovation).\n\nDepartment of Electrical Engineering",
                 Printed("TapedA4","Merit-making notice","Merit",new Vector3(-23.65f,y2+1.45f,-21.92f),180,roots[2]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
-            // F5 stair lobby: Building Services' memo to the night cleaners, next to the handwritten warning.
+            // F5 stair lobby: Building Services' memo to the night cleaners, next to the unsigned warning.
             Readable("night_memo","Read Building Services memo","Memo to the night cleaning staff",
-                "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nIn red pen at the bottom: \"No. 3 is real.\"",
+                "MEMO - Building Services, Faculty of Engineering. 1 December 2569.\nSubject: night-shift cleaning staff\n\n1. Do not clean any room on floor 4 until further notice.\n2. Finish and leave the building before 20:00.\n3. If you hear someone calling names or taking attendance, do not answer.\n4. If you must hide, hide where no one sees you go in, and stay still until the footsteps have passed.\n5. Do not open the key cabinet outside the department office on floor 5.\n\nThe line for the signature of the Head of Building Services is empty.",
                 Printed("TapedA4Folded","Building Services memo","NightMemo",new Vector3(-23.65f,y5+1.4f,-21.92f),180,roots[5]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.02f));
             // F3 stair lobby, on a bench right beside the exit door (the way in and out of the floor): the local paper from the morning
             // after the fire, kept by someone, 417 written on it. Laid along the seat (a full broadsheet is deeper than the bench).
@@ -890,9 +891,9 @@ namespace AfterHours.Editor
             Readable("newspaper_fire","Read old newspaper","Newspaper, 12 December 2567",
                 "<color=#E67A2E>THE NEWS</color>\nFire in an engineering lab. A lecturer died inside the room; four students got out alive.\n\n<color=#E67A2E>WHERE</color>\nPower laboratory EE-417, 4th floor, Electrical Engineering building.\n\n<color=#E67A2E>WHO</color>\nAsst. Prof. Dr. Prasert Sriwongchai, 58. He was found inside the lab.\nFour third-year students escaped through a window. None of them will talk about that night.\n\n<color=#E67A2E>WHEN AND WHY</color>\nThe night of 11 December 2567. Police blame a short circuit. Floor 4 has been closed ever since.\n\n<color=#E67A2E>WRITTEN ON IT IN BLUE PEN</color>\n\"417\"\n\"We shut the door behind us.\"",
                 Fixture("Newspaper","Old newspaper",new Vector3(-31.35f,y3+.451f,-16.705f),-87,roots[3]),new Vector3(0,.025f,0),new Vector3(.42f,.055f,.59f),"Newspaper");
-            // F5 T branch study table: a student's lecture notebook, left open at the last page he wrote.
-            Readable("student_note","Read open notebook","Lecture notebook (EE301)",
-                "A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:\n\"can't hand in the 417 lab any more / the professor isn't here any more\"\n\nThe facing page, written fast:\nThat night the four of us were in lab 417.\nThe professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast.\nWe broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\n\nPhuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\n- Ton",
+            // F5 T branch study table: a student's lab booklet, left open at the page he added himself.
+            Readable("student_note","Read open booklet","Lab booklet (EE301)",
+                "EE301 CIRCUITS II / LAB SHEET, ROOM EE-417\nThevenin equivalent, three-phase power, a circuit diagram.\nIn a box: no reports for lab 417 until further notice.\n\nThe facing page:\nThat night the four of us were in lab 417.\nThe professor wouldn't let anyone leave until we finished.\nThe breaker blew. The fire spread so fast.\nWe broke the window and got out.\nThe professor was still inside.\nAnd we shut the door behind us.\n\nPhuri is gone. Who is next?\nIf he calls your name, don't answer.\nIf you have to hide, don't let him see you hide.\n- Ton",
                 Fixture("OpenNotebook","Open notebook",new Vector3(-17.95f,y5+.742f,-11.2f),105,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.24f));
         }
         static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { if(l.name.StartsWith("Practical",StringComparison.Ordinal)) continue;float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }

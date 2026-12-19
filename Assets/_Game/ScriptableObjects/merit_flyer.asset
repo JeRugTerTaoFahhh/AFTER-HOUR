@@ -24,7 +24,6 @@ MonoBehaviour:
     Room EE-417 on floor 4 stays closed (under renovation).
 
 
-    Someone has written underneath in blue pen:
-
-    "Why can we still hear him calling the roll?"'
+    Department of Electrical Engineering'
   image: {fileID: 2800000, guid: fbf6138e5084b0645bd9abb422d2a05d, type: 3}
+  model: {fileID: 0}

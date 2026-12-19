@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: student_note
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: student_note
-  title: Lecture notebook (EE301)
-  body: 'A lecture notebook, EE301 Circuits II, dated 10/12. Circuit notes, then:
+  title: Lab booklet (EE301)
+  body: 'EE301 CIRCUITS II / LAB SHEET, ROOM EE-417
 
-    "can''t hand in the 417 lab any more / the professor isn''t here any more"
+    Thevenin equivalent, three-phase power, a circuit diagram.
+
+    In a box: no reports for lab 417 until further notice.
 
 
-    The facing page, written fast:
+    The facing page:
 
     That night the four of us were in lab 417.
 
@@ -42,3 +44,4 @@ MonoBehaviour:
 
     - Ton'
   image: {fileID: 2800000, guid: 7ca20f95a3ec3894291d8d1a19a1a41a, type: 3}
+  model: {fileID: 0}

@@ -40,7 +40,7 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `ArtSource/Blender/prop_textures.py` | Procedural PBR finishes plus real ambientCG wear maps (`load_real`) |
 | `ArtSource/Blender/prints.py` | All in-world lettering as images → `Art/Props/Prints`. Fonts in `ArtSource/Fonts` (Sarabun, Kanit, Sriracha/Mali; use `FONT_H` for handwriting) |
 | `ArtSource/Blender/puzzle_plates.py` | Rendered pictures for the lock and server screens (`PuzzleScreens`) → `Assets/_Game/Resources/Puzzle` |
-| `ArtSource/Prompts/STORY_PAPERS.md` | Image prompts the owner uses to make the story papers |
+| `ArtSource/Prompts/STORY_PAPERS.md`, `ArtSource/Papers/` | Image prompts for the story papers, and the owner's finished pictures. `owner_paper()` in `prints.py` trims them to size and re-sets lines the generator misspelled |
 | `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
 | `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |

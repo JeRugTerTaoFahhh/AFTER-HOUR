@@ -15,7 +15,7 @@
 - **ตัดออก** สองประโยคที่ไม่ใช่คำใบ้: "ทำไมยังได้ยินเสียงอาจารย์เช็คชื่อ" กับ "ข้อ 3 เรื่องจริง" และรอยขูด "เขายังเช็คชื่อคนที่อยู่หลังเลิกงาน"
 - **คำว่า "ลับ"** เหลือเฉพาะแผ่น 5 เพราะแฟ้มนั้นอยู่ในห้องที่ล็อก ถ้าไม่อยากได้ ให้ลบบรรทัดที่ขึ้นต้นด้วย `Top right corner`
 
-คำอธิบายภาษาอังกฤษข้างกระดาษในเกมยังพูดถึงลายมืออยู่ ผมจะแก้ให้ตรงตอนใส่ภาพใหม่
+ภาพที่ใส่ในเกมแล้วเก็บไว้ที่ `ArtSource/Papers/` (แผ่น 1-7, 9, 10, 11) ยังเหลือแผ่น 8 หนังสือพิมพ์หน้าหลัง, 12 ป้ายเงียบ และ 13 คำเตือนที่ไม่มีใครลงชื่อ
 
 ## 1. ทะเบียนยืม-คืนกุญแจ (สำคัญที่สุด มีคำใบ้รหัสตู้)
 
@@ -292,29 +292,7 @@ Framing: perfectly flat, seen exactly front-on, filling the whole picture. No wa
 Copy the Thai text and the dates exactly. Absolutely no handwriting, no crossed-out days, no pen marks. No real temple, shop or brand. No watermark. Highest resolution available.
 ```
 
-## 10. ป้ายลิฟต์เสีย
-
-- ชื่อไฟล์: `Taped_Lift.png`  (แนวตั้ง A4)
-- ที่อยู่ในเกม: หน้าลิฟต์
-- เดิมเขียนด้วยปากกาเมจิก
-
-```text
-Create a photorealistic flat scan of a notice typed quickly in a word processor and printed, portrait A4 (ratio 210:297).
-
-Very large, bold, red, centred: "ลิฟต์เสีย"
-Large, bold, red, centred: "ห้ามใช้"
-Medium, black, centred: "กรุณาใช้บันได"
-Small, black, at the bottom: "งานอาคารสถานที่"
-Everything slightly off-centre, as office staff would leave it.
-
-Look: a real sheet that came out of a cheap Thai university office laser printer or photocopier, then photographed or scanned straight from above. Plain 80 gsm A4 paper, very slightly off-white, faint toner speckle, slightly uneven black, two soft fold lines, small wear at the corners. Ordinary government-office typesetting in a TH Sarabun style font, real margins, nothing designed or decorative.
-Framing: the sheet is perfectly flat, seen exactly front-on, and fills the whole picture edge to edge. No table, no background, no shadow around it, no perspective, no fingers, no tape.
-Text: copy every Thai line exactly as written above, with correct vowels and tone marks. Do not add, translate or invent any other text.
-Absolutely no handwriting: no pen or pencil marks, no signature, no circled words, no arrows, no scribbles, no stains that look like writing.
-No real university name, crest, logo or brand. No watermark. Highest resolution available.
-```
-
-## 11. ป้ายห้องน้ำปิด
+## 10. ป้ายห้องน้ำปิด
 
 - ชื่อไฟล์: `Taped_Toilet.png`  (แนวตั้ง A4)
 - ที่อยู่ในเกม: หน้าห้องน้ำ
@@ -334,7 +312,7 @@ Absolutely no handwriting: no pen or pencil marks, no signature, no circled word
 No real university name, crest, logo or brand. No watermark. Highest resolution available.
 ```
 
-## 12. ประกาศของหาย
+## 11. ประกาศของหาย
 
 - ชื่อไฟล์: `Taped_Lost.png`  (แนวตั้ง A4)
 - ที่อยู่ในเกม: บอร์ดและผนังทางเดิน
@@ -357,7 +335,7 @@ Absolutely no handwriting: no pen or pencil marks, no signature, no circled word
 No real university name, crest, logo or brand. No watermark. Highest resolution available.
 ```
 
-## 13. ป้ายเงียบ กำลังสอบ
+## 12. ป้ายเงียบ กำลังสอบ
 
 - ชื่อไฟล์: `Taped_Quiet.png`  (แนวตั้ง A4)
 - ที่อยู่ในเกม: หน้าห้องสอบ
@@ -378,7 +356,7 @@ Absolutely no handwriting: no pen or pencil marks, no signature, no circled word
 No real university name, crest, logo or brand. No watermark. Highest resolution available.
 ```
 
-## 14. คำเตือนที่ไม่มีใครลงชื่อ
+## 13. คำเตือนที่ไม่มีใครลงชื่อ
 
 - ชื่อไฟล์: `Taped_Night.png`  (แนวตั้ง A4)
 - ที่อยู่ในเกม: โถงบันได ชั้น 5

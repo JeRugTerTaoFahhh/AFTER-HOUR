@@ -14,12 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AfterHours.CampaignDocument
   id: computer_log
   title: Network maintenance log
-  body: 'Backup power feeds the local network only.
-
-    Use each patch lead exactly once.
-
-    The archive stores student records; it does not route traffic.
+  body: 'SERVER ROOM, FLOOR 3 / NETWORK MAINTENANCE LOG
 
 
-    If the screens wake on their own, do not look at the reflection.'
+    2 Dec    Backup power (UPS) feeds the local network only.    Wit
+
+    4 Dec    One patch lead per port. Never two leads in one port.    Wit
+
+    5 Dec    ARCHIVE stores student records. It does not route traffic.    Tor
+
+    8 Dec    Checked the cooling fans, cabinet R17. Normal.    Tor
+
+    9 Dec    The lab screens switched themselves on at 2 a.m. again.    Wit
+
+
+    Printed in a box at the bottom:
+
+    If a screen turns on by itself, do not look at the reflection in it.'
   image: {fileID: 2800000, guid: 7c4b0a196a7227440bbba31d0934de86, type: 3}
+  model: {fileID: 0}

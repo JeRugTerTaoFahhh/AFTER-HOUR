@@ -1867,21 +1867,6 @@
   "transparent": false
  },
  {
-  "name": "AHP_Print_Calendar",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Calendar",
-  "transparent": false
- },
- {
   "name": "AHP_Print_Poster_EngDay",
   "color": [
    1,
@@ -2032,51 +2017,6 @@
   "transparent": true
  },
  {
-  "name": "AHP_Print_Taped_Lift",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Taped_Lift",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_Taped_Toilet",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Taped_Toilet",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_Taped_Lost",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Taped_Lost",
-  "transparent": false
- },
- {
   "name": "AHP_Print_Taped_Quiet",
   "color": [
    1,
@@ -2114,11 +2054,146 @@
    1
   ],
   "metallic": 0,
-  "roughness": 0.55,
+  "roughness": 0.6,
   "emission": 0,
   "alpha": 1,
   "textured": false,
   "print": "KeyLog",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Merit",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Merit",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Taped_Toilet",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Taped_Toilet",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Taped_Lost",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Taped_Lost",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Calendar",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Calendar",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_StudentNote",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "StudentNote",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_NightMemo",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "NightMemo",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_ResearchNotice",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "ResearchNotice",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Records",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Records",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_MaintLog",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.6,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "MaintLog",
   "transparent": false
  },
  {
@@ -2149,96 +2224,6 @@
   "alpha": 1,
   "textured": false,
   "print": "NewspaperBack",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_Merit",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Merit",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_StudentNote",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "StudentNote",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_NightMemo",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "NightMemo",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_ResearchNotice",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "ResearchNotice",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_Records",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "Records",
-  "transparent": false
- },
- {
-  "name": "AHP_Print_MaintLog",
-  "color": [
-   1,
-   1,
-   1
-  ],
-  "metallic": 0,
-  "roughness": 0.55,
-  "emission": 0,
-  "alpha": 1,
-  "textured": false,
-  "print": "MaintLog",
   "transparent": false
  },
  {

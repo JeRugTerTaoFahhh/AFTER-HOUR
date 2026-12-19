@@ -18,11 +18,19 @@ MonoBehaviour:
 
     The department''s report names four student witnesses: Phuri, Ton, Mint and Kaew.
 
-    Every later attendance sheet marks them absent.
+    Phuri: absent since 12 November 2569. Ton: absent since 3 December. Mint and Kaew: absent.
 
 
-    In the margin, in a shaking hand: DO NOT LET HIM SEE YOU GET UNDER THE DESK.
+    All four left through the window. None of them reported that someone was still inside.
+
+    The laboratory door was found shut.
+
+    Finding: no offence. Case closed.
+
+
+    Caution in this room: do not let him see you hide under a desk.
 
 
     No names or events refer to real people.'
   image: {fileID: 2800000, guid: 9323b5216973e7445b4d31c8b6774799, type: 3}
+  model: {fileID: 0}
