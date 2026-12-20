@@ -858,6 +858,39 @@ def safety(w, h):
 make_print('Poster_Safety', .297, .42, WHITE, safety, post=paper(.3, 43))
 
 
+RESISTOR = ((.03, .03, .03), (.33, .17, .07), (.78, .06, .06), (.95, .42, .04), (.97, .83, .08), (.05, .50, .18), (.06, .22, .70), (.42, .10, .58), (.50, .50, .51), (.97, .97, .95))
+def resistor_chart(w, h):
+    """The colour-code sheet every electronics lab has on its wall, for five-band parts: three digits, multiplier, tolerance."""
+    p_rect(0, h / 2 - .033, w, .066, NAVY); p_text('รหัสสีตัวต้านทาน', .026, WHITE, 0, h / 2 - .024, w - .03, font=K); p_text('RESISTOR COLOUR CODE  (5 แถบ)', .0105, YELLOW, 0, h / 2 - .051, w - .03, font=SB)
+    y = .098; p_rect(0, y, .26, .003, GREY); p_round(0, y, .19, .044, .012, (.80, .70, .50))
+    for x in (-.083, .083): p_round(x, y, .034, .054, .014, (.80, .70, .50))
+    tags = (('หลักที่ 1', RESISTOR[1]), ('หลักที่ 2', RESISTOR[0]), ('หลักที่ 3', RESISTOR[0]), ('ตัวคูณ', RESISTOR[2]), ('ความคลาดเคลื่อน', GOLD))
+    for k, (text, col) in enumerate(tags):
+        x = (-.084, -.048, -.018, .012, .084)[k]; p_rect(x, y, .011, .054 if k in (0, 4) else .044, col); tx = (-.112, -.066, -.018, .030, .098)[k]
+        p_line([(x, y - .029), (tx, y - .042)], .0006, INK); p_text(text, .0082, INK, tx, y - .049, .075, font=SB)
+    names = ('ดำ', 'น้ำตาล', 'แดง', 'ส้ม', 'เหลือง', 'เขียว', 'น้ำเงิน', 'ม่วง', 'เทา', 'ขาว')
+    for k, name in enumerate(names):
+        yy = .020 - k * .0196; p_rect(-.060, yy, .118, .0172, RESISTOR[k]); p_box(-.060, yy, .118, .0172, .0005, GREY)
+        p_text(name, .0115, INK if k in (3, 4, 8, 9) else WHITE, -.060, yy, .1, font=K); p_text(str(k), .0155, INK, .030, yy, .04, font=K); p_text('x 10', .0085, GREY, .082, yy - .001, .04, font=SB); p_text(str(k), .0062, GREY, .098, yy + .004, .02, font=SB)
+    p_text('เลข', .0085, GREY, .030, .0345, .05, font=SB); p_text('ตัวคูณ', .0085, GREY, .086, .0345, .06, font=SB)
+    p_text('ถือแถบทองไว้ทางขวา แล้วอ่านจากซ้าย', .0105, RED, 0, -h / 2 + .026, w - .03, font=SB); p_text('ห้องปฏิบัติการวงจรไฟฟ้า ภาควิชาวิศวกรรมไฟฟ้า', .0075, GREY, 0, -h / 2 + .011, w - .03, font=SR)
+make_print('ResistorChart', .297, .42, WHITE, resistor_chart, post=chain(copier(71, .3), paper(.45, 72)))
+
+
+def morse_chart(w, h):
+    p_text('รหัสมอร์ส ตัวเลข 0 - 9', .022, INK, 0, h / 2 - .024, w - .04, font=K); p_rect(0, h / 2 - .042, w - .04, .0012, INK)
+    for k, d in enumerate((1, 2, 3, 4, 5, 6, 7, 8, 9, 0)):
+        x0 = -w / 2 + (.03 if k < 5 else .225); y = .072 - (k % 5) * .036
+        p_text(str(d), .022, MAROON, x0, y, .03, font=K); x = x0 + .022
+        for i in range(5):
+            dash = d == 0 or (i >= d if d <= 5 else i < d - 5)
+            if dash: p_round(x + .0105, y, .021, .0078, .0025, INK); x += .0275
+            else: p_circle(x + .0042, y, .0042, INK); x += .0148
+    p_rect(0, -h / 2 + .042, w - .04, .0008, GREY); p_text('จุด = สัญญาณสั้น     ขีด = สัญญาณยาว', .0125, INK, 0, -h / 2 + .027, w - .04, font=SB)
+    p_text('วิชาระบบสื่อสารเบื้องต้น', .008, GREY, 0, -h / 2 + .011, w - .04, font=SR)
+make_print('MorseChart', .42, .297, WHITE, morse_chart, post=chain(copier(73, .4), paper(.5, 74)))
+
+
 def missing(w, h):
     p_text('ประกาศตามหา', .042, RED, 0, h / 2 - .035, w - .02, font=K); p_text('MISSING', .016, INK, 0, h / 2 - .066, w, font=SB)
     p_image(0, .065, .11, .13, photo('Phuri', .11 / .13, contrast=1.1, grain=.03, seed=23)); p_box(0, .065, .11, .13, .002, INK)
@@ -1080,7 +1113,7 @@ def owner_paper(name, w=.21, h=.297, crop=None, lines=(), rough=.6):
     make_print(name, w, h, None, draw, ppm=99999, rough=rough, post=soften)
 
 
-owner_paper('KeyLog')
+owner_paper('KeyLog', lines=(('เปลี่ยนรหัสตู้แล้ว ใช้ตัวต้านทานสาธิตของ อ.ประเสริฐ', 200, 935, 664, 971), ('สามตัว ตัวละหลัก ตามตำแหน่งแถบสี', 296, 972, 568, 1007)))
 owner_paper('Merit')
 owner_paper('Taped_Toilet')
 owner_paper('Taped_Lost', crop=(46, 33, 819, 1117))  # the sheet itself; TapedA4Torn has the two torn-off strips cut out of the paper
@@ -1111,7 +1144,7 @@ owner_paper('Records', lines=(
     ('พยานทุกรายขอไม่ให้การเพิ่มเติม', 81, 873, 352, 908), ('อย่าให้เขาเห็นขณะหลบใต้โต๊ะ', 240, 1074, 453, 1101)))
 owner_paper('MaintLog', lines=tuple((t, 180, y, 682, y + 52, SR, was or t) for t, y, was in (
     ('UPS สำรองไฟ จ่ายได้ไม่เกิน 10 แอมป์', 277, 'UPS สำรองไฟ จ่ายเฉพาะเครือข่ายภายใน (LAN) เท่านั้น'), ('เปิดเกินกำลัง เบรกเกอร์จะเด้งกลับเอง', 340, 'สายแพทช์หนึ่งเส้นต่อหนึ่งช่อง ห้ามต่อซ้ำช่อง'),
-    ('ไฟดับ ให้ปิดแอร์กับไฟห้องก่อน เน็ตจึงจะขึ้น', 403, 'ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อข้อมูล'), ('ตรวจพัดลมระบายความร้อน ตู้เครือข่าย ปกติ', 467, 'ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ'), ('จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 530, None))))
+    ('ไฟดับ ให้ปิดแอร์กับไฟห้องก่อน เน็ตจึงจะขึ้น', 403, 'ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อข้อมูล'), ('รหัสตู้ ดูไฟกะพริบสุดทางเดิน ชั้น 2 3 5', 467, 'ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ'), ('จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 530, None))))
 
 
 # The old newspaper of F5: front page from the owner's picture, back page typeset (see ArtSource/Handmade/src/newspaper_stack.py).
@@ -1207,3 +1240,92 @@ make_print('Phone_Lock', .068, .146, (0, 0, 0), phone_lock, ppm=12000, rough=.1,
 # The ending: the number that has been writing all night, and the help that answered, are the same.
 make_print('Phone_Message', .068, .146, (0, 0, 0), lambda w, h: phone_lock(w, h, '03:26', (('msg', '+66 8x-xxx-0417', 'เห็นคุณแล้ว ยืนรออยู่ตรงนั้น', 'ตอนนี้'), ('msg', '+66 8x-xxx-0417', 'กำลังไปรับ รอที่ทางออกชั้น 2', '9 นาที'), ('call', 'แม่', 'สายที่ไม่ได้รับ (7)', '41 นาที'))),
            ppm=12000, rough=.1, emission=1.1, post=glass_crack())
+
+
+# ---------------------------------------------------------------- outdoors, for the ending. Pictures named Cut_* are cut out along their
+# alpha (leaves, grass); the others lie over a surface.
+def _leaf(x, y, a, L, W, rgb):
+    """One leaf shape lying along angle a from its stalk at (x, y)."""
+    c, s = math.cos(a), math.sin(a); pts = [(0, 0), (.25, .42), (.55, .5), (.85, .28), (1, 0), (.85, -.28), (.55, -.5), (.25, -.42)]
+    p_poly([(x + c * u * L - s * v * W, y + s * u * L + c * v * W) for u, v in pts], rgb)
+
+
+def rain_spray(w, h):
+    """A twig of the rain tree: side stalks in pairs, each with its rows of small oblong leaflets."""
+    rr = random.Random(7); p_line([(0, -h / 2), (.01, 0), (-.005, h * .42)], .006, (.07, .05, .025))
+    for k in range(7):
+        y = -h * .40 + k * h * .128; size = 1 - abs(k - 2.5) * .11
+        for side in (-1, 1):
+            a = math.pi / 2 - side * (1.05 - k * .07) + rr.uniform(-.14, .14); L = w * .50 * size; x0, y0 = .004, y + side * .01
+            p_line([(x0, y0), (x0 + math.cos(a) * L, y0 + math.sin(a) * L)], .003, (.08, .07, .03))
+            for j in range(7):
+                t = .16 + j * .13; x, yy = x0 + math.cos(a) * L * t, y0 + math.sin(a) * L * t
+                for q in (-1, 1):
+                    if rr.random() < .07: continue
+                    g = rr.uniform(.75, 1.25); _leaf(x, yy, a + q * rr.uniform(.85, 1.15), w * .115 * size, w * .052 * size, (.055 * g, .105 * g, .030 * g) if rr.random() < .93 else (.22, .17, .05))
+make_print('Cut_RainSpray', 1.0, 1.0, None, rain_spray, ppm=512, rough=.75, transparent=True)
+
+
+def leaf_litter(w, h):
+    rr = random.Random(9)
+    for _ in range(420):
+        g = rr.uniform(.6, 1.3); _leaf(rr.uniform(-w / 2, w / 2) * .94, rr.uniform(-h / 2, h / 2) * .94, rr.uniform(0, 6.28), rr.uniform(.035, .075), rr.uniform(.015, .03), rr.choice(((.20, .115, .045), (.15, .085, .035), (.26, .19, .07), (.09, .06, .035))) if g else 0)
+make_print('Cut_LeafLitter', 2.0, 2.0, None, leaf_litter, ppm=512, rough=.9, transparent=True)
+
+
+def grass_tuft(w, h):
+    rr = random.Random(11)
+    for _ in range(150):
+        x = rr.uniform(-w * .46, w * .46); L = h * rr.uniform(.35, .95) * (1 - .4 * abs(x) / w); lean = rr.uniform(-.28, .28); g = rr.uniform(.7, 1.3); b = -h / 2; W = rr.uniform(.003, .006)
+        p_poly([(x - W, b), (x + W, b), (x + lean * L * .35 + W * .7, b + L * .6), (x + lean * L, b + L), (x + lean * L * .35 - W * .7, b + L * .6)], (.055 * g, .085 * g, .024 * g) if rr.random() < .75 else (.17 * g, .14 * g, .055 * g))
+make_print('Cut_Grass', .6, .3, None, grass_tuft, ppm=853, rough=.9, transparent=True)
+
+
+def road_wear(a):
+    """What years do to ten metres of campus road: oil down the middle of the lanes, pale wheel tracks, cracks, a tarred patch, grit at the kerbs."""
+    h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; x = xx / w * 7 - 3.5; y = yy / h * 10
+    n1, n2, n3 = _fbm(h, w, 301, 6, 5), _fbm(h, w, 302, 24, 4), _fbm(h, w, 303, 90, 2); rgb = np.zeros((h, w, 3), np.float32); al = np.zeros((h, w), np.float32)
+    def over(col, m):
+        nonlocal rgb, al
+        m = np.clip(m, 0, 1); out = m + al * (1 - m); rgb = np.where(out[..., None] > 1e-4, (np.array(col) * m[..., None] + rgb * (al * (1 - m))[..., None]) / np.maximum(out, 1e-4)[..., None], rgb); al = out
+    for c in (-2.45, -.95, .95, 2.45): over((.135, .13, .12), .55 * np.exp(-((x - c) / .26) ** 2) * (.3 + n1))
+    for c in (-1.7, 1.7): over((.012, .011, .010), .8 * np.exp(-((x - c) / .30) ** 2) * np.clip(n1 * 1.6 - .45, 0, 1) + .9 * (n2 > .66) * np.exp(-((x - c) / .5) ** 2))
+    edge = np.abs(np.abs(x) - 3.5); over((.17, .14, .10), .8 * np.exp(-(edge / .34) ** 2) * np.clip(.2 + n2 * 1.2, 0, 1))
+    # long cracks, two of them sealed with tar
+    rr = random.Random(5)
+    for k in range(7):
+        cx = rr.uniform(-3, 3); wob = (_fbm(h, w, 310 + k, 5, 4) - .5) * 1.7; d = np.abs(x - cx - wob - (y - 5) * rr.uniform(-.25, .25)); part = np.clip((_fbm(h, w, 330 + k, 3, 2) - .42) * 6, 0, 1)
+        over((.006, .006, .006), part * (np.exp(-(d / (.035 if k < 2 else .009)) ** 2)))
+    for k in range(4):
+        cy = rr.uniform(0, 10); wob = (_fbm(h, w, 350 + k, 5, 4) - .5) * 1.3; part = np.clip((_fbm(h, w, 360 + k, 3, 2) - .45) * 6, 0, 1); over((.006, .006, .006), part * np.exp(-(np.abs(y - cy - wob) / .010) ** 2))
+    px = np.maximum(np.abs(x + 1.35) - .85, np.abs(y - 6.4) - 1.15) + (n2 - .5) * .10; over((.026, .026, .028), np.clip(-px * 30, 0, 1) * .93); over((.004, .004, .004), np.exp(-(px / .035) ** 2) * .9)
+    over((.12, .11, .095), np.clip(n3 * n1 * 2.2 - .78, 0, 1)); fade = np.clip(np.minimum(y, 10 - y) / .5, 0, 1); near = np.clip(edge / .03, 0, 1)
+    a[..., :3] = np.clip(rgb, 0, 1) ** (1 / 2.2); a[..., 3] = al * fade * near; return a
+make_print('RoadWear', 7.0, 10.0, None, lambda w, h: p_rect(0, 0, w, h, (0, 0, 0)), ppm=150, rough=.82, transparent=True, post=road_wear)
+
+
+def lit_room(w, h):
+    """A classroom on an upper floor with its light left on, as it looks from the road: the ceiling, two tubes, the top of a curtain."""
+    p_grad(0, 0, w, h, (.20, .19, .14), (.46, .47, .38)); p_rect(0, h * .36, w, h * .30, (.62, .64, .54))
+    for x in (-w * .22, w * .24): p_rect(x, h * .33, w * .24, h * .045, (1, 1, .95))
+    rr = random.Random(3); x = -w / 2
+    while x < -w * .12: d = rr.uniform(.04, .09); p_rect(x + d / 2, -h * .08, d * .96, h * .84, (.30 * rr.uniform(.7, 1.1), .25, .14)); x += d
+    p_rect(w * .33, -h * .25, w * .17, h * .5, (.11, .10, .08)); p_rect(w * .06, -h * .32, w * .14, h * .20, (.10, .09, .07))
+make_print('LitRoom', 3.1, 1.5, (.3, .3, .24), lit_room, ppm=110, rough=.6, emission=.45)
+
+
+def burnt_resistor(left):
+    """The unrolled skin of one of the demonstration resistors. Across: its length; up: round it, 0 and 1 underneath at the back."""
+    def f(a):
+        h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]; x = (xx / w * 2 - 1) * .104; t = yy / h * 2 * math.pi; rr = .022
+        # noise on the surface of a cylinder, so the two long edges of the picture meet
+        n = _fbm(h, w, 400 + left, 5, 5); n = n * (.5 - .5 * np.cos(t)) + n[::-1] * (.5 + .5 * np.cos(t)); f2 = _fbm(h, w, 410 + left, 60, 3)
+        rgb = np.array([.46, .35, .20]) * (.72 + .5 * f2)[..., None]
+        for c, k in ((.080, 1), (.044, 2), (.018, 3), (-.008, 4)): rgb = np.where((np.abs(x - c) < .0062)[..., None], np.array([.02, .018, .017]) * (1 + f2)[..., None], rgb)
+        rgb = np.where((np.abs(x + .080) < .0062)[..., None], np.array([.42, .28, .07]) * (.6 + .7 * f2)[..., None], rgb)
+        heat = n * 2 - .72 - .42 * np.sin(t) + (f2 - .5) * .35; brown = np.clip(heat * 3.2 + .9, 0, 1); char = np.clip(heat * 9, 0, 1)
+        rgb = rgb * (1 - .75 * brown[..., None]) + np.array([.075, .036, .014]) * .75 * brown[..., None]; crack = np.clip(1 - np.abs(_fbm(h, w, 420 + left, 26, 3) - .5) * 26, 0, 1)
+        rgb = rgb * (1 - char[..., None]) + (np.array([.013, .012, .011]) * (1 + 2.2 * np.clip(f2 - .5, 0, 1)[..., None]) + np.array([.07, .066, .06]) * (np.clip(f2 * 3 - 1.9, 0, 1))[..., None]) * char[..., None]
+        rgb *= (1 - .6 * crack * brown)[..., None]; a[..., :3] = np.clip(rgb, 0, 1) ** (1 / 2.2); a[..., 3] = 1; return a
+    return f
+for _k in (1, 2, 3): make_print(f'BurntResistor{_k}', .208, .15, (.5, .4, .25), lambda w, h: None, ppm=3300, rough=.85, post=burnt_resistor(_k))

@@ -8,6 +8,8 @@ namespace AfterHours
         public Kind kind;
         public Transform hinge, hidePoint;
         public virtual bool CanInteract(SlicePlayer player) => true;
+        // Papers, keys, locks: easy to miss with the eye, so aiming near them is enough (SlicePlayer.Aim).
+        public virtual bool Small => kind == Kind.Document;
         public virtual string Label => kind == Kind.Door ? "E - Open / close door" : kind == Kind.Document ? "E - Read missing student records" : kind == Kind.Hide ? "E - Hide under desk" : "E - Leave the area";
         bool open;
         Quaternion initial;
@@ -19,7 +21,7 @@ namespace AfterHours
             {
                 case Kind.Door: open = !open; break;
                 case Kind.Document: SliceSession.Instance.BeginEncounter(); break;
-                case Kind.Hide: player.Hide(hidePoint.position); break;
+                case Kind.Hide: player.Hide(hidePoint.position, this); break;
                 case Kind.Exit: SliceSession.Instance.TryEscape(); break;
             }
         }

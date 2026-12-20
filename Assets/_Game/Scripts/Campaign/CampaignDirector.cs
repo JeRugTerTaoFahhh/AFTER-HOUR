@@ -19,6 +19,7 @@ namespace AfterHours
         public CampaignAudio audioDirector;
         public HorrorEventManager horror;
         public ServerPuzzle puzzle;
+        public HiddenCodes codes;
         public EndingScenery endingScenery;
         public CampaignHUD hud;
         public CampaignDocument[] documents;
@@ -26,6 +27,9 @@ namespace AfterHours
         public Transform chaseSpawn, chaseInspection, chaseDeparture, courtyardSpawn;
         public Transform[] officePatrol, chasePatrol;
         public GameObject endingGhost;
+        [Tooltip("The figure GhostSightings shows: his back round a corner, far down a corridor, behind glass.")] public GameObject sightingFigure;
+        public GhostSightings Sightings { get; private set; }
+        public System.Collections.Generic.IEnumerable<CampaignInteractable> LockedClassrooms() { foreach (var i in interactables) if (i != null && i.action == CampaignInteractable.Action.Door && i.permanentlyLocked && i.displayName == "CLASSROOM") yield return i; }
         public CampaignStage Stage { get; private set; }
         public Screen CurrentScreen { get; private set; } = Screen.Title;
         public int CurrentFloor { get; private set; } = 2;
@@ -71,14 +75,14 @@ namespace AfterHours
             audioDirector.PlayUI("click"); SetScreen(Screen.Lock);
         }
         public void CycleLockDigit(int wheel, int step) { LockDigits[wheel] = (LockDigits[wheel] + step + 10) % 10; UIChanged?.Invoke(); }
-        public bool KeyCodeFits(int a, int b, int c) => keyCabinet != null && $"{a}{b}{c}" == keyCabinet.code;
+        public bool KeyCodeFits(int a, int b, int c) => codes != null && $"{a}{b}{c}" == codes.Key;
         public bool TryKeyCode(int a, int b, int c)
         {
             if (KeyCabinetOpen || keyCabinet == null) return KeyCabinetOpen;
             LockDigits[0] = a; LockDigits[1] = b; LockDigits[2] = c;
             if (!KeyCodeFits(a, b, c))
             {
-                LockFeedback = "ลูกบิดติดสลัก เลขชุดนี้ไม่ถูก"; UIChanged?.Invoke(); return false;
+                LockFeedback = a == 4 && b == 1 && c == 7 ? "417 เป็นรหัสเก่า มีคนเปลี่ยนมันไปแล้ว" : "ลูกบิดติดสลัก เลขชุดนี้ไม่ถูก"; UIChanged?.Invoke(); return false;
             }
             Collected.Add("keybox_open"); keyCabinet.Open(); audioDirector.PlayDoor(true, keyCabinet.transform.position);
             SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint();
@@ -119,11 +123,11 @@ namespace AfterHours
                     case CampaignStage.FindPhone: return "Pick up your phone on the classroom desk.";
                     case CampaignStage.Explore: return "No signal. Explore the building; check the stairs at the end of the side corridor.";
                     case CampaignStage.ResearchNotice: return "Search the east end of floor 5 for a research notice.";
-                    case CampaignStage.OfficeKey: return KeyCabinetOpen ? "Take the office key from the key cabinet." : "Open the key cabinet outside the Electrical Department office. Find its code.";
+                    case CampaignStage.OfficeKey: return KeyCabinetOpen ? "Take the office key from the key cabinet." : Collected.Contains("keybox_log") ? $"The cabinet's code: find the professor's three resistors and read their colour bands ({HiddenCodes.Found(Collected)}/3)." : "Open the key cabinet outside the Electrical Department office. Find its code.";
                     case CampaignStage.Records: return "Unlock the large Electrical Department office and inspect the records.";
                     case CampaignStage.SurviveOffice: return "He is coming. Hide under a desk, or slip past him and take the key to floor 3.";
                     case CampaignStage.FloorThree: return "Use the floor 3 key at the stairs. Find the computer department.";
-                    case CampaignStage.Network: return "Enter the server room and get the network running on the backup power.";
+                    case CampaignStage.Network: return Collected.Contains("pin_asked") ? "The network cabinet wants a 3-digit code. The maintenance log in the lab knows where it is." : "Enter the server room and get the network running on the backup power.";
                     case CampaignStage.SendHelp: return ChaseSurvived ? "Open your phone (Q) and send a help message." : finalEncounter ? "Break line of sight. Stay quiet until the professor finishes searching and leaves." : CurrentFloor != 3 ? "Return to the computer department on floor 3." : "Leave the server room and put the phone away.";
                     case CampaignStage.Escape: return "Help is coming. Return to floor 2 and leave through the east exit.";
                     default: return "Reach the outside.";
@@ -140,6 +144,7 @@ namespace AfterHours
             if(GetComponent<FloorRegistry>()==null)gameObject.AddComponent<FloorRegistry>();
             Scenes = GetComponent<StoryScenes>(); if (Scenes == null) Scenes = gameObject.AddComponent<StoryScenes>();
             if(GetComponent<GhostEncounterDirector>()==null)gameObject.AddComponent<GhostEncounterDirector>();
+            Sightings=GetComponent<GhostSightings>(); if(Sightings==null) Sightings=gameObject.AddComponent<GhostSightings>();
         }
         void Start()
         {
@@ -214,7 +219,7 @@ namespace AfterHours
         }
         public void StartNew()
         {
-            Stage = CampaignStage.FindPhone; CurrentFloor = 2; Inventory.Clear(); Collected.Clear(); Events.Clear(); NetworkOnline = ChaseSurvived = false;
+            Stage = CampaignStage.FindPhone; CurrentFloor = 2; Inventory.Clear(); Collected.Clear(); Events.Clear(); NetworkOnline = ChaseSurvived = false; if (codes != null) codes.Roll(Collected);
             ghost.Dormant(); player.Teleport(initialSpawn.position,initialSpawn.eulerAngles.y); SetScreen(Screen.Game);
             Notify("It's after midnight. Everyone is gone."); SaveCheckpoint();
         }
@@ -226,7 +231,7 @@ namespace AfterHours
             if (!TryReadSave(out var save)) { Notify("No compatible checkpoint found. Start a new game."); SetScreen(Screen.Title); return; }
             Stage = (CampaignStage)save.stage; CurrentFloor = save.floor; NetworkOnline = save.network; ChaseSurvived = save.chaseSurvived;
             lastInteriorFloor=save.floor;
-            Inventory.UnionWith(save.items); Collected.UnionWith(save.collected); Events.UnionWith(save.events);
+            Inventory.UnionWith(save.items); Collected.UnionWith(save.collected); Events.UnionWith(save.events); if (codes != null) codes.Restore(Collected);
             if (Stage == CampaignStage.SendHelp && !ChaseSurvived) Events.Remove("H10");
             horror.Restore(Events);
             foreach(var item in interactables) item.RestoreCollected(Collected);
@@ -298,7 +303,7 @@ namespace AfterHours
         public void ReadNote(string id,CampaignDocument doc)
         {
             if (doc == null) return;
-            Collected.Add(id); NoteTitle=doc.title; NoteBody=doc.body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
+            Collected.Add(id); NoteTitle=doc.title; NoteBody=codes != null ? codes.Fill(doc.id,doc.body) : doc.body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
             if (id == "research_notice")
             {
                 Advance(CampaignStage.OfficeKey);
@@ -310,7 +315,7 @@ namespace AfterHours
         public void OpenJournal(CampaignDocument document)
         {
             if(document==null||!Collected.Contains(document.id)) return;
-            NoteTitle=document.title;NoteBody=document.body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
+            NoteTitle=document.title;NoteBody=codes != null ? codes.Fill(document.id,document.body) : document.body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
         }
         public void ReadRecords(CampaignDocument doc)
         {
@@ -358,7 +363,12 @@ namespace AfterHours
         }
         void OnEncounterFinished()
         {
-            if(ghost.DynamicPatrol) { SaveCheckpoint(); return; }
+            if(ghost.DynamicPatrol)
+            {
+                SaveCheckpoint();
+                if(player.Hidden && Stage >= CampaignStage.OfficeKey && Events.Add("H18")) horror.Play("H18",player.HideEntrance);
+                return;
+            }
             GetComponent<GhostEncounterDirector>()?.ResetQuiet(Stage == CampaignStage.SurviveOffice);
             if (finalEncounter) { finalEncounter=false; ChaseSurvived=true; Notify("The footsteps have faded. Find a safe place and send the message."); }
             else if (Stage == CampaignStage.SurviveOffice) { Advance(CampaignStage.FloorThree); Notify("The professor has left. Use the floor 3 key at the stairs."); }

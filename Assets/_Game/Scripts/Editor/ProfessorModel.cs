@@ -10,7 +10,7 @@ using Object=UnityEngine.Object;
 namespace AfterHours.Editor
 {
     // The professor: a MakeHuman-based character built and animated by ArtSource/Blender/build_professor.py.
-    // This sets up its import (generic rig, Idle/Walk/Run/Grab/Strangle clips), URP materials from the painted textures and a Speed blend tree.
+    // This sets up its import (generic rig, clips as in ClipNames), URP materials from the painted textures and a Speed blend tree.
     public static class ProfessorModel
     {
         public const string Folder="Assets/_Game/Art/Characters/Professor";
@@ -27,9 +27,9 @@ namespace AfterHours.Editor
             foreach(string raw in Directory.GetFiles(Textures,"*.png"))
             {
                 string path=raw.Replace('\\','/');var ti=(TextureImporter)AssetImporter.GetAtPath(path);
-                bool normal=path.EndsWith("_Normal.png"),ao=path.EndsWith("_AO.png");
-                ti.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;ti.sRGBTexture=!normal&&!ao;
-                ti.alphaSource=normal||ao?TextureImporterAlphaSource.None:TextureImporterAlphaSource.FromInput;ti.alphaIsTransparency=!normal&&!ao;
+                bool normal=path.EndsWith("_Normal.png"),ao=path.EndsWith("_AO.png"),mask=path.EndsWith("_Mask.png");
+                ti.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;ti.sRGBTexture=!normal&&!ao&&!mask;
+                ti.alphaSource=normal||ao?TextureImporterAlphaSource.None:TextureImporterAlphaSource.FromInput;ti.alphaIsTransparency=!normal&&!ao&&!mask;
                 ti.mipmapEnabled=true;ti.anisoLevel=4;ti.maxTextureSize=2048;ti.textureCompression=TextureImporterCompression.CompressedHQ;ti.SaveAndReimport();
             }
             Directory.CreateDirectory(Materials);AssetDatabase.Refresh();
@@ -43,6 +43,8 @@ namespace AfterHours.Editor
                 m.SetTexture("_BaseMap",Tex(part+"_Albedo"));
                 var bump=Tex(part+"_Normal",false);if(bump){m.SetTexture("_BumpMap",bump);m.SetFloat("_BumpScale",1);m.EnableKeyword("_NORMALMAP");}
                 var occ=Tex(part+"_AO",false);if(occ){m.SetTexture("_OcclusionMap",occ);m.SetFloat("_OcclusionStrength",1);m.EnableKeyword("_OCCLUSIONMAP");}
+                // Raw flesh is wet and char is dead dry: smoothness comes from the painted mask.
+                var gloss=Tex(part+"_Mask",false);if(gloss){m.SetTexture("_MetallicGlossMap",gloss);m.SetFloat("_Smoothness",1);m.EnableKeyword("_METALLICSPECGLOSSMAP");}
                 if(cutout)
                 {
                     // Hair cards, brows and lashes: alpha-tested and visible from both sides.
@@ -57,11 +59,11 @@ namespace AfterHours.Editor
             mi.importAnimation=true;mi.importCameras=false;mi.importLights=false;mi.meshCompression=ModelImporterMeshCompression.Off;
             mi.optimizeGameObjects=false;mi.importBlendShapes=false;
             mi.SaveAndReimport();
-            // One clip per take, named after the Blender action; all loop but Grab.
+            // One clip per take, named after the Blender action; all loop but Grab and Peer.
             mi=(ModelImporter)AssetImporter.GetAtPath(Fbx);
             mi.clipAnimations=mi.importedTakeInfos.Select(take=>new ModelImporterClipAnimation{
                 name=ClipName(take.name),takeName=take.name,firstFrame=take.startTime*take.sampleRate,lastFrame=take.stopTime*take.sampleRate,
-                loopTime=ClipName(take.name)!="Grab",loopPose=ClipName(take.name)!="Grab",keepOriginalOrientation=true,keepOriginalPositionY=true,keepOriginalPositionXZ=true}).ToArray();
+                loopTime=Loops(take.name),loopPose=Loops(take.name),keepOriginalOrientation=true,keepOriginalPositionY=true,keepOriginalPositionXZ=true}).ToArray();
             mi.SaveAndReimport();
             var clips=AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview")).ToDictionary(c=>c.name);
             foreach(string need in ClipNames) if(!clips.ContainsKey(need)) throw new InvalidOperationException("Professor.fbx has no "+need+" clip; takes: "+string.Join(", ",mi.importedTakeInfos.Select(t=>t.name)));
@@ -74,9 +76,11 @@ namespace AfterHours.Editor
             // The kill (StoryScenes): he takes hold, then holds on. Entered by name through ProfessorMotion.Act.
             var machine=controller.layers[0].stateMachine;var grab=machine.AddState("Grab");grab.motion=clips["Grab"];var hold=machine.AddState("Strangle");hold.motion=clips["Strangle"];
             var on=grab.AddTransition(hold);on.hasExitTime=true;on.exitTime=.97f;on.hasFixedDuration=true;on.duration=.05f;
+            foreach(string act in new[]{"Peer","Crawl","Write"}) machine.AddState(act).motion=clips[act];   // the frights and the search under desks, by name too
             AssetDatabase.SaveAssets();prepared=true;
         }
-        static readonly string[] ClipNames={"Idle","Walk","Run","Grab","Strangle"};
+        static readonly string[] ClipNames={"Idle","Walk","Run","Grab","Strangle","Peer","Crawl","Write"};
+        static bool Loops(string take){string n=ClipName(take);return n!="Grab"&&n!="Peer";}
         static string ClipName(string take){foreach(string n in ClipNames) if(take.Contains(n)) return n; return take;}
         static Texture2D Tex(string stem,bool required=true)
         {
@@ -97,6 +101,15 @@ namespace AfterHours.Editor
             animator.runtimeAnimatorController=AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Controller);
             animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.CullUpdateTransforms;
             foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true)){r.updateWhenOffscreen=false;r.shadowCastingMode=ShadowCastingMode.On;}
+            // The file was saved in the middle of a crawl; in the editor, and until the animator first runs, he should be standing.
+            AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().First(c=>c.name=="Idle").SampleAnimation(model,0);
+            // The imported bounds are those of the crawl the file was saved in, 0.8 m too low: his head vanished at arm's length.
+            // One box that holds every clip instead, the same for all his parts.
+            foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var bone=r.rootBone!=null?r.rootBone:r.transform;var scale=bone.lossyScale;
+                r.localBounds=new Bounds(bone.InverseTransformPoint(root.transform.position+Vector3.up*.95f),new Vector3(3.4f/Mathf.Abs(scale.x),3.4f/Mathf.Abs(scale.y),3.4f/Mathf.Abs(scale.z)));
+            }
             return root;
         }
         // Batch check: -executeMethod AfterHours.Editor.ProfessorModel.Check -quit → Logs/ProfessorCheck.txt and Logs/ProfessorCheck_*.png
@@ -117,7 +130,7 @@ namespace AfterHours.Editor
             cam.transform.position=new Vector3(0,1,3);cam.transform.LookAt(Vector3.up);AfterHoursCorridorDiagnostics.Capture(cam,"Logs/ProfessorCheck_warmup.png");
             AnimationMode.StartAnimationMode();
             foreach(var (clip,time,shot,pos,look) in new[]{("Idle",0f,"front",new Vector3(.4f,1.2f,3.6f),new Vector3(0,.95f,0)),("Idle",0f,"face",new Vector3(.15f,1.55f,.75f),new Vector3(0,1.5f,0)),
-                ("Walk",.25f,"walk",new Vector3(3.4f,1.1f,1.2f),new Vector3(0,.9f,0)),("Run",.25f,"run",new Vector3(3.4f,1.1f,1.2f),new Vector3(0,.9f,0))})
+                ("Walk",.25f,"walk",new Vector3(3.4f,1.1f,1.2f),new Vector3(0,.9f,0)),("Run",.25f,"run",new Vector3(3.4f,1.1f,1.2f),new Vector3(0,.9f,0)),("Peer",.5f,"peer",new Vector3(0,.62f,1.6f),new Vector3(0,.55f,0)),("Crawl",.25f,"crawl",new Vector3(1.6f,1.3f,2.2f),new Vector3(0,.35f,0)),("Write",.2f,"write",new Vector3(.9f,1.6f,-2.2f),new Vector3(0,1.3f,0))})
             {
                 var c=AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().First(a=>a.name==clip);
                 AnimationMode.BeginSampling();AnimationMode.SampleAnimationClip(model,c,time*c.length);AnimationMode.EndSampling();
@@ -139,10 +152,15 @@ namespace AfterHours.Editor
         // Blender's front (-Y) must end up on Unity's +Z: measure where the toes point and turn the model if needed.
         static float FacingYaw(GameObject model)
         {
-            var ball=model.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="ball_l");
-            var foot=model.GetComponentsInChildren<Transform>().FirstOrDefault(t=>t.name=="foot_l");
-            if(ball==null||foot==null)return 0;
-            var d=ball.position-foot.position;d.y=0;
+            // Both feet in the bind pose, never the pose the file happened to be saved in: a clip turns them where it likes.
+            var d=Vector3.zero;
+            foreach(var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var poses=skin.sharedMesh.bindposes;Vector3? At(string bone){int i=Array.FindIndex(skin.bones,b=>b!=null&&b.name==bone);return i<0?(Vector3?)null:skin.transform.TransformPoint(poses[i].inverse.MultiplyPoint3x4(Vector3.zero));}
+                foreach(string side in new[]{"l","r"}){var ball=At("ball_"+side);var foot=At("foot_"+side);if(ball.HasValue&&foot.HasValue)d+=ball.Value-foot.Value;}
+                if(d.sqrMagnitude>1e-6f)break;
+            }
+            d.y=0;
             return d.sqrMagnitude<1e-6f?0:-Vector3.SignedAngle(Vector3.forward,d,Vector3.up);
         }
     }

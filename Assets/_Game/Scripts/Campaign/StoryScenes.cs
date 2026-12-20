@@ -161,10 +161,12 @@ namespace AfterHours
             Vector3 eye = Eye.position; var look = Eye.rotation;
             bool dragged = player.Hidden; if (dragged) player.LeaveHide();
             player.BeginScripted(); Eye.SetPositionAndRotation(eye, look);
-            var gaze = who.GetComponent<ProfessorGaze>(); if (gaze == null) gaze = who.gameObject.AddComponent<ProfessorGaze>(); gaze.eyes = Eye; gaze.pressed = true;
+            var gaze = who.GetComponent<ProfessorGaze>(); if (gaze == null) gaze = who.gameObject.AddComponent<ProfessorGaze>(); gaze.Forget(); gaze.eyes = Eye; gaze.pressed = true;
             float ground = Body.position.y; var way = Clear(Body.position, Flat(who.position - Body.position), Reach + .35f);
             var stand = Body.position; var hold = stand + way * Reach; var start = who.position; if ((Flat(start - stand)).magnitude > 2.4f) start = stand + way * 2.4f; start.y = ground; hold.y = ground;
             var motion = who.GetComponent<ProfessorMotion>(); var facing = Quaternion.LookRotation(way); var top = stand + Vector3.up * (Standing + .04f);
+            // His face an arm's bend from theirs: from the bone at the base of his skull to the eyes.
+            const float Close = .46f; void FaceToFace(float distance) => gaze.hold = Eye.position + way * distance + Vector3.down * .07f;
             // Dark for an instant; the head is wrenched round to him.
             bool lit = torch.enabled; torch.enabled = false; audio.DuckAmbience = true;
             if (dragged) { audio.PlayAt("chair_drag", stand, 1, 20); audio.PlayAt("impact", stand, .5f, 20); }
@@ -172,7 +174,7 @@ namespace AfterHours
             for (float t = 0; t < rush; t += Time.deltaTime)
             {
                 float p = Ease(t / rush); who.SetPositionAndRotation(Vector3.Lerp(start, hold, p), Quaternion.LookRotation(-way));
-                Eye.SetPositionAndRotation(Vector3.Lerp(eye, top, p), Quaternion.Slerp(look, facing, Mathf.Clamp01(p * 1.3f))); yield return null;
+                Eye.SetPositionAndRotation(Vector3.Lerp(eye, top, p), Quaternion.Slerp(look, facing, Mathf.Clamp01(p * 1.3f))); FaceToFace(Mathf.Lerp(2, Close, p)); yield return null;
             }
             who.SetPositionAndRotation(hold, Quaternion.LookRotation(-way)); Drop(torch, beam); torch.shadows = LightShadows.None; torch.enabled = true;
             audio.PlayScare("sting", 1); audio.PlayAt("ghost_growl", hold + Vector3.up * 1.6f, 1, 12); game.Caption("[His hands close around your throat.]", 3);
@@ -184,7 +186,7 @@ namespace AfterHours
             {
                 float p = t / held; lift = .17f * Ease(t / .7f); float shake = Mathf.Lerp(1.5f, .55f, p) * (1 + 1.6f * Mathf.Exp(-t * 5));
                 var jolt = new Vector3(Noise(1, 9) * shake, Noise(2, 8) * shake, Noise(3, 7) * shake * 1.7f);
-                Eye.SetPositionAndRotation(top + Vector3.up * lift + (side * Noise(4, 6) + Vector3.up * Noise(5, 7)) * (.012f * shake), facing * Quaternion.Euler(jolt.x - 3 * Ease(p), jolt.y, jolt.z));
+                Eye.SetPositionAndRotation(top + Vector3.up * lift + (side * Noise(4, 6) + Vector3.up * Noise(5, 7)) * (.012f * shake), facing * Quaternion.Euler(jolt.x - 3 * Ease(p), jolt.y, jolt.z)); FaceToFace(Close - .05f * Ease(p));
                 player.view.fieldOfView = Mathf.Lerp(fov, fov - 13, Ease(p)); Tunnel = .92f * Mathf.Clamp01((p - .3f) / .7f) * (.88f + .12f * Mathf.Sin(t * 9)); game.SetFade(.25f * Ease((p - .7f) / .3f));
                 if (!dropped) { drop.SetPositionAndRotation(Eye.position + Eye.right * .13f - Eye.up * .15f, Quaternion.LookRotation(hold + Vector3.up * (Standing + lift + .02f) - Eye.position - Eye.right * .13f + Eye.up * .15f)); torch.intensity = .26f; }
                 if (heart != null) heart.pitch = Mathf.Lerp(1, 1.5f, p);
@@ -206,7 +208,7 @@ namespace AfterHours
             if (heart != null) heart.Stop(); audio.PlayScare("bone_crack", 1, false); game.Caption("", .01f);
             for (float t = 0; t < .09f; t += Time.deltaTime) { Eye.rotation = facing * Quaternion.Euler(-3, 16 * t / .09f, 70 * t / .09f); yield return null; }
             game.SetFade(.82f); Tunnel = 1; yield return Wait(.28f);
-            motion.Act(null); gaze.pressed = false; torch.shadows = LightShadows.Soft;
+            motion.Act(null); gaze.pressed = false; gaze.hold = null; torch.shadows = LightShadows.Soft;
             // Down, cheek to the floor, the eyes still open and turned to him.
             var from = Eye.position; float room = Free(stand + Vector3.up * .5f, -way, .42f); var rest = stand - way * room * .5f; rest.y = ground + .13f;
             var low = Quaternion.LookRotation((hold + way * .5f + Vector3.up * .34f) - rest) * Quaternion.Euler(0, 0, 84); var tilt = Eye.rotation; var back = hold + way * Free(hold + Vector3.up * .5f, way, .45f);

@@ -45,7 +45,7 @@ namespace AfterHours.Editor
                     var ti=(TextureImporter)AssetImporter.GetAtPath(raw.Replace('\\','/'));
                     ti.textureType=TextureImporterType.Default;ti.sRGBTexture=true;ti.alphaSource=TextureImporterAlphaSource.FromInput;ti.alphaIsTransparency=true;
                     ti.wrapMode=folder==DecalFolder?TextureWrapMode.Repeat:TextureWrapMode.Clamp;ti.anisoLevel=8;ti.mipmapEnabled=true;ti.npotScale=TextureImporterNPOTScale.None;
-                    ti.maxTextureSize=2048;ti.textureCompression=TextureImporterCompression.CompressedHQ;ti.SaveAndReimport();
+                    ti.mipMapsPreserveCoverage=raw.Contains("Cut_");ti.alphaTestReferenceValue=.35f;ti.maxTextureSize=2048;ti.textureCompression=TextureImporterCompression.CompressedHQ;ti.SaveAndReimport();
                 }
             foreach(var f in finishes)
             {
@@ -69,7 +69,13 @@ namespace AfterHours.Editor
                     picture=AssetDatabase.LoadAssetAtPath<Texture2D>(PrintFolder+"/"+f.print+".png");if(picture==null)throw new InvalidOperationException("Missing print "+f.print);
                     m.SetColor("_BaseColor",Color.white);m.SetTexture("_BaseMap",picture);
                 }
-                if(f.alpha<1||f.transparent)
+                bool leaf=!string.IsNullOrEmpty(f.print)&&f.print.StartsWith("Cut_");
+                if(leaf)
+                {
+                    // Leaves and grass: cut out along the picture's alpha, seen from both sides.
+                    m.SetFloat("_AlphaClip",1);m.SetFloat("_Cutoff",.35f);m.EnableKeyword("_ALPHATEST_ON");m.SetFloat("_Cull",(float)CullMode.Off);m.renderQueue=(int)RenderQueue.AlphaTest;m.SetOverrideTag("RenderType","TransparentCutout");
+                }
+                else if(f.alpha<1||f.transparent)
                 {
                     m.SetFloat("_Surface",1);m.SetFloat("_Blend",0);m.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha);m.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha);m.SetFloat("_ZWrite",0);
                     m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");m.renderQueue=(int)RenderQueue.Transparent;m.SetOverrideTag("RenderType","Transparent");

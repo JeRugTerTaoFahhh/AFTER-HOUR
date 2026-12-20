@@ -59,9 +59,10 @@ namespace AfterHours.Editor
             var session=manager.AddComponent<SliceSession>();session.player=player;session.ghost=game.ghost;session.microphone=manager.AddComponent<SliceMicrophone>();game.microphone=session.microphone;
             game.audioDirector.player=player;game.audioDirector.ghost=game.ghost;
             PlaceStory();
-            game.documents=Array.ConvertAll(new[]{"research_notice","merit_flyer","night_memo","keybox_log","newspaper_fire","student_note","records","computer_log","office_key"},id=>AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/"+id+".asset"));
+            game.documents=Array.ConvertAll(new[]{"research_notice","merit_flyer","night_memo","keybox_log","newspaper_fire","student_note","records","computer_log","office_key","resistor_1","resistor_2","resistor_3","resistorchart","morsechart"},id=>AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/"+id+".asset"));
             if(Array.IndexOf(game.documents,null)>=0) throw new InvalidOperationException("A story document asset is missing.");
             game.endingGhost=Professor("Ending professor",new Vector3(0,-3.6f,-45),manager.transform);game.endingGhost.SetActive(false);
+            game.sightingFigure=Professor("Sighting figure",new Vector3(0,-3.6f,-48),manager.transform);game.sightingFigure.SetActive(false);
             Courtyard();
             // Bake static colliders only. Actors are created after the surfaces, but excluded explicitly.
             player.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild=true;
@@ -127,18 +128,24 @@ namespace AfterHours.Editor
             chairPrefab=SaveFurniture(Furniture("LectureChair","Lecture chair"),"LectureChairV2",new Vector3(0,.45f,0),new Vector3(.62f,.9f,.5f));
             officeChairPrefab=SaveFurniture(Furniture("OfficeChair","Office chair"),"OfficeChair",new Vector3(0,.5f,0),new Vector3(.56f,1,.56f));
             labChairPrefab=SaveFurniture(Furniture("LabChair","Lab chair"),"LabChair",new Vector3(0,.5f,0),new Vector3(.56f,1,.56f));
-            officeDeskPrefab=SaveFurniture(Furniture("StaffDesk","Staff desk"),"OfficeDesk",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f));
+            officeDeskPrefab=SaveFurniture(Hideable(Furniture("StaffDesk","Staff desk"),"Hide under desk"),"OfficeDesk",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f));
             // Same desk with different personal clutter (mug and trays / paper piles and a water bottle).
             officeDeskVariants=new[]{officeDeskPrefab,
-                SaveFurniture(Furniture("StaffDeskB","Staff desk"),"OfficeDeskB",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f)),
-                SaveFurniture(Furniture("StaffDeskC","Staff desk"),"OfficeDeskC",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f))};
-            workstationPrefab=SaveFurniture(Furniture("LabWorkstation","Lab workstation"),"LabWorkstation",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.75f));
+                SaveFurniture(Hideable(Furniture("StaffDeskB","Staff desk"),"Hide under desk"),"OfficeDeskB",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f)),
+                SaveFurniture(Hideable(Furniture("StaffDeskC","Staff desk"),"Hide under desk"),"OfficeDeskC",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.7f))};
+            workstationPrefab=SaveFurniture(Hideable(Furniture("LabWorkstation","Lab workstation"),"Hide under desk"),"LabWorkstation",new Vector3(0,.38f,0),new Vector3(1.2f,.76f,.75f));
             rackPrefab=SaveFurniture(Furniture("ServerRack","Server rack"),"ServerRack",new Vector3(0,1,0),new Vector3(.6f,2,1));
             var phone=Furniture("Phone","Mobile phone");
             var screen=UniversityProps.Part(phone,"Screen");if(screen==null)throw new InvalidOperationException("Phone model has no Screen part.");
             screen.sharedMaterial=UniversityProps.Finish("Print_Phone_Lock");screen.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             foreach(var r in phone.GetComponentsInChildren<Renderer>())GameObjectUtility.SetStaticEditorFlags(r.gameObject,0);
             phonePrefab=PrefabUtility.SaveAsPrefabAsset(phone,Root+"/Prefabs/Phone.prefab");Object.DestroyImmediate(phone);
+        }
+        // Almost every desk and table can be crawled under: he is thorough, so the player needs the choice. He knows them all too (SliceGhost).
+        static GameObject Hideable(GameObject desk,string name="Hide under table")
+        {
+            var hide=desk.AddComponent<CampaignInteractable>();hide.action=CampaignInteractable.Action.Hide;hide.displayName=name;
+            var anchor=new GameObject("Hide anchor").transform;anchor.SetParent(desk.transform,false);hide.hidePoint=anchor;return desk;
         }
         static GameObject Furniture(string model,string name){var root=new GameObject(name);UniversityProps.Model(model,model,root.transform,Vector3.zero);return root;}
         static GameObject Prop(string model,string name,Vector3 position,float yaw,Transform parent,Vector3 center,Vector3 size)=>UniversityProps.Placed(model,name,position,yaw,parent,center,size);
@@ -240,7 +247,7 @@ namespace AfterHours.Editor
                 }
                 else
                 {
-                    var table=Prop("FoldingTable","Study table",new Vector3(x,y,.45f),0,group,new Vector3(0,.37f,0),new Vector3(1.8f,.74f,.6f));
+                    var table=Hideable(Prop("FoldingTable","Study table",new Vector3(x,y,.45f),0,group,new Vector3(0,.37f,0),new Vector3(1.8f,.74f,.6f)));
                     if(f==2&&slot==38) exitTable=table.transform.position;
                     foreach(float dx in new[]{-.45f,.45f})
                     {
@@ -256,7 +263,7 @@ namespace AfterHours.Editor
             // T branch: a study table with chairs against each side wall, away from the walking line at x=-22.6.
             foreach(var (x,z,yaw,chairX) in new[]{(-27.25f,-6.5f,90f,-26.5f),(-17.95f,-11f,-90f,-18.7f)})
             {
-                Prop("FoldingTable","Study table",new Vector3(x,y,z),yaw,group,new Vector3(0,.37f,0),new Vector3(1.8f,.74f,.6f));
+                Hideable(Prop("FoldingTable","Study table",new Vector3(x,y,z),yaw,group,new Vector3(0,.37f,0),new Vector3(1.8f,.74f,.6f)));
                 foreach(float dz in new[]{-.45f,.45f}) UniversityProps.Leave(Prop("PlasticChair","Plastic chair",new Vector3(chairX,y,z+dz),yaw,group,new Vector3(0,.43f,0),new Vector3(.44f,.86f,.44f)),rng);
             }
             // Dead end of the gallery (west): notice board, a stack of spare chairs and cartons left by the cleaners.
@@ -525,6 +532,8 @@ namespace AfterHours.Editor
                     {
                         float z0=south+2.35f+t*1.45f;
                         var table=Prop("ClassTable","Student table",new Vector3(cx-.5f,y,z0),90,group,new Vector3(0,.37f,0),new Vector3(1.2f,.74f,.5f));
+                        // The last column stands against the wall behind its neighbours' chairs: nobody can walk up to it, not even he.
+                        if(cx<left+8) Hideable(table);
                         UniversityProps.Jitter(table,rng,.07f,rng.NextDouble()<.2?9:4);
                         if(rng.NextDouble()<.3) UniversityProps.Swap(table,"Laminate","LaminateB");
                         if(rng.NextDouble()<.45) UniversityProps.Model("PaperSheets","Handout",table.transform.GetChild(0),new Vector3((float)rng.NextDouble()*.8f-.4f,.74f,.05f),rng.Next(-40,40));
@@ -590,6 +599,7 @@ namespace AfterHours.Editor
                 UniversityProps.Stain("mold",new Vector3(right-.089f,y+2.75f,north-.7f),Vector3.left,new Vector2(1.3f,.9f),group);
                 UniversityProps.Stain("mold",new Vector3(right-.9f,y+3.094f,north-.6f),Vector3.down,new Vector2(1.4f,1f),group,1,40);
             }
+            if(f==2&&room.id=="class_b") Printed("Poster","Resistor colour chart","ResistorChart",new Vector3(door+2.1f,y+1.55f,south+.08f),180,group);   // Printed makes it readable
             if(f==2&&room.id=="class_a")
             {
                 // The intro: the player has fallen asleep over the notes on this chair, the front one nearest the middle with nothing else on it.
@@ -616,6 +626,7 @@ namespace AfterHours.Editor
             float labDoor=BuildingLayout.X(room.doors.First(d=>d.side==DoorPlacement.Side.South&&!d.passageOnly).pixel);
             Fixture("NoticeLights","Notice / lights",new Vector3(labDoor+.95f,y+1.5f,south+.08f),180,group);
             Fixture("NoticeNoFood","Notice / food",new Vector3(labDoor+1.25f,y+1.5f,south+.08f),180,group);
+            var morse=UniversityProps.Print(Fixture("PosterWide","Morse code chart",new Vector3(labDoor-1.15f,y+1.55f,south+.08f),180,group),"MorseChart");if(Mathf.Abs(y-BuildingLayout.Y(3))<.1f) Look(morse,"MorseChart");   // the shut floor 4 has a lab too
             // South of the server-room doorway (z 5.8-7.0 in this wall): at 6.2 it hung in the open door.
             Fixture("WallCalendar","Wall calendar",new Vector3(right-.08f,y+1.55f,4.7f),90,group);
             foreach(float z in new[]{7.6f,9.8f,12.0f})
@@ -711,7 +722,7 @@ namespace AfterHours.Editor
             Glow("shrine lamp",Fixture("ShrineShelf","Shrine shelf",new Vector3(right-.08f,y+2.1f,-28.4f),90,group).transform,new Vector3(0,.12f,-.2f),new Color(1f,.14f,.07f),.2f,1.2f);
             foreach(float z in new[]{-18.0f,-24.0f}) Fixture("WallFan","Wall fan",new Vector3(right-.08f,y+2.45f,z),90,group);
             Prop("StoolRed","Plastic stool",new Vector3(left+.9f,y,-18.0f),officeRng.Next(0,90),group,new Vector3(0,.23f,0),new Vector3(.4f,.46f,.4f));
-            var steel=Prop("SteelDesk","Old steel desk",new Vector3(right-.48f,y,-27.1f),90,group,new Vector3(0,.37f,0),new Vector3(1.58f,.74f,.79f));
+            var steel=Hideable(Prop("SteelDesk","Old steel desk",new Vector3(right-.48f,y,-27.1f),90,group,new Vector3(0,.37f,0),new Vector3(1.58f,.74f,.79f)),"Hide under desk");
             var top=steel.transform.GetChild(0);
             UniversityProps.Model("CartonWorn","Carton on desk",top,new Vector3(-.52f,.741f,-.05f),officeRng.Next(-15,15));
             UniversityProps.Model("Binders","Binders",top,new Vector3(.05f,.741f,.1f),officeRng.Next(-10,10));
@@ -811,7 +822,7 @@ namespace AfterHours.Editor
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
             game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneMessage=PrintTexture("Phone_Message");game.phoneModel=phonePrefab;
             KeyCabinet(y);
-            StoryReadables();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
+            Codes();StoryReadables();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
             Prop("WetFloorSign","Wet floor sign",new Vector3(-46.2f,BuildingLayout.Y(2),3.0f),200,roots[2],new Vector3(0,.31f,0),new Vector3(.34f,.62f,.36f));
             game.officeGhostSpawn=Point("H07 spawn",new Vector3(-22.5f,y,-10),roots[5],180);
@@ -871,10 +882,40 @@ namespace AfterHours.Editor
             foreach(float x in new[]{5f,-1f,-7f,-13f}){var l=NearestLight(roots[3],new Vector3(x,c+2.8f,mid));if(l!=null&&!corridorLights.Contains(l))corridorLights.Add(l);}
             var corridorGhost=Professor("H14 corridor figure",new Vector3(-5.5f,c,mid),roots[3]);Bind("H14",corridorLights.ToArray(),corridorGhost);
             var corridorZone=Zone("H14",3,new Vector3(-13.5f,c,mid),CampaignStage.Network,2);corridorZone.lookTarget=corridorGhost.transform;corridorZone.lookHeight=1.5f;
+            // H16: in the lab something runs across the middle aisle on all fours, between the second and the third row of benches.
+            var crawler=Professor("H16 crawler",new Vector3(HorrorEventManager.CrawlFrom,c,HorrorEventManager.CrawlZ),roots[3]);Bind("H16",null,crawler);
+            var crawlZone=Zone("H16",3,new Vector3(labDoor,c,4.7f),CampaignStage.Network,1.3f);crawlZone.lookTarget=Point("H16 aisle",new Vector3(labDoor,c,HorrorEventManager.CrawlZ),roots[3]);crawlZone.lookHeight=.7f;
+            // H17: floor 5, classroom C: he is writing on the blackboard with his back to the door, and goes on until a light falls on him.
+            float boardRoom=-45+2*BuildingLayout.ClassroomWidth;var teacher=Professor("H17 at the board",new Vector3(boardRoom+.72f,y,7.0f),roots[5]);teacher.transform.rotation=Quaternion.Euler(0,270,0);
+            Bind("H17",roomLights["5_class_c"].ToArray(),teacher);var boardZone=Zone("H17",5,new Vector3(BuildingLayout.ClassroomDoor(boardRoom),y,4.1f),CampaignStage.ResearchNotice,1.6f);boardZone.lookTarget=teacher.transform;boardZone.lookHeight=1.4f;
+            // H18: after a patrol has passed a hidden player by, a pair of feet stops in front of the desk. No trigger: CampaignDirector starts it.
+            Bind("H18",null,Professor("H18 at the desk",new Vector3(-30,c,-18),new GameObject("H18 root").transform));
+        }
+        // What the two codes are read from (HiddenCodes): the professor's demonstration resistors on desks of floors 2 and 5, two places for
+        // each, and a warning lamp high on the end wall of the corridor on floors 2, 3 and 5.
+        static void Codes()
+        {
+            var codes=game.gameObject.AddComponent<HiddenCodes>();game.codes=codes;
+            CampaignInteractable Lecturer(int band,int f,int room)
+            {
+                // On the lecturer's desk, whose front faces the class.
+                var desk=roots[f].GetComponentsInChildren<CampaignInteractable>().Where(i=>i.action==CampaignInteractable.Action.Hide&&i.name.Contains("HidingDesk")).OrderBy(i=>Mathf.Abs(i.transform.position.x-(-45+room*BuildingLayout.ClassroomWidth+1.5f))).First().transform.position;
+                return Resistor(band,f,new Vector3(desk.x+.05f,desk.y+.762f,desk.z-.38f),-84);
+            }
+            CampaignInteractable Table(int band,int f,bool west)=>Resistor(band,f,west?new Vector3(-27.32f,BuildingLayout.Y(f)+.742f,-6.95f):new Vector3(-17.88f,BuildingLayout.Y(f)+.742f,-10.5f),west?-98:97);
+            codes.resistors=new[]{Lecturer(1,2,1),Lecturer(1,2,2),Lecturer(2,5,2),Lecturer(2,5,4),Table(3,5,true),Table(3,2,false)};
+            codes.lamps=new[]{SignalLamp(2,true),SignalLamp(3,false),SignalLamp(5,true)};
+        }
+        static CampaignInteractable Resistor(int band,int f,Vector3 at,float yaw)=>
+            Readable("resistor_"+band,"Pick up burnt resistor",Fixture("DemoResistor"+band,"Demonstration resistor "+band,at,yaw,roots[f]),new Vector3(0,.065f,0),new Vector3(.32f,.14f,.11f));
+        static MorseLamp SignalLamp(int f,bool west)
+        {
+            var o=Fixture("SignalLamp","Warning lamp",new Vector3(west?-50.92f:50.92f,BuildingLayout.Y(f)+2.45f,1.8f),west?-90:90,roots[f]);
+            foreach(var t in o.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(t.gameObject,0);
+            var lamp=o.AddComponent<MorseLamp>();lamp.lens=UniversityProps.Part(o,"Lens");lamp.glow=Glow("warning lamp",o.transform,new Vector3(0,-.02f,-.3f),new Color(1f,.07f,.03f),1.1f,6);return lamp;
         }
         // Grey steel key cabinet on the lobby side of the office's west wall, north of the door (the door plate is south of it).
         public const float KeyCabinetZ=-18.9f;
-        public const string KeyCabinetCode="417";
         static void KeyCabinet(float y)
         {
             const float W=.34f,H=.44f,D=.085f;
@@ -888,7 +929,7 @@ namespace AfterHours.Editor
             float side=Mathf.Sign(door.transform.InverseTransformPoint(lb.center).x);
             var hit=door.AddComponent<BoxCollider>();hit.center=new Vector3(side*W/2,0,-.012f);hit.size=new Vector3(W,H,.03f);
             var lockUse=door.AddComponent<CampaignInteractable>();lockUse.action=CampaignInteractable.Action.KeyBox;lockUse.id="key_cabinet";lockUse.displayName="Key cabinet (3-digit lock)";
-            var box=cabinet.AddComponent<global::AfterHours.KeyCabinet>();box.door=door.transform;box.doorCollider=hit;box.code=KeyCabinetCode;
+            var box=cabinet.AddComponent<global::AfterHours.KeyCabinet>();box.door=door.transform;box.doorCollider=hit;
             // A leaf at local +X swings outward (towards local -Z) for a positive Y turn: angle = side * 100.
             box.openAngle=side*100;game.keyCabinet=box;
             // The spare office key hangs on the empty fourth hook of the top row (build_props.py KEY_HOOKS / OFFICE_HOOK).
@@ -930,7 +971,9 @@ namespace AfterHours.Editor
         static readonly Dictionary<string,string> Papers=new Dictionary<string,string>{
             {"Taped_Night","Look at handwritten note"},
             {"Poster_Missing","Look at missing person poster"},
-            {"PatchChart","Look at UPS circuit chart"}};
+            {"PatchChart","Look at UPS circuit chart"},
+            {"ResistorChart","Look at colour code chart"},
+            {"MorseChart","Look at Morse code chart"}};
         static GameObject Look(GameObject prop,string print)
         {
             string id=print.ToLowerInvariant();var held=Held(id,prop);
@@ -1022,7 +1065,7 @@ namespace AfterHours.Editor
                 l.type=LightType.Spot;l.color=colour;l.intensity=power;l.range=range;l.spotAngle=angle;l.innerSpotAngle=inner;l.shadows=shadow?LightShadows.Soft:LightShadows.None;return l;
             }
             Put("CampusForecourt","Forecourt",0,-37);
-            for(int k=0;k<9;k++) Put("CampusRoad","Campus road "+k,0,-46-k*10);
+            for(int k=0;k<9;k++) Put(k%2==0?"CampusRoad":"CampusRoadB","Campus road "+k,0,-46-k*10);
             var sodium=new Color(1,.70f,.40f);
             // Lamps on both sides; the arm reaches over the road. The first one stands just beyond where he will be.
             foreach(var (x,z) in new[]{(-5.4f,-48.5f),(5.4f,-57f),(-5.4f,-77f),(5.4f,-88f),(-5.4f,-100f)})
@@ -1033,6 +1076,13 @@ namespace AfterHours.Editor
             }
             foreach(var (tree,x,z,yaw,size) in new[]{("RainTree",11f,-50f,20f,1.05f),("RainTreeB",-12f,-55f,80f,1.1f),("RainTreeB",12f,-60.5f,200f,1.1f),("RainTree",-13f,-72f,140f,1.2f),("RainTree",14f,-76f,300f,1.2f),("RainTreeB",-15f,-88f,30f,1.25f)})
                 Put(tree,"Rain tree",x,z,yaw,size);
+            // What people leave by a campus road overnight, set so that it is still in view from where he stops (z -48). Screen right is -X.
+            foreach(var (model,x,z,yaw) in new[]{("OldScooter",-5.0f,-51.9f,62f),("OldScooterBlue",-5.15f,-52.95f,55f),("OldScooter",-5.05f,-54.2f,71f),("FoodCart",-4.95f,-57.2f,74f),("SpiritHouse",6.1f,-54.3f,140f),
+                ("TrafficCone",-2.95f,-61.2f,20f),("TrafficCone",2.7f,-61.6f,-35f),("TrafficCone",3.0f,-60.9f,8f),("MonoblocChair",-3.95f,-59.3f,150f),("TrashBin",4.6f,-58.4f,15f),("TrashBag",4.75f,-59.1f,70f),("SnakePlant",5.3f,-54.9f,0f),("SnakePlant",6.9f,-55.1f,120f),
+                ("CrateRed",-4.5f,-57.7f,24f),("StoolRed",-4.3f,-56.0f,10f)})
+                if(System.IO.File.Exists(UniversityProps.Folder+"/"+model+".fbx")) Put(model,"Roadside "+model,x,z,yaw);else throw new Exception("No prop called "+model);
+            var bulbs=Beam("Spirit house bulbs",set,new Vector3(5.45f,y+1.62f,-53.5f),Quaternion.identity,new Color(1,.46f,.22f),.1f,2.4f,120,90,false);bulbs.type=LightType.Point;
+            Put("PowerLine","Overhead cables",-8.4f,-78,90);
             Put("CampusGate","Campus gate",0,-64);
             var booth=Put("GuardBooth","Guard booth",-5.1f,-60.6f,160);
             var tube=Beam("Booth light",booth.transform,new Vector3(0,2.3f,0),Quaternion.LookRotation(Vector3.down,Vector3.forward),new Color(.80f,.95f,.90f),5,7,150,110,false);tube.type=LightType.Point;
@@ -1051,6 +1101,7 @@ namespace AfterHours.Editor
             }
             var scenery=set.gameObject.AddComponent<EndingScenery>();scenery.car=car.transform;scenery.carTo=car.transform.position;scenery.carFrom=car.transform.position+new Vector3(0,0,-38);
             scenery.headlights=beams.ToArray();scenery.lampFaces=car.GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterials.Any(m=>m!=null&&m.name=="AHP_HeadLamp")).ToArray();
+            scenery.ambient=new Color(.030f,.027f,.031f);
             if(scenery.lampFaces.Length==0) throw new Exception("The pickup has no lamps to switch off.");
             scenery.glares=glares.ToArray();scenery.lampsOff=UniversityProps.Finish("GlassDark");scenery.sky=NightSky();
             scenery.halos=set.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Glare").ToArray();

@@ -149,7 +149,7 @@ namespace AfterHours
             var d = DisplayRect; loadText = Words(root, "Load", new Rect(d.x + 26, d.y + 14, 540, 50), 31, Phosphor, TextAnchor.MiddleLeft, "", true);
             Solid(root, "Load track", new Rect(d.x + 26, d.y + 72, 541, 12), new Color(.06f, .14f, .09f)); loadBar = Solid(root, "Load bar", new Rect(d.x + 26, d.y + 72, 541, 12), Phosphor).rectTransform;
             Solid(root, "Caption shade", new Rect(0, 1004, 1920, 76), new Color(0, 0, 0, .62f));
-            Words(root, "Panel keys", new Rect(60, 1010, 1300, 62), 26, Light, TextAnchor.MiddleLeft, "คลิกเบรกเกอร์ หรือกด 1 - 8: เปิด/ปิด          ปุ่มเขียว หรือ Enter: เริ่มระบบ");
+            Words(root, "Panel keys", new Rect(60, 1010, 1300, 62), 26, Light, TextAnchor.MiddleLeft, "คลิกเบรกเกอร์ หรือกด 1 - 8: เปิด/ปิด          ปุ่มเขียว หรือ Enter: เริ่มระบบ          ตู้ถามรหัส: พิมพ์ตัวเลข");
             Link(root, "ถอยออก  [Esc]", new Rect(1620, 1012, 260, 58), () => game.ClosePanel());
             DrawPanel(); MovePanel();
         }
@@ -167,6 +167,23 @@ namespace AfterHours
             {
                 Words(dynamic, "Done", new Rect(d.x, d.y + 96, d.width, 66), 42, Phosphor, TextAnchor.MiddleCenter, "เครือข่ายกลับมาแล้ว", true);
                 Words(dynamic, "Done more", new Rect(d.x, d.y + 170, d.width, 90), 26, Phosphor, TextAnchor.MiddleCenter, "Wi-Fi ใช้ได้แล้ว หยิบโทรศัพท์ [Q]\nส่งข้อความขอความช่วยเหลือ");
+                return;
+            }
+            if (p.Asking)
+            {
+                // The cabinet's own question: what has been typed on the left, the keys on the right.
+                Words(dynamic, "Code asked", new Rect(d.x + 26, d.y + 92, 240, 70), 27, p.Refused ? Alarm : Phosphor, TextAnchor.MiddleLeft, p.Refused ? "รหัสผิด\nลองใหม่" : "รหัสผู้ดูแล\n3 หลัก", true);
+                for (int i = 0; i < 3; i++)
+                {
+                    var r = new Rect(d.x + 26 + i * 62, d.y + 176, 54, 72); Solid(dynamic, "Code box", r, new Color(.06f, .14f, .09f));
+                    Words(dynamic, "Code digit", r, 46, Phosphor, TextAnchor.MiddleCenter, i < p.Typed.Length ? p.Typed.Substring(i, 1) : i == p.Typed.Length ? "_" : "", true);
+                }
+                for (int n = 0; n < 11; n++)
+                {
+                    int key = n; string face = n < 9 ? (n + 1).ToString() : n == 9 ? "ลบ" : "0";
+                    var r = new Rect(d.x + 268 + n % 3 * 102, d.y + 92 + n / 3 * 45, 94, 40); Solid(dynamic, "Key face", r, new Color(.08f, .20f, .12f));
+                    Words(dynamic, "Key label", r, 28, Phosphor, TextAnchor.MiddleCenter, face, true); Press(dynamic, "Key " + face, r, () => { if (key == 9) p.Erase(); else p.Type(key == 10 ? 0 : key + 1); });
+                }
                 return;
             }
             Words(dynamic, "Feedback", new Rect(d.x + 26, d.y + 100, 541, 110), 28, p.Tripped >= 0 ? Alarm : Phosphor, TextAnchor.MiddleLeft, p.Feedback);

@@ -78,7 +78,8 @@ public static class UniversityWalkCheck
         }
     }
     static IEnumerator Route(){
-        body=game.player.GetComponent<CharacterController>();game.StartNew();Time.timeScale=3;times.Clear();
+        body=game.player.GetComponent<CharacterController>();game.GetComponent<GhostEncounterDirector>().enabled=false;game.Sightings.enabled=false;   // the route is tested here, not his patrols (GhostRoomCheck)
+        game.StartNew();Time.timeScale=3;times.Clear();
         // Layout v2 coordinates: corridor centre z=1.8, room fronts at z=3.6, classroom doors on each room's centre aisle.
         const float hall=1.8f,front=5.13f;float startDoor=BuildingLayout.ClassroomDoor(-45),desk=-45+2.9f,cz=8.3f;
         float lab=-4.4f,server=BuildingLayout.ServerWest,office=BuildingLayout.OfficeWestF5,aisle=BuildingLayout.OfficeDoorZ;
@@ -88,12 +89,12 @@ public static class UniversityWalkCheck
         yield return Door();yield return Walk(-36.1f,-18);yield return Stairs(2,5);
         yield return Walk(-35.35f,-18);yield return Door();yield return Path(-32.5f,-18,-22.6f,-18,-22.6f,hall,42,hall,42,2.7f);
         Note("Research notice");Use(CampaignInteractable.Action.Note);game.ClosePanel();
-        // Key cabinet beside the office door: a wrong code must fail, the story code (key log + newspaper) must open it.
+        // Key cabinet beside the office door: a wrong code must fail, the one on the resistors must open it.
         yield return Path(42,hall,-22.6f,hall,-22.6f,-18,-16,-18.75f,-15.45f,AfterHours.Editor.FullGameBuilder.KeyCabinetZ);
         Note("Key cabinet");Use(CampaignInteractable.Action.KeyBox);
         if(game.CurrentScreen!=CampaignDirector.Screen.Lock)throw new Exception("Key cabinet lock screen did not open");
         if(game.TryKeyCode(1,2,3))throw new Exception("Key cabinet opened with a wrong code");
-        var code=AfterHours.Editor.FullGameBuilder.KeyCabinetCode;if(!game.TryKeyCode(code[0]-'0',code[1]-'0',code[2]-'0'))throw new Exception("Key cabinet code rejected");
+        var code=game.codes.Key;if(game.TryKeyCode(4,1,7)&&code!="417")throw new Exception("The old code still opens the cabinet");if(!game.TryKeyCode(code[0]-'0',code[1]-'0',code[2]-'0'))throw new Exception("Key cabinet code rejected");
         yield return new WaitForSecondsRealtime(1.2f);Use(CampaignInteractable.Action.Pickup);
         if(!game.HasItem("office_key"))throw new Exception("Office key not taken from the cabinet");
         if(game.CurrentScreen!=CampaignDirector.Screen.Note||game.NoteModel==null)throw new Exception("The office key is not held up after taking it");game.ClosePanel();
@@ -113,7 +114,9 @@ public static class UniversityWalkCheck
         puzzle.Toggle(1);if(puzzle.On(1)||puzzle.Tripped!=1)throw new Exception("the panel takes more than ten amps");
         if(puzzle.Press())throw new Exception("the network starts without its breakers");
         foreach(int i in new[]{0,2,4,1,3,5,7})puzzle.Toggle(i);
-        if(puzzle.RoomLit||!puzzle.Press())throw new Exception("breakers "+puzzle.Feedback);
+        if(puzzle.RoomLit||puzzle.Press()||!puzzle.Asking)throw new Exception("breakers "+puzzle.Feedback);
+        foreach(char c in game.codes.Pin)puzzle.Type(9-(c-'0'));if(puzzle.Booting||!puzzle.Refused)throw new Exception("a wrong administrator code is accepted");
+        foreach(char c in game.codes.Pin)puzzle.Type(c-'0');if(!puzzle.Booting)throw new Exception("the administrator code is refused");
         until=Time.realtimeSinceStartup+10;while(!puzzle.Solved&&Time.realtimeSinceStartup<until)yield return null;
         if(!puzzle.Solved)throw new Exception("network start-up");game.ClosePanel();
         yield return Path(server+1.2f,6.4f,server-.6f,6.4f,server-.6f,5.2f,lab,5.2f,lab,2.5f);game.StartFinalChase();

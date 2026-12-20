@@ -18,7 +18,7 @@ namespace AfterHours.Editor
     {
         const string Flag = "AfterHours.DocumentInspect", Log = "Logs/DocumentInspect.txt";
 
-        static readonly System.Collections.Generic.HashSet<string> Story = new System.Collections.Generic.HashSet<string> { "research_notice", "merit_flyer", "night_memo", "keybox_log", "newspaper_fire", "student_note", "records", "computer_log" };
+        static readonly System.Collections.Generic.HashSet<string> Story = new System.Collections.Generic.HashSet<string> { "research_notice", "merit_flyer", "night_memo", "keybox_log", "newspaper_fire", "student_note", "records", "computer_log", "resistor_1", "resistor_2", "resistor_3" };
 
         public static void Batch()
         {
@@ -69,8 +69,26 @@ namespace AfterHours.Editor
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var keys = InputSystem.AddDevice<Keyboard>(); keys.MakeCurrent();
             game.SetScreen(CampaignDirector.Screen.Game);
+            int lying = 0; foreach (var r in game.codes.resistors) if (r.gameObject.activeSelf) lying++;
+            Must(lying == 3, "one resistor for each digit lies about (" + lying + ")");
+            foreach (var r in game.codes.resistors) r.gameObject.SetActive(true);
+            Physics.SyncTransforms();   // all six places must be within reach
             foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
                 if (Story.Contains(i.id) || i.action == CampaignInteractable.Action.KeyBox || i.action == CampaignInteractable.Action.Terminal) Must(Reachable(i, out var how), "a standing player can press " + i.id + " / " + i.name + how);
+            Ears();
+            // The eye need not be dead on a sheet on a table: five degrees off it must still be the thing meant.
+            foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
+            {
+                if (!i.Small || i.GetComponentInChildren<Collider>() == null || !i.CanInteract(game.player)) continue; int near = 0, looks = 0; string instead = ""; var centre = i.GetComponentInChildren<Collider>().bounds.center;
+                for (int a = 0; a < 360; a += 30)
+                {
+                    var at = centre + Quaternion.Euler(0, a, 0) * Vector3.forward * 1.1f;
+                    if (!Physics.Raycast(new Vector3(at.x, centre.y + .25f, at.z), Vector3.down, out var ground, 3, ~0, QueryTriggerInteraction.Ignore) || !UnityEngine.AI.NavMesh.SamplePosition(ground.point, out _, .25f, ~0) || Physics.CheckCapsule(ground.point + Vector3.up * .36f, ground.point + Vector3.up * 1.5f, .3f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    game.player.Teleport(ground.point + Vector3.up * .05f); Physics.SyncTransforms(); var eye = game.player.view.transform; if (Physics.Linecast(eye.position, centre, out var wall, ~0, QueryTriggerInteraction.Ignore) && wall.collider.GetComponentInParent<SliceInteractable>() != i && (wall.point - centre).magnitude > .05f) continue;
+                    foreach (var off in new[] { new Vector2(5, 0), new Vector2(-5, 0), new Vector2(0, 5), new Vector2(0, -5) }) { looks++; eye.rotation = Quaternion.LookRotation(centre - eye.position) * Quaternion.Euler(off.x, off.y, 0); var got = game.player.Aim(out _); if (got == i) near++; else instead = (got != null ? got.name : "nothing") + " from " + eye.position.ToString("F2") + " to " + centre.ToString("F2"); }
+                }
+                if (looks > 0) Must(near >= looks * .7f, $"aiming 5 degrees beside {i.id} / {i.name} still finds it ({near} of {looks}) {instead}"); else Note("       nowhere to stand within 1.1 m of " + i.id + " / " + i.name);
+            }
             // Posters and small notices hang in many places, some behind furniture: one of each kind within reach is enough.
             var papers = new System.Collections.Generic.Dictionary<string, (CampaignDocument document, int all, int within)>();
             foreach (var i in Object.FindObjectsByType<CampaignInteractable>())
@@ -78,7 +96,7 @@ namespace AfterHours.Editor
                 if (i.document == null || Story.Contains(i.id) || i.action != CampaignInteractable.Action.Note) continue;
                 papers.TryGetValue(i.id, out var n); papers[i.id] = (i.document, n.all + 1, n.within + (Reachable(i, out _) ? 1 : 0));
             }
-            Must(papers.Count == 3, papers.Count + " kinds of sheet can be looked at besides the story papers: " + string.Join(", ", papers.Keys));
+            Must(papers.Count == 5, papers.Count + " kinds of sheet can be looked at besides the story papers: " + string.Join(", ", papers.Keys));
             foreach (var p in papers) Must(p.Value.all == 1, p.Key + " can be looked at in one place only");
             foreach (var p in papers) Must(p.Value.within > 0, p.Key + ": " + p.Value.within + " of " + p.Value.all + " within reach");
             var shots = PuzzleShots(game, hud); while (shots.MoveNext()) yield return shots.Current;   // stepped here, so Guard sees its failures
@@ -100,8 +118,8 @@ namespace AfterHours.Editor
             game.OpenJournal(paper.document); yield return Frames(3);
             Must(hud.Inspector.IsOpen, "the journal opens the same view"); game.ClosePanel(); yield return Frames(2);
             // Everything readable is held up the same way; its description replaces it on the whole screen, in Thai, and must fit there. OpenJournal never writes the player's save.
-            var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) all.Add(p.Value.document);
-            Must(all.Count == 9 + 3, all.Count + " things to hold");
+            var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) if (!all.Contains(p.Value.document)) all.Add(p.Value.document);
+            Must(all.Count == 12 + 5, all.Count + " things to hold");
             foreach (var d in all)
             {
                 Must(d.model != null, d.id + " has a model to hold"); game.Collected.Add(d.id); game.OpenJournal(d); yield return Frames(3);
@@ -119,6 +137,25 @@ namespace AfterHours.Editor
             game.SetScreen(CampaignDirector.Screen.Phone); yield return Frames(3); Must(hud.Inspector.IsOpen, "the phone is held in 3D while there is no signal"); yield return Wait(.5f); Shoot(hud, "Held_phone");
             hud.Inspector.Flip(); yield return Wait(.8f); Shoot(hud, "Held_phone_back"); game.ClosePanel(); yield return Frames(2); Must(!hud.Inspector.IsOpen, "the phone goes away");
             Note("INSPECT PASS");
+        }
+
+        // The microphone's ear, fed with made-up sound: a quiet room, a fan and a distant hum are silence; talking and shouting are not.
+        static void Ears()
+        {
+            float Say(float room, float voice, out float strength)
+            {
+                var ear = new SliceMicrophone.Ear(); var s = new float[2205]; var rng = new System.Random(7); float loud = 0; strength = 0;
+                for (int f = 0; f < 60 * 6; f++)
+                {
+                    float t = f / 60f, level = t > 4 ? voice * (.6f + .4f * Mathf.Sin(t * 9)) : 0;
+                    for (int i = 0; i < s.Length; i++) s[i] = .01f + (float)(rng.NextDouble() * 2 - 1) * room * 1.73f + Mathf.Sin(i * .027f) * level * 1.41f;
+                    ear.Feed(s, s.Length, 1 / 60f, 1); if (ear.Loud) { loud += 1 / 60f; strength = Mathf.Max(strength, ear.Strength); }
+                }
+                return loud;
+            }
+            Must(Say(.0015f, 0, out _) == 0, "a quiet room is silence"); Must(Say(.012f, 0, out _) == 0, "a fan is learnt and is silence");
+            float talk = Say(.0015f, .03f, out float soft), shout = Say(.0015f, .2f, out float hard), noisy = Say(.012f, .08f, out _);
+            Must(talk > 1, $"talking is heard ({talk:F1} of 2 s)"); Must(shout > 1.5f && hard > soft, $"a shout is heard and is stronger ({hard:F2} against {soft:F2})"); Must(noisy > 1, $"talking over a fan is heard ({noisy:F1} of 2 s)");
         }
 
         // The same test SlicePlayer makes: 2.5 m from the eyes, triggers ignored, first collider hit must belong to the thing.
@@ -161,6 +198,12 @@ namespace AfterHours.Editor
             puzzle.Restore(false, new RecoverySnapshot { breakers = 1 << 0 | 1 << 1 | 1 << 3 | 1 << 5 }); yield return Wait(.8f); Must(puzzle.RoomLit, "the room light can stay on until the last one"); Shoot(hud, "Puzzle_4_three_ready");
             puzzle.Restore(false, new RecoverySnapshot { breakers = 1 << 1 | 1 << 3 | 1 << 5 }); yield return Wait(.8f); Must(!puzzle.RoomLit, "its breaker puts the room light out"); Shoot(hud, "Puzzle_5_dark");
             puzzle.Restore(false, new RecoverySnapshot { breakers = RecoveryRules.Needed }); yield return Wait(.8f); Must(puzzle.Complete, "the four on the note are exactly enough"); Shoot(hud, "Puzzle_6_ready");
+            // The cabinet's question. Typing here is what the buttons and the number keys do; a wrong code must not start anything.
+            puzzle.Press(); yield return Frames(3); Must(puzzle.Asking && !puzzle.Booting, "with power on, the cabinet asks for its code");
+            Points(hud, new Vector2(836, 201), "Key 1"); Points(hud, new Vector2(1040, 291), "Key 9"); Points(hud, new Vector2(938, 336), "Key 0");
+            puzzle.Type(1); puzzle.Type(2); yield return Frames(3); Shoot(hud, "Puzzle_8_code"); puzzle.Type(game.codes.Pin == "123" ? 4 : 3); yield return Frames(3);
+            Must(puzzle.Refused && !puzzle.Booting && puzzle.Typed == "", "a wrong code is refused"); Shoot(hud, "Puzzle_9_refused");
+            for (int d = 0; d < 10; d++) { int longs = 0; for (int i = 0; i < 5; i++) if (MorseLamp.Long(d, i)) longs++; Must(longs == (d == 0 ? 5 : d <= 5 ? 5 - d : d - 5), "Morse " + d); }
             puzzle.Restore(true); yield return Frames(3); Shoot(hud, "Puzzle_7_online");
             puzzle.Restore(solved, before);
             // Only one set of breakers may start the network.

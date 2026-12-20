@@ -38,7 +38,7 @@ namespace AfterHours
             if(requireFlashlight&&!game.player.flashlight.enabled) return;
             if(lookTarget!=null&&Vector3.Angle(game.player.view.transform.forward,lookTarget.position+Vector3.up*lookHeight-game.player.view.transform.position)>45) return;
             if(eventId=="H10") { game.StartFinalChase(); return; }
-            if(game.horror.IsEventRunning) return;   // one scare at a time
+            if(game.horror.IsEventRunning||game.GhostActive||(game.Sightings!=null&&game.Sightings.Active)) return;   // one scare at a time, and never two of him
             game.Events.Add(eventId); game.horror.Play(eventId,transform.position);
         }
     }

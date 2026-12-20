@@ -199,7 +199,7 @@ namespace AfterHours.Editor
             if (game.keyCabinet != cabinet) throw new InvalidOperationException("Campaign is not bound to the key cabinet.");
             var note = InScene<CampaignInteractable>(scene).First(i => i.id == "research_notice").document;
             if (note == null || !note.body.Contains(KeyClue)) throw new InvalidOperationException("Research notice does not point to the key cabinet.");
-            current.changes.Add("Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from the key log + newspaper); pickup needs the cabinet open and the research notice read.");
+            current.changes.Add("Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from three resistors, HiddenCodes); pickup needs the cabinet open and the research notice read.");
         }
         public const string KeyClue = "กุญแจสำรองของห้องภาควิชาฯ อยู่ในตู้กุญแจสีเทาข้างประตูห้อง งานอาคารสถานที่เปลี่ยนรหัสตู้แล้ว ให้ดูรายละเอียดที่ทะเบียนยืมคืนกุญแจ|ซึ่งแขวนไว้ข้างตู้";
         static bool Structural(Transform t)
@@ -435,7 +435,8 @@ namespace AfterHours.Editor
             var cabinet = InScene<KeyCabinet>(scene).FirstOrDefault();
             var lockUse = InScene<CampaignInteractable>(scene).FirstOrDefault(i => i.action == CampaignInteractable.Action.KeyBox);
             if (key == null || cabinet == null || lockUse == null || cabinet.door == null) { current.errors.Add("Office key, key cabinet or its lock missing."); return; }
-            if (cabinet.code != FullGameBuilder.KeyCabinetCode) current.errors.Add("Key cabinet code does not match the printed clues (" + FullGameBuilder.KeyCabinetCode + ").");
+            var codes = InScene<HiddenCodes>(scene).FirstOrDefault();
+            if (codes == null || codes.resistors == null || codes.resistors.Length != 6 || codes.resistors.Any(r => r == null) || codes.lamps == null || codes.lamps.Length != 3 || codes.lamps.Any(l => l == null || l.lens == null)) current.errors.Add("The hidden codes have no resistors or lamps to be read from.");
             // A standing player in front of the cabinet must hit the closed lock first, and (door open) the key itself.
             Vector3 eye = cabinet.transform.position - cabinet.transform.forward * .75f + Vector3.up * .2f;
             Collider First(Vector3 target) { var d = target - eye; return Physics.Raycast(eye, d.normalized, out var hit, d.magnitude + .05f, ~0, QueryTriggerInteraction.Ignore) ? hit.collider : null; }

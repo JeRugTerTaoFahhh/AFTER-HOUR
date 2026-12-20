@@ -16,6 +16,7 @@ namespace AfterHours
         bool MayOpen(CampaignDirector g)=>!permanentlyLocked&&(string.IsNullOrEmpty(requiredKey)||g.HasItem(requiredKey))&&(landingFloor!=3||CampaignRules.CanEnterFloor(3,g.Stage,g.HasItem("floor3_key")));
         public bool IsOpen { get; private set; }
         public override string Label => "E  " + displayName + (permanentlyLocked ? " [LOCKED]" : "");
+        public override bool Small => action == Action.Pickup || action == Action.Note || action == Action.Phone || action == Action.Records || action == Action.KeyBox || action == Action.Terminal;
         public override bool CanInteract(SlicePlayer player)
         {
             var game = CampaignDirector.Instance;
@@ -38,8 +39,12 @@ namespace AfterHours
         // The builder assigns hinge after AddComponent, so cache the final rotation at Start.
         NavMeshLinkInstance threshold;
         bool OfficeDoor => action == Action.Door && requiredKey == "office_key";
+        // Every desk and table somebody can crawl under; the professor knows them too.
+        public static readonly System.Collections.Generic.List<CampaignInteractable> HidingPlaces = new System.Collections.Generic.List<CampaignInteractable>();
+        void OnEnable() { if (action == Action.Hide && !HidingPlaces.Contains(this)) HidingPlaces.Add(this); }
         void Start()
         {
+            if (action == Action.Hide && !HidingPlaces.Contains(this)) HidingPlaces.Add(this);   // the builder sets the action after AddComponent
             if (hinge == null) return;
             closed = hinge.localRotation; 
             var shape = GetComponent<BoxCollider>(); centre = new Vector3(transform.position.x, hinge.position.y, transform.position.z);
@@ -82,7 +87,7 @@ namespace AfterHours
             foreach (var d in ghostDoors) { var gap = d.centre - threshold; if (Mathf.Abs(gap.y) < 1.5f && new Vector2(gap.x, gap.z).sqrMagnitude < 1) return d; }
             return null;
         }
-        void OnDisable() { if (NavMesh.IsLinkValid(threshold)) NavMesh.RemoveLink(threshold); ghostDoors.Remove(this); }
+        void OnDisable() { if (NavMesh.IsLinkValid(threshold)) NavMesh.RemoveLink(threshold); ghostDoors.Remove(this); HidingPlaces.Remove(this); }
         void Update()
         {
             if (hinge == null) return;
@@ -108,12 +113,12 @@ namespace AfterHours
                 case Action.Door:
                     if (IsOpen && Vector3.Distance(transform.position, player.transform.position) < .85f) { game.Notify("Step clear of the doorway before closing it."); return; }
                     if (!IsOpen) PushFrom(player.transform.position);
-                    IsOpen = !IsOpen; game.audioDirector.PlayDoor(IsOpen, transform.position); break;
+                    IsOpen = !IsOpen; game.audioDirector.PlayDoor(IsOpen, transform.position); if (game.ghost != null) game.ghost.Hear(transform.position, 11); break;
                 case Action.Pickup: if (game.Pickup(id, displayName)) { gameObject.SetActive(false); if (document != null) game.OpenJournal(document); } break;  // and look at it
                 case Action.Note: game.ReadNote(id, document); break;
                 case Action.Phone: game.InspectPhone(); gameObject.SetActive(false); break;
                 case Action.Records: game.ReadRecords(document); break;
-                case Action.Hide: if (hidePoint != null) player.Hide(hidePoint.position); break;
+                case Action.Hide: if (hidePoint != null) player.Hide(hidePoint.position, this); break;
                 case Action.Travel: game.Travel(destinationFloor,destination); break;
                 case Action.Terminal: game.OpenTerminal(); break;
                 case Action.Exit: game.AttemptExit(); break;

@@ -78,8 +78,10 @@ namespace AfterHours.Editor
             foreach (var r in cam.GetComponentsInChildren<Renderer>()) r.enabled = false;
             set.Begin(cam); set.Drive(.35f); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_1_coming.png"); /* the first picture only loads the textures */ AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_1_coming.png");
             set.Drive(1); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_2_waiting.png");
+            game.player.transform.position += game.player.transform.forward * 8.6f;   // where the walk ends
+            for (int i = 0; i < 2; i++) AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_2_where_he_stops.png");
             set.LampsOut(); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_3_lamps_out.png");
-            game.endingGhost.transform.position = game.player.transform.position + game.player.transform.forward * 7; game.endingGhost.transform.LookAt(game.player.transform.position); game.endingGhost.SetActive(true);
+            game.endingGhost.transform.position = game.player.transform.position + game.player.transform.forward * 4.6f; set.Lamps(true); game.endingGhost.transform.LookAt(game.player.transform.position); game.endingGhost.SetActive(true);
             for (int i = 0; i < 2; i++) AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_4_him.png");
             game.endingGhost.SetActive(false); game.player.flashlight.enabled = false; set.ShowMorning(cam); cam.fieldOfView = 50;
             cam.transform.SetPositionAndRotation(set.morning.position, set.morning.rotation); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_5_morning.png"); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_5_morning.png");

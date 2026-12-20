@@ -11,7 +11,9 @@ namespace AfterHours
     {
         CampaignDirector game;
         RectTransform canvasRoot, modal;
-        Text objective, prompt, notice, subtitle, mic, body, reticle;
+        Text objective, prompt, notice, subtitle, controls, body;
+        ThaiText mic;
+        RawImage reticle, mark; Image micBack, micBar, micLine; Texture2D dotSoft, ringSoft; float markShown;
         Image blackout, lidAbove, lidBelow;
         RawImage eyeHole, tunnel;
         Text card, skip;
@@ -44,11 +46,17 @@ namespace AfterHours
                 var events=new GameObject("UI Event System",typeof(EventSystem),typeof(InputSystemUIInputModule)); events.transform.SetParent(transform,false); events.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
             }
             objective=Text(canvasRoot,"Objective",new Vector2(36,-30),new Vector2(1000,100),25,TextAnchor.UpperLeft);
-            prompt=Text(canvasRoot,"Interaction",new Vector2(570,-590),new Vector2(780,75),23,TextAnchor.MiddleCenter);
+            prompt=Text(canvasRoot,"Interaction",new Vector2(460,-600),new Vector2(1000,60),27,TextAnchor.MiddleCenter); prompt.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.8f);
             notice=Text(canvasRoot,"Notice",new Vector2(440,-140),new Vector2(1040,70),22,TextAnchor.MiddleCenter);
             subtitle=Text(canvasRoot,"Subtitles",new Vector2(360,-875),new Vector2(1200,90),26,TextAnchor.MiddleCenter);
-            mic=Text(canvasRoot,"Controls",new Vector2(36,-985),new Vector2(1800,75),18,TextAnchor.UpperLeft);
-            reticle=Text(canvasRoot,"Reticle",new Vector2(950,-530),new Vector2(20,20),19,TextAnchor.MiddleCenter);reticle.text="·";
+            controls=Text(canvasRoot,"Controls",new Vector2(36,-1024),new Vector2(1800,30),18,TextAnchor.UpperLeft); controls.text="WASD  Move    E  Interact    Ctrl  Crouch    F  Flashlight    Q  Phone    Tab  Inventory    M  Microphone    Esc  Pause"; controls.color=new Color(ink.r,ink.g,ink.b,.6f);
+            // How loud the player is: the bar is the voice, the line is where he starts to hear it.
+            micBack=Image(canvasRoot,"Mic track",new Vector2(36,-1004),new Vector2(260,8),new Color(1,1,1,.14f)); micBar=Image(micBack.transform,"Mic level",Vector2.zero,new Vector2(0,8),ink); micLine=Image(micBack.transform,"Mic limit",new Vector2(0,4),new Vector2(2,16),accent);
+            micBack.raycastTarget=micBar.raycastTarget=micLine.raycastTarget=false; mic=Thai(canvasRoot,"Mic status",new Vector2(36,-962),new Vector2(900,36),22,TextAnchor.MiddleLeft,"");
+            // A soft dot in the middle; a ring settles on whatever E would use, so that a sheet on a dark desk is seen to be in reach.
+            dotSoft=Round(d=>1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,.95f,d)),false); ringSoft=Round(d=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.66f,.76f,d))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.86f,.97f,d))),false);
+            reticle=Raw(canvasRoot,"Reticle",new Vector2(956,-536),new Vector2(8,8),dotSoft); reticle.color=new Color(ink.r,ink.g,ink.b,.75f);
+            mark=Raw(canvasRoot,"Reach mark",Vector2.zero,new Vector2(34,34),ringSoft); mark.rectTransform.anchorMin=mark.rectTransform.anchorMax=mark.rectTransform.pivot=new Vector2(.5f,.5f);
             blackout=Image(canvasRoot,"Ending fade",Vector2.zero,new Vector2(1920,1080),Color.clear); blackout.raycastTarget=false;
             blackout.transform.SetParent(root.transform,false);blackout.rectTransform.anchorMin=Vector2.zero;blackout.rectTransform.anchorMax=Vector2.one;blackout.rectTransform.offsetMin=blackout.rectTransform.offsetMax=Vector2.zero;
             blackout.transform.SetAsFirstSibling();
@@ -71,10 +79,10 @@ namespace AfterHours
             card=Thai(canvasRoot,"Opening words",new Vector2(260,-430),new Vector2(1400,220),40,TextAnchor.MiddleCenter,""); card.lineSpacing=1.25f;
             skip=Thai(canvasRoot,"Skip",new Vector2(1440,-1005),new Vector2(440,46),24,TextAnchor.MiddleRight,"Space  ข้าม"); skip.color=new Color(.86f,.88f,.84f,.45f);
         }
-        static Texture2D Round(System.Func<float,float> alpha)
+        static Texture2D Round(System.Func<float,float> alpha,bool solidEdge=true)
         {
             const int n=128; var t=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name="Soft round"}; var p=new Color32[n*n];
-            for(int y=0;y<n;y++) for(int x=0;x<n;x++) { float d=new Vector2((x+.5f)/n*2-1,(y+.5f)/n*2-1).magnitude; p[y*n+x]=new Color(1,1,1,x==0||y==0||x==n-1||y==n-1?1:alpha(d)); }
+            for(int y=0;y<n;y++) for(int x=0;x<n;x++) { float d=new Vector2((x+.5f)/n*2-1,(y+.5f)/n*2-1).magnitude; p[y*n+x]=new Color(1,1,1,solidEdge&&(x==0||y==0||x==n-1||y==n-1)?1:alpha(d)); }
             t.SetPixels32(p); t.Apply(); return t;
         }
         static void Stretch(RectTransform r,Vector2 from,Vector2 to) { r.anchorMin=from; r.anchorMax=to; r.offsetMin=r.offsetMax=Vector2.zero; }
@@ -95,6 +103,7 @@ namespace AfterHours
         {
             if(game==null||canvasRoot==null) return;
             if(shown!=game.CurrentScreen||dirty) Rebuild();
+            if(game.CurrentScreen==CampaignDirector.Screen.Phone&&game.CanSendHelp&&Keyboard.current!=null&&Keyboard.current.eKey.wasPressedThisFrame) { game.audioDirector.PlayUI("click"); game.SendHelp(); }
             // The key that picked the paper up must not open the description in the same press.
             if(Inspecting&&Time.frameCount>inspectOpened&&Keyboard.current!=null)
             {
@@ -106,12 +115,23 @@ namespace AfterHours
             reticle.gameObject.SetActive(playing);
             notice.gameObject.SetActive(playing||game.CurrentScreen==CampaignDirector.Screen.Title);
             notice.rectTransform.anchoredPosition=new Vector2(440,playing?-140:-985);
-            mic.gameObject.SetActive(playing||game.CurrentScreen==CampaignDirector.Screen.Pause);
+            controls.gameObject.SetActive(playing); bool ears=playing||game.CurrentScreen==CampaignDirector.Screen.Pause; mic.gameObject.SetActive(ears); micBack.gameObject.SetActive(ears&&game.microphone.Enabled); DrawMark(playing);
             objective.text="FLOOR "+game.CurrentFloor+"  /  "+game.Objective;
             prompt.text=game.player.Prompt;
             notice.text=game.Notice;
             subtitle.text=game.Subtitles&&!Inspecting&&!PhoneInHand?game.Subtitle:"";   // never half hidden behind a paper
-            mic.text=game.microphone.Status+"  |  Level "+game.microphone.Level.ToString("F3")+"\nWASD  Move    E  Interact    F  Flashlight    Q  Phone    Tab  Inventory    Esc  Pause";
+            var ear=game.microphone; mic.text=ear.Status; mic.color=ear.Loud?accent:new Color(ink.r,ink.g,ink.b,.75f);
+            if(ear.Enabled) { micBar.rectTransform.sizeDelta=new Vector2(260*Loudness(ear.Level),8); micBar.color=ear.Loud?accent:ink; micLine.rectTransform.anchoredPosition=new Vector2(260*Loudness(ear.Threshold),4); }
+        }
+        // Loudness the way ears feel it: a whisper already moves the bar, a shout fills it.
+        static float Loudness(float rms) => Mathf.InverseLerp(-60,-8,20*Mathf.Log10(Mathf.Max(rms,1e-5f)));
+        void DrawMark(bool playing)
+        {
+            var target=playing?game.player.Target:null; markShown=Mathf.MoveTowards(markShown,target!=null?1:0,Time.unscaledDeltaTime*9); mark.enabled=markShown>.01f&&playing; if(!mark.enabled) { markShown=0; return; }
+            mark.color=new Color(ink.r,ink.g,ink.b,markShown*.9f); if(target==null) return;
+            var v=game.player.view.WorldToViewportPoint(game.player.TargetPoint); var size=((RectTransform)canvasRoot.parent).rect.size; var at=v.z>0?new Vector2((v.x-.5f)*size.x,(v.y-.5f)*size.y):Vector2.zero;
+            if(!target.Small) at=Vector2.zero;   // a door or a desk: the ring stays in the middle
+            mark.rectTransform.anchoredPosition=new Vector2(960,-540)+at; mark.rectTransform.sizeDelta=Vector2.one*Mathf.Lerp(54,target.Small?34:26,markShown);
         }
         void Rebuild()
         {
@@ -140,15 +160,16 @@ namespace AfterHours
             switch(shown)
             {
                 case CampaignDirector.Screen.Title:
-                    Paragraph("00:17. The university should be empty.\nFind a connection. Stay out of sight. Keep quiet.\n\nA fictional story in a building inspired by a Thai university.\nContains sudden sounds and a scripted fatal ending.\nReduced flashing is enabled by default. Microphone is optional.",140,250);
+                    Paragraph("00:17. The university should be empty.\nFind a connection. Stay out of sight. Keep quiet.\n\nA fictional story in a building inspired by a Thai university.\nContains sudden sounds and a scripted fatal ending.\nReduced flashing is enabled by default. With the microphone on, he hears your real voice.",140,250);
                     Button("NEW GAME",420,()=>game.BeginNew());
                     var c=Button("CONTINUE FROM CHECKPOINT",485,()=>game.Continue()); c.interactable=game.HasCheckpoint;
-                    Button("QUIT",550,()=>game.Quit());
+                    Button("MICROPHONE: "+(game.microphone.Wanted?"ON":"OFF"),550,()=>{game.microphone.Toggle();dirty=true;});
+                    Button("QUIT",615,()=>game.Quit());
                     break;
                 case CampaignDirector.Screen.Pause:
                     Paragraph("The game is paused. Microphone audio is processed locally.\nHold V during gameplay to simulate a sustained loud sound.",135,100);
                     Button("RESUME",240,()=>game.ClosePanel());
-                    Button("MIC: ENABLE / DISABLE + CALIBRATE",305,()=>game.microphone.Toggle());
+                    Button("MICROPHONE: "+(game.microphone.Wanted?"ON":"OFF"),305,()=>{game.microphone.Toggle();dirty=true;});
                     Toggle("Reduced flashing",385,game.ReducedFlashing,v=>game.SetAccessibility(v,game.Subtitles));
                     Toggle("Subtitles",440,game.Subtitles,v=>game.SetAccessibility(game.ReducedFlashing,v));
                     Slider("Master volume",510,game.MasterVolume,0,1,v=>game.SetVolume(v));
@@ -271,54 +292,43 @@ namespace AfterHours
             var text=Text(modal,"Transcript",new Vector2(cx,-215),new Vector2(cw,700),cw<520?18:21,TextAnchor.UpperLeft);text.text=game.NoteBody;
             Place(Button("CLOSE  [ESC]",0,()=>game.ClosePanel()),cx,960,cw);
         }
-        // The phone in hand: its real lock screen (Prints/Phone_Lock); once the network is back, the messages app over it.
+        // The phone and nothing else: the handset in the hand while there is no signal; once the network is back, its messages app.
+        // Whatever the phone has to say it says on its own screen.
         void PhoneView()
         {
-            var tex=game.phoneWallpaper; float sh=880, sw=tex!=null?sh*tex.width/tex.height:sh*.466f, px=560, py=100;
+            var tex=game.phoneWallpaper; float sh=900, sw=tex!=null?sh*tex.width/tex.height:sh*.466f, px=960-sw/2, py=50; sendButton=null;
+            modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
+            Image(modal,"Hint rule",new Vector2(80,-984),new Vector2(1760,1),new Color(1,1,1,.14f)); Hint(80,"Q","เก็บโทรศัพท์",()=>game.ClosePanel());
             if(PhoneInHand)
             {
-                modal.GetComponent<Image>().color=new Color(0,0,0,.9f);
                 if(inspector==null) inspector=gameObject.AddComponent<DocumentInspector>();
-                inspector.Open(game.phoneModel); Raw(modal,"Held phone",new Vector2(-300,0),new Vector2(1920,1080),inspector.View); inspector.enabled=true; TurnHints(1050);
+                inspector.Open(game.phoneModel); inspector.enabled=true; Raw(modal,"Held phone",Vector2.zero,new Vector2(1920,1080),inspector.View); TurnHints(1840); return;
             }
-            else
+            Image(modal,"Phone body",new Vector2(px-18,-py+18),new Vector2(sw+36,sh+36),new Color(.035f,.035f,.04f));
+            Image(modal,"Phone bezel",new Vector2(px-4,-py+4),new Vector2(sw+8,sh+8),new Color(.01f,.01f,.012f));
+            if(tex!=null) Raw(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),tex); else Image(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),new Color(.06f,.07f,.1f));
+            float top=sh*.40f, low=py+sh; var grey=new Color(.6f,.62f,.66f);
+            Image(modal,"Messages",new Vector2(px,-py-top),new Vector2(sw,sh-top),new Color(.05f,.06f,.08f,.98f));
+            Thai(modal,"Messages header",new Vector2(px+24,-py-top-12),new Vector2(sw-48,44),24,TextAnchor.MiddleLeft,"ข้อความ",true); var wifi=Thai(modal,"Wi-Fi",new Vector2(px+24,-py-top-12),new Vector2(sw-48,44),18,TextAnchor.MiddleRight,"CAMPUS-WIFI"); wifi.color=new Color(.55f,.85f,.6f);
+            Image(modal,"Header rule",new Vector2(px,-py-top-62),new Vector2(sw,1),new Color(1,1,1,.12f));
+            float by=py+top+86;
+            if(game.Stage>=CampaignStage.Escape)
             {
-                Image(modal,"Phone body",new Vector2(px-18,-py+18),new Vector2(sw+36,sh+36),new Color(.035f,.035f,.04f));
-                Image(modal,"Phone bezel",new Vector2(px-4,-py+4),new Vector2(sw+8,sh+8),new Color(.01f,.01f,.012f));
-                if(tex!=null) Raw(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),tex); else Image(modal,"Lock screen",new Vector2(px,-py),new Vector2(sw,sh),new Color(.06f,.07f,.1f));
+                by=Bubble("ช่วยด้วย ติดอยู่ในตึกวิศวะไฟฟ้า\nมีคนตามเราอยู่",px,sw,by,true);
+                var seen=Thai(modal,"Delivered",new Vector2(px+22,-by+4),new Vector2(sw-44,26),17,TextAnchor.MiddleRight,"ส่งแล้ว"); seen.color=grey;
+                Bubble("กำลังไปรับ\nรอที่ทางออกฝั่งตะวันออก ชั้น 2",px,sw,by+40,false); return;
             }
-            if(game.NetworkOnline)
-            {
-                float top=sh*.44f;
-                Image(modal,"Messages",new Vector2(px,-py-top),new Vector2(sw,sh-top),new Color(.05f,.06f,.08f,.97f));
-                var head=Text(modal,"Messages header",new Vector2(px+22,-py-top-14),new Vector2(sw-44,40),20,TextAnchor.MiddleLeft);head.text="Messages   ·   CAMPUS-WIFI";
-                Image(modal,"Header rule",new Vector2(px,-py-top-62),new Vector2(sw,1),new Color(1,1,1,.12f));
-                float by=py+top+86;
-                if(game.Stage>=CampaignStage.Escape)
-                {
-                    by=Bubble("I'm trapped in the engineering building. Please help.",px,sw,by,true);
-                    var seen=Text(modal,"Delivered",new Vector2(px+22,-by+6),new Vector2(sw-44,24),14,TextAnchor.UpperRight);seen.text="Delivered";seen.color=new Color(.6f,.62f,.66f);
-                    Bubble("We're coming. Meet us at the east exit on floor 2.",px,sw,by+30,false);
-                }
-                else { var none=Text(modal,"No messages",new Vector2(px+22,-by),new Vector2(sw-44,60),17,TextAnchor.UpperLeft);none.text="No outgoing messages.";none.color=new Color(.6f,.62f,.66f); }
-            }
-            float cx=px+sw+110, cw=1920-cx-110;
-            var status=Text(modal,"Status",new Vector2(cx,-150),new Vector2(cw,60),30,TextAnchor.UpperLeft);
-            status.text=game.NetworkOnline?"CAMPUS WI-FI  ·  CONNECTED":"NO SIGNAL  ·  WI-FI OFFLINE";status.color=game.NetworkOnline?new Color(.55f,.85f,.6f):accent;
-            Image(modal,"Accent",new Vector2(cx,-205),new Vector2(cw,3),accent);
-            var info=Text(modal,"Phone info",new Vector2(cx,-235),new Vector2(cw,300),22,TextAnchor.UpperLeft);
-            info.text=game.Stage>=CampaignStage.Escape?"Message sent. They are coming.\nMeet them at the east exit on floor 2.":
-                game.NetworkOnline?(game.CanSendHelp?"You have a connection. Send the help message now.":game.SendDisabledReason):
-                "Battery 9%. Three missed calls from Mum.\nNo cellular network and the campus Wi-Fi is down.\n\nMaybe another department still has power.";
-            sendButton=Button("SEND HELP MESSAGE",0,game.SendHelp);sendButton.interactable=game.CanSendHelp;Place(sendButton,cx,640,cw);
-            Place(Button("PUT PHONE AWAY  [Q]",0,()=>game.ClosePanel()),cx,715,cw);
+            var state=Thai(modal,"State",new Vector2(px+24,-by),new Vector2(sw-48,100),21,TextAnchor.UpperLeft,game.CanSendHelp?"ยังไม่มีใครรู้ว่าคุณอยู่ที่นี่":game.GhostActive?"เขายังอยู่แถวนี้ หนีให้พ้นก่อน":"ต้องหนีให้พ้นเขาก่อน"); state.color=grey;
+            var draft=Image(modal,"SEND HELP MESSAGE",new Vector2(px+20,-low+116),new Vector2(sw-40,88),game.CanSendHelp?new Color(.16f,.42f,.86f):new Color(.16f,.18f,.22f)); sendButton=draft.gameObject.AddComponent<Button>(); sendButton.targetGraphic=draft; sendButton.interactable=game.CanSendHelp;
+            sendButton.onClick.AddListener(()=>{game.audioDirector.PlayUI("click");game.SendHelp();}); var line=Thai(draft.transform,"Draft",new Vector2(18,0),new Vector2(sw-76,88),23,TextAnchor.MiddleCenter,"ส่งข้อความขอความช่วยเหลือ",true); line.color=game.CanSendHelp?Color.white:grey;
+            if(game.CanSendHelp) HintLeftOf(1840,"E","ส่งข้อความ",()=>game.SendHelp());
         }
         float Bubble(string message,float px,float sw,float y,bool mine)
         {
-            float w=sw*.74f, h=24*Mathf.Ceil(message.Length*9.4f/(w-30))+26, x=mine?px+sw-w-16:px+16;
+            int lines=message.Split('\n').Length; float wide=0; foreach(var l in message.Split('\n')) wide=Mathf.Max(wide,Width(l,21,thai)); float w=wide+34, h=lines*32+20, x=mine?px+sw-w-16:px+16;
             Image(modal,"Bubble",new Vector2(x,-y),new Vector2(w,h),mine?new Color(.16f,.42f,.86f):new Color(.2f,.22f,.26f));
-            var t=Text(modal,"Bubble text",new Vector2(x+14,-y-12),new Vector2(w-28,h-20),18,TextAnchor.UpperLeft);t.text=message;t.color=Color.white;
-            return y+h+10;
+            Thai(modal,"Bubble text",new Vector2(x+17,-y),new Vector2(w-30,h),21,TextAnchor.MiddleLeft,message).color=Color.white;
+            return y+h+6;
         }
         void Place(Button b,float x,float y,float w)
         {
@@ -357,6 +367,6 @@ namespace AfterHours
             var handle=Image(bg.transform,"Handle",Vector2.zero,new Vector2(24,36),accent); var hr=handle.rectTransform; hr.anchorMin=hr.anchorMax=new Vector2(0,.5f); hr.pivot=new Vector2(.5f,.5f);
             slider.handleRect=hr; slider.targetGraphic=handle; slider.direction=UnityEngine.UI.Slider.Direction.LeftToRight; slider.minValue=min; slider.maxValue=max; slider.value=value; slider.onValueChanged.AddListener(changed);
         }
-        void OnDestroy() { if(game!=null)game.UIChanged-=MarkDirty; Destroy(holeSoft); Destroy(tunnelSoft); }
+        void OnDestroy() { if(game!=null)game.UIChanged-=MarkDirty; Destroy(holeSoft); Destroy(tunnelSoft); Destroy(dotSoft); Destroy(ringSoft); }
     }
 }

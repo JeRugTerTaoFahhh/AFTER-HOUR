@@ -7,6 +7,8 @@ namespace AfterHours
     // drawn into a texture the HUD shows over the dimmed game. Works while the game is paused (timeScale 0).
     public sealed class DocumentInspector : MonoBehaviour
     {
+        // Anything a copy needs before it is shown (HiddenCodes paints the resistor's band).
+        public static System.Action<GameObject> Dress;
         const float Near = .34f, FieldOfView = 30f, DegreesPerPixel = .32f;
         static readonly Vector3 Stage = new Vector3(0, -400, 0);
         // Things that lie on a desk have the top of the page at local -Z: this stands the page up facing the camera.
@@ -34,7 +36,7 @@ namespace AfterHours
             source = model; rig.SetActive(true);
             held = new GameObject("Held"); held.transform.SetParent(rig.transform, false);
             var copy = Instantiate(model, held.transform, false);
-            copy.transform.localPosition = Vector3.zero;
+            copy.transform.localPosition = Vector3.zero; Dress?.Invoke(copy);
             var renderers = copy.GetComponentsInChildren<Renderer>(true);
             var bounds = renderers[0].bounds;
             foreach (var r in renderers) { bounds.Encapsulate(r.bounds); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }

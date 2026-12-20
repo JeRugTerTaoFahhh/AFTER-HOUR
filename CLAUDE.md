@@ -43,7 +43,7 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `ArtSource/Blender/night_sky.py` | The sky of the ending → `Art/Environment/NightSky.png` |
 | `Assets/_Game/Scripts/Editor/StoryTexts.cs` | Titles and Thai descriptions of everything readable |
 | `ArtSource/Prompts/STORY_PAPERS.md`, `ArtSource/Papers/` | Image prompts for the story papers, and the owner's finished pictures. `owner_paper()` in `prints.py` trims them to size and re-sets lines the generator misspelled |
-| `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
+| `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). `burn()` paints the burnt half, the eyes and the singed hair after `repaint()`; clips Idle, Walk, Run, Grab, Strangle, Peer, Crawl, Write. Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
 | `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
 | `Backups/` | Zips and scene copies taken before big changes |
@@ -108,11 +108,22 @@ Never promote after a failed or stale walk.
 
 **The ghost in rooms**: `AfterHours.Editor.GhostRoomCheck.Batch` (**without** `-quit`) proves that the floor 3 key works while he is still about, that he can walk through every door that opens, and that the last chase and the patrols take him into rooms → `Logs/GhostRooms.txt`. Run it after touching `SliceGhost`, `RoomSweep`, `GhostEncounterDirector`, doors or room furniture. It works on the existing scene.
 
-**The ending**: `AfterHours.Editor.SpotProbe.Ending` (`-quit`) → `Logs/Ending_*.png`, through the player's own camera. The road outside is `FullGameBuilder.Courtyard`, switched on by `EndingScenery`; it is built for that one view (the player is walked about nine metres along it). The last picture, the corridor by day with a new missing notice, is `FullGameBuilder.Morning`. `SpotProbe.EndingDraft` renders both without a rebuild.
+**The ending**: `AfterHours.Editor.SpotProbe.Ending` (`-quit`) → `Logs/Ending_*.png`, through the player's own camera. The road outside is `FullGameBuilder.Courtyard`, switched on by `EndingScenery`; it is built for that one view (the player is walked about nine metres along it; `Ending_2_where_he_stops.png` is the end of the walk). Things left by the road (motorcycles, food cart, spirit house) are Meshy models; leaves and grass are `Cut_*` prints, which `UniversityProps` imports with alpha clipping. The last picture, the corridor by day with a new missing notice, is `FullGameBuilder.Morning`. `SpotProbe.EndingDraft` renders both without a rebuild.
+
+**The two hidden codes** (`HiddenCodes`, drawn anew for each game and kept in the checkpoint): nothing in the game writes them down.
+- Key cabinet (floor 5): three burnt demonstration resistors, one colour band left on each, on floors 2 and 5 (two places for each). The colour chart hangs in a floor 2 classroom.
+- Server cabinet (floor 3): three digits blinked in Morse by a red lamp at the dead end of the corridor on floors 2, 3 and 5 (`MorseLamp`). The Morse chart hangs in the computer lab.
+- The "417" in blue pen on the newspaper is the *old* key code and is deliberately wrong.
+
+**The ghost outside the chases** (`GhostSightings`): his back going round a corner (H15, certain the first time up the side corridor of floor 5), a far figure, a face behind the glass. `GhostEncounterDirector` paces the patrols by story stage. `SliceGhost` hears (footsteps, doors, the microphone), remembers, searches and looks under desks, so almost every desk is a hiding place (`Hideable` in the builder).
+
+**The microphone** (`SliceMicrophone`): opens every microphone in the machine and uses the loudest; each `Ear` learns the noise of the room. M toggles it, V is the noise key without one. `DocumentInspectCheck` tests the ear with made-up sound and the aim assist (`SlicePlayer.Aim`, `SliceInteractable.Small`).
 
 **Scenes through the player's eyes** (`StoryScenes`): waking up (only from the menu's NEW GAME, `CampaignDirector.BeginNew`; the checks call `StartNew`, which skips it), being killed (screen `Caught`, then `Dead`) and the ending. They move only the camera, can be skipped with Space, and put back everything they moved (`undo`). His clips `Grab` and `Strangle` come from `build_professor.py` (stage `kill` renders them from the victim's eyes). While he hunts, the torch fails by itself (`HandheldBeam.Hunted`; gentler with reduced flashing) and `ghost_spotted` sounds the moment he sees the player. `AfterHours.Editor.StoryCheck.Batch` (**without** `-quit`) plays them all → `Logs/StoryCheck.txt`, `Logs/Story_*.png`. Run it after touching `StoryScenes`, `EndingScenery`, `HandheldBeam`, `ProfessorMotion` or the professor's clips.
 
-**Jump scares**: (pacing the owner asked for: the start on floor 2 is light. The thrown chair H02 is on floor 5 on the way back from the notice, and the knocking door H03 on floor 2 only answers from stage `OfficeKey`.) `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
+**Photographing him in play mode**: batch mode has no screen, so the player's camera must be given a `targetTexture` for the whole check and pictures taken at the end of `LateUpdate` (`Photographer` in `ScareCheck` and `StoryCheck`). A lone `cam.Render()` shows an old pose. His renderers share one large `localBounds` (`ProfessorModel.Create`), because the imported ones are those of the pose the FBX was saved in and made his head vanish at arm's length.
+
+**Jump scares**: they must differ: the owner does not want everything to lunge. H02 thrown chair, H04 nearer at every blackout, H14 walks past in the dark, H16 crawls across the lab aisle, H17 writes on the board and turns only his head, H18 feet in front of the hiding place. (Pacing the owner asked for: the start on floor 2 is light. The thrown chair H02 is on floor 5 on the way back from the notice, and the knocking door H03 on floor 2 only answers from stage `OfficeKey`.) `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
 
 Look at the PNGs with the Read tool before claiming something looks right.
 

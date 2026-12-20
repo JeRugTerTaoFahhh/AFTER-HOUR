@@ -93,7 +93,7 @@ namespace AfterHours.Editor
         static IEnumerator Run()
         {
             for (int i = 0; i < 5; i++) yield return null;
-            game = CampaignDirector.Instance; Time.captureDeltaTime = 1 / 30f; var wander = game.GetComponent<GhostEncounterDirector>(); wander.enabled = false;
+            game = CampaignDirector.Instance; Time.captureDeltaTime = 1 / 30f; var wander = game.GetComponent<GhostEncounterDirector>(); wander.enabled = false; game.Sightings.enabled = false;
             foreach (var z in Object.FindObjectsByType<HorrorZone>()) z.enabled = false;
             foreach (var id in new[] { "phone", "office_key" }) game.Inventory.Add(id);
             game.SetScreen(CampaignDirector.Screen.Game); yield return new WaitForSeconds(2);

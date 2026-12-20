@@ -6,6 +6,7 @@ namespace AfterHours
 {
     // The server repair: the building runs on a UPS that gives ten amps. Shut off what nobody needs, so that the four breakers on
     // the technician's note can be on together, then press the green button. One of the things to shut off is the light in the room.
+    // With power, the network cabinet asks for its administrator's code: three digits, one blinked on each floor (HiddenCodes).
     // PuzzleScreens draws it. Feedback is read on screen in Thai; keep line breaks by hand (ThaiText does not wrap).
     public class ServerPuzzle : MonoBehaviour
     {
@@ -19,6 +20,9 @@ namespace AfterHours
         public int Tripped { get; private set; } = -1;      // the breaker that has just thrown itself back, and when
         public float TrippedAt { get; private set; }
         public bool RoomLit => RecoveryRules.On(Data.breakers, RecoveryRules.RoomLight);
+        public bool Asking { get; private set; }
+        public string Typed { get; private set; } = "";
+        public bool Refused { get; private set; }
         public event Action ProgressChanged;
         public string Feedback { get; private set; } = Start0;
         const string Start0 = "เน็ตล่มเพราะอุปกรณ์เครือข่ายไม่มีไฟ\nเปิด 4 ตัวตามกระดาษโน้ตให้ครบ", Done = "เครือข่ายกลับมาแล้ว";
@@ -32,7 +36,7 @@ namespace AfterHours
             string name = RecoveryRules.Names[i]; int amps = RecoveryRules.Amps[i]; bool needed = RecoveryRules.On(RecoveryRules.Needed, i); Tripped = -1;
             if (On(i))
             {
-                Data.breakers &= ~(1 << i); Sound("click");
+                Data.breakers &= ~(1 << i); Sound("click"); if (needed) { Asking = false; Typed = ""; }
                 Feedback = needed ? "ปิด" + name + "แล้ว\nแต่ตัวนี้อยู่ในกระดาษโน้ต ต้องเปิดไว้" : "ปิด" + name + "แล้ว\nตอนนี้เหลือไฟให้ใช้อีก " + (RecoveryRules.Capacity - Load) + " แอมป์";
                 if (i == RecoveryRules.RoomLight) { ShowRoomLight(); StartCoroutine(InTheDark()); }
             }
@@ -59,8 +63,20 @@ namespace AfterHours
             if (Solved || Booting) return true;
             Sound("click"); Tripped = -1;
             if (!Complete) { Feedback = "เริ่มระบบไม่ได้\nยังขาด " + Missing(); Changed(); return false; }
-            boot = 0; Feedback = "กำลังเริ่มระบบ"; Sound("fan"); ProgressChanged?.Invoke(); return true;
+            if (!Asking) { Asking = true; Typed = ""; Refused = false; CampaignDirector.Instance.Collected.Add("pin_asked"); Feedback = "ไฟมาแล้ว แต่ตู้ขอรหัสผู้ดูแล 3 หลัก"; Changed(); }
+            return false;
         }
+        public void Type(int digit)
+        {
+            if (!Asking || Booting || Solved || Typed.Length >= 3) return;
+            Refused = false; Typed += digit; Sound("click");
+            if (Typed.Length < 3) { ProgressChanged?.Invoke(); return; }
+            var game = CampaignDirector.Instance;
+            if (Typed == game.codes.Pin) { Asking = false; boot = 0; Feedback = "กำลังเริ่มระบบ"; Sound("fan"); ProgressChanged?.Invoke(); return; }
+            // A wrong code beeps, and somebody hears it.
+            Typed = ""; Refused = true; Sound("knock"); Feedback = "รหัสผิด"; game.GetComponent<GhostEncounterDirector>()?.Attract(20); ProgressChanged?.Invoke();
+        }
+        public void Erase() { if (Asking && Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); Sound("click"); ProgressChanged?.Invoke(); } }
         void Finish()
         {
             boot = -1; Data.stage = RecoveryRules.Solved; Feedback = Done; CampaignDirector.Instance.NetworkRestored(); Changed();
@@ -86,7 +102,7 @@ namespace AfterHours
             Data = RecoveryRules.Valid(saved) ? new RecoverySnapshot { stage = saved.stage, breakers = saved.breakers, trips = saved.trips } : new RecoverySnapshot();
             if (!solved && Data.stage != RecoveryRules.Solved) Data.stage = 0;
             else { Data.stage = RecoveryRules.Solved; Data.breakers = RecoveryRules.Needed; }
-            boot = -1; Tripped = -1; Feedback = Solved ? Done : Complete ? "ครบทั้ง 4 ตัวแล้ว\nกดปุ่มเขียวเพื่อเริ่มระบบ" : Start0;
+            boot = -1; Tripped = -1; Asking = Refused = false; Typed = ""; Feedback = Solved ? Done : Complete ? "ครบทั้ง 4 ตัวแล้ว\nกดปุ่มเขียวเพื่อเริ่มระบบ" : Start0;
             ShowRoomLight(); ProgressChanged?.Invoke();
         }
         void Changed() { ProgressChanged?.Invoke(); CampaignDirector.Instance?.SaveCheckpoint(); }
@@ -95,6 +111,11 @@ namespace AfterHours
         {
             if (Booting) { boot += Time.unscaledDeltaTime; if (boot >= BootTime) Finish(); }
             var g = CampaignDirector.Instance; var k = Keyboard.current; if (g == null || g.CurrentScreen != CampaignDirector.Screen.Puzzle || k == null) return;
+            if (Asking)
+            {
+                for (int d = 0; d < 10; d++) if (k[d == 0 ? Key.Digit0 : Key.Digit1 + (d - 1)].wasPressedThisFrame || k[Key.Numpad0 + d].wasPressedThisFrame) { Type(d); break; }
+                if (k.backspaceKey.wasPressedThisFrame) Erase(); return;
+            }
             for (int i = 0; i < RecoveryRules.Count; i++) if (k[Key.Digit1 + i].wasPressedThisFrame) Toggle(i);
             if (k.enterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame) Press();
         }

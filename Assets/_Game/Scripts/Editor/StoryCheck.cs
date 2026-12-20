@@ -60,13 +60,27 @@ namespace AfterHours.Editor
 
         static void Set(string property, object value) => typeof(CampaignDirector).GetProperty(property).SetValue(game, value);
         static float length;
+        // The player's camera films all the time, as in the real game: figures no camera sees are not animated in full. Pictures of a
+        // scene are taken at the very end of LateUpdate, when his head has been turned.
+        [DefaultExecutionOrder(20000)]
+        sealed class Photographer : MonoBehaviour
+        {
+            public readonly System.Collections.Generic.Queue<string> due = new System.Collections.Generic.Queue<string>(); RenderTexture film;
+            void LateUpdate()
+            {
+                var eyes = CampaignDirector.Instance.player.view; if (film == null) film = new RenderTexture(960, 540, 24); if (eyes.targetTexture == null) eyes.targetTexture = film;
+                while (due.Count > 0) Shoot(due.Dequeue());
+            }
+        }
+        static Photographer photographer;
+        static void Filming() { if (photographer == null) photographer = new GameObject("Photographer") { hideFlags = HideFlags.DontSave }.AddComponent<Photographer>(); }
         // Photographs one scene at the given seconds until its screen closes.
         static IEnumerator Film(string name, CampaignDirector.Screen screen, float limit, float every, Action<float> each = null)
         {
-            float next = 0; length = 0;
+            float next = 0; length = 0; Filming();
             while (game.CurrentScreen == screen && length < limit)
             {
-                if (length >= next) { Shoot($"Story_{name}_{length:00.0}".Replace('.', '_')); next += every; }
+                if (length >= next) { photographer.due.Enqueue($"Story_{name}_{length:00.0}".Replace('.', '_')); next += every; }
                 each?.Invoke(length); yield return null; length += Time.deltaTime;
             }
         }
@@ -107,8 +121,9 @@ namespace AfterHours.Editor
             Must(spotted && outs >= 1 && darkest < .1f && longest < .6f && !off, $"the torch fails {outs} times in {hunted:F1} s of the hunt, dark for {longest:F2} s at most, and its switch is left alone (reduced flashing {game.ReducedFlashing})");
             Must(lit > black * 1.25f && black >= 0, $"the middle of the picture: {lit:F1} with the torch, {black:F1} without");
             Must(game.CurrentScreen == CampaignDirector.Screen.Caught, "he catches the player and the kill begins");
-            float seen = 0; yield return Film("kill", CampaignDirector.Screen.Caught, 30, .5f, t => { if (t > .3f && t < 3.3f && OnScreen(game.ghost.gameObject)) seen += Time.deltaTime; });
-            Note($"      the kill lasts {length:F1} s"); Must(seen > 2.5f, $"his face is in view for {seen:F1} s of it");
+            float seen = 0, nearest = 9, unseen = 0; var skin_ = game.ghost.GetComponentsInChildren<SkinnedMeshRenderer>(); var skull = Array.Find(game.ghost.GetComponentsInChildren<Transform>(), x => x.name == "head");
+            yield return Film("kill", CampaignDirector.Screen.Caught, 30, .5f, t => { if (t > .5f && t < 3 && !Array.TrueForAll(skin_, s => s.isVisible)) unseen += Time.deltaTime; if (t > .4f && t < 3) nearest = Mathf.Min(nearest, Vector3.Distance(skull.position, game.player.view.transform.position)); if (t > .3f && t < 3.3f && OnScreen(game.ghost.gameObject)) seen += Time.deltaTime; });
+            Note($"      the kill lasts {length:F1} s"); Must(seen > 2.5f, $"his face is in view for {seen:F1} s of it"); Must(nearest > .33f && nearest < .55f, $"face to face, not inside his head: {nearest:F2} m"); Must(unseen < .1f, $"every part of him is drawn while he holds the player (missing for {unseen:F1} s)");
             Must(game.CurrentScreen == CampaignDirector.Screen.Dead && torch.transform.parent == game.player.view.transform, "then the death screen; the phone is back in the hand"); yield return null; Shoot("Story_kill_end");
 
             // The torch without reduced flashing.
@@ -139,6 +154,7 @@ namespace AfterHours.Editor
         // The player's own view with the HUD laid over it. Returns how bright the middle of it is (0-255).
         static float Shoot(string name)
         {
+            foreach (var skin in Object.FindObjectsByType<SkinnedMeshRenderer>()) skin.forceMatrixRecalculationPerRender = true;
             var cam = game.player.view; var canvas = game.hud.GetComponentInChildren<Canvas>(); var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
             var rt = new RenderTexture(960, 540, 24); var old = cam.targetTexture; cam.targetTexture = rt;
             canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = .045f; scaler.enabled = false; scaler.enabled = true; foreach (var text in canvas.GetComponentsInChildren<UnityEngine.UI.Text>()) text.SetAllDirty();

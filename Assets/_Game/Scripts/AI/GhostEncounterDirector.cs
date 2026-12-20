@@ -5,10 +5,13 @@ namespace AfterHours
 {
     public class GhostEncounterDirector : MonoBehaviour
     {
-        public float minimumInterval=90,maximumInterval=180,minimumQuiet=40,patrolDuration=65;
+        public float minimumQuiet=35;
         public float minimumSpawnDistance=14,maximumSpawnDistance=42;
         public string Status="Waiting for H07",Refusal="";
-        [SerializeField, Min(1)] float maximumCooldown = 180;
+        // He walks the building from the moment the player has the phone. How long he stays away between two rounds and how long a
+        // round lasts, by how far the story has come: the start is light, the way out is not.
+        static (float from,float to,float round) Pace(CampaignStage s) =>
+            s<CampaignStage.OfficeKey?(45,75,38):s<CampaignStage.FloorThree?(28,52,65):s<CampaignStage.Escape?(20,42,80):(12,24,90);
         float remaining;
         static readonly Vector2[] anchors = {
             new Vector2(-43,2.5f), new Vector2(-8,2.5f), new Vector2(40,2.5f),
@@ -19,11 +22,11 @@ namespace AfterHours
         int routeFloor;
         Transform[] route;
         void Start(){remaining=minimumQuiet;route=new Transform[3];for(int i=0;i<3;i++){route[i]=new GameObject("Dynamic patrol "+i).transform;route[i].SetParent(transform,false);}}
+        // Something loud happened: he comes that much sooner.
+        public void Attract(float seconds) { remaining=Mathf.Max(3,remaining-seconds); }
         public void ResetQuiet(bool firstPatrol = false)
         {
-            float cap = Mathf.Max(minimumQuiet, maximumCooldown);
-            float earliest = Mathf.Clamp(minimumInterval, minimumQuiet, cap);
-            remaining = firstPatrol ? minimumQuiet : Random.Range(earliest, Mathf.Clamp(maximumInterval, earliest, cap));
+            var pace=Pace(CampaignDirector.Instance!=null?CampaignDirector.Instance.Stage:CampaignStage.Explore); remaining = firstPatrol ? minimumQuiet : Random.Range(pace.from,pace.to);
             ownEncounter = false;
         }
         public static bool HiddenFromPlayer(Camera camera,Vector3 point)
@@ -43,7 +46,7 @@ namespace AfterHours
         }
         void Update()
         {
-            var g=CampaignDirector.Instance;if(g==null||g.InputBlocked||g.Stage<CampaignStage.FloorThree||g.Stage>=CampaignStage.Ending)return;
+            var g=CampaignDirector.Instance;if(g==null||g.InputBlocked||g.Stage<CampaignStage.Explore||g.Stage==CampaignStage.SurviveOffice||g.Stage>=CampaignStage.Ending)return;
             if(g.GhostActive)
             {
                 if(ownEncounter&&g.ghost.DynamicPatrol&&g.CurrentFloor!=routeFloor&&g.CurrentFloor!=4&&g.ghost.State==SliceGhost.Mode.Patrol)
@@ -52,8 +55,9 @@ namespace AfterHours
             }
             if(ownEncounter){ResetQuiet();return;}
             if(g.Stage==CampaignStage.SendHelp&&!g.ChaseSurvived)return;
-            remaining-=Time.deltaTime;Status="Quiet / next attempt in "+Mathf.CeilToInt(remaining)+"s";
-            if(remaining>0||g.CurrentFloor==4)return;
+            // Noise calls him sooner.
+            remaining-=Time.deltaTime*(g.microphone!=null&&g.microphone.Loud?6:g.player.Noise>.8f?2.2f:1);Status="Quiet / next attempt in "+Mathf.CeilToInt(remaining)+"s";
+            if(remaining>0||g.CurrentFloor==4||g.horror.IsEventRunning||(g.Sightings!=null&&g.Sightings.Active))return;
             var registry=GetComponent<FloorRegistry>();if(registry!=null&&registry.OnStairs)return;
             BuildRoute(g.CurrentFloor); int seen=0,off=0,cut=0; bool lost=false;
             foreach(var anchor in anchors)
@@ -70,7 +74,7 @@ namespace AfterHours
                 // Patrol the nearest gallery junction, without tracking the player through walls.
                 route[1].position = new Vector3(Mathf.Clamp(playerNav.position.x,-45,45),point.position.y,2.5f);
                 if(g.ghost.BeginEncounter(point.position,route[1],route[0],route))
-                {g.ghost.Route(Stops(g,g.CurrentFloor,playerNav.position));g.ghost.DynamicPatrol=true;g.ghost.dynamicDuration=patrolDuration;ownEncounter=true;routeFloor=g.CurrentFloor;Status="Dynamic patrol started";return;}
+                {g.ghost.Route(Stops(g,g.CurrentFloor,playerNav.position));g.ghost.DynamicPatrol=true;g.ghost.dynamicDuration=Pace(g.Stage).round;ownEncounter=true;g.audioDirector.PlayAt("door",point.position,.4f,45);routeFloor=g.CurrentFloor;Status="Dynamic patrol started";return;}
             }
             remaining=3;Refusal=$"no spawn: {seen} in view or range, {off} off the mesh, {cut} cut off{(lost?", player off the mesh":"")} at {(g.player.Hidden?g.player.HideEntrance:g.player.transform.position):F1}";Status=Refusal;
         }

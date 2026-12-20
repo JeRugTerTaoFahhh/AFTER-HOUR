@@ -16,12 +16,14 @@ namespace AfterHours
         [Tooltip("Pictures of light scattered round a lamp; they turn to the player as they walk.")] public Transform[] halos;
         [Tooltip("The corridor some days later, with a new notice on it.")] public GameObject morningSet;
         public Transform morning, morningEnd;
+        [Tooltip("The glow of the town on everything the lamps miss.")] public Color ambient = new Color(.03f, .027f, .031f);
         float driving = -1; Camera eyes; Material[] lit;
 
         public void Begin(Camera view)
         {
             gameObject.SetActive(true); driving = -1; car.position = carFrom; eyes = view; if (lit != null) Lamps(true);
-            RenderSettings.skybox = sky; RenderSettings.fogDensity = .006f;
+            RenderSettings.skybox = sky; RenderSettings.fogDensity = .009f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = ambient;
             foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Directional) l.enabled = false;   // the moon is behind cloud here; only the lamps light him
             view.clearFlags = CameraClearFlags.Skybox; view.farClipPlane = 260;
         }

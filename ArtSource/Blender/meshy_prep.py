@@ -34,9 +34,13 @@ MODELS = {
     'FullWasteBin':    ('z', .50, 5000, 1024),
     'OfferingTray':    ('x', .42, 8000, 1024),  # left for the dead on the floor 4 landing
     'LeatherShoes':    ('y', .30, 5000, 1024),
+    # beside the campus road in the ending
+    'OldScooter':      ('z', 1.02, 14000, 1024),
+    'SpiritHouse':     ('z', 2.15, 8000, 1024),
+    'FoodCart':        ('z', 1.75, 8000, 1024),
 }
 
-NEW = ('StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'OfferingTray', 'LeatherShoes')
+NEW = ('StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'OfferingTray', 'LeatherShoes', 'OldScooter', 'SpiritHouse', 'FoodCart')
 
 
 def bounds(objs):

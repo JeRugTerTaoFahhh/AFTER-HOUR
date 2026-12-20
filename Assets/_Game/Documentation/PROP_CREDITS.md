@@ -64,6 +64,14 @@ light, with the colour, roughness and shape of the raw model baked on (`rebake` 
 | Offering tray for the dead | ArtSource/Meshy/OfferingTray/OfferingTray.glb | 2,334,132 -> 8,000 | 42 cm across |
 | Worn black leather shoes | ArtSource/Meshy/LeatherShoes/LeatherShoes.glb | 2,271,462 -> 5,000 | 30 cm long |
 
+Generated 2026-12-20 the same way for the road in the ending (132 credits together):
+
+| Model | File | Triangles | Real size |
+|---|---|---|---|
+| Old small motorcycle with basket (red; blue made from it) | ArtSource/Meshy/OldScooter/OldScooter.glb | 2,078,300 -> 14,000 | 102 cm tall |
+| Weathered spirit house with garlands | ArtSource/Meshy/SpiritHouse/SpiritHouse.glb | 1,273,702 -> 8,000 | 215 cm tall |
+| Street food cart under a tarpaulin | ArtSource/Meshy/FoodCart/FoodCart.glb | 2,798,788 -> 8,000 | 175 cm tall |
+
 ## Fonts (SIL Open Font License 1.1)
 
 Fonts are used only to draw lettering into print images (`ArtSource/Blender/prints.py` and previews); no font file ships in the game, except Sarabun Regular and Bold: the puzzle screens use them (`Assets/_Game/Resources/Fonts`, licence text beside them).

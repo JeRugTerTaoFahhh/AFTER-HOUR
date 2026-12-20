@@ -102,6 +102,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Char
+    second: {fileID: 2100000, guid: 82a2d87cdf0151a459a9b29a153dddc6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Chrome
     second: {fileID: 2100000, guid: 760fe29f281ef6548afe303a6f9b283a, type: 2}
   - first:
@@ -239,6 +244,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_LaminateWhite
     second: {fileID: 2100000, guid: d13e57580237ae247bb3952516565c52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_LampRed
+    second: {fileID: 2100000, guid: 00e893b38a8c81e4da1ffd92e5167339, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -402,6 +412,21 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_BurntResistor1
+    second: {fileID: 2100000, guid: c5ce521dc01b4cb459c244b6d04d0ae7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_BurntResistor2
+    second: {fileID: 2100000, guid: 57f25684b0c1d2e4392f68ac698e72b5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_BurntResistor3
+    second: {fileID: 2100000, guid: edc08e8615e661048a31199341a59ec0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_Calendar
     second: {fileID: 2100000, guid: 53949e6fda568464386b8f4ab09e1f17, type: 2}
   - first:
@@ -414,6 +439,21 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Chalk_2
     second: {fileID: 2100000, guid: 49b1d70936e73004b8570e83bcb5540a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Cut_Grass
+    second: {fileID: 2100000, guid: 4354e4d58a70c314fac4045f07ae7d82, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Cut_LeafLitter
+    second: {fileID: 2100000, guid: ab2bb31047e29c74d865676d2461ab19, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Cut_RainSpray
+    second: {fileID: 2100000, guid: 069c883d00c77b947b31100a8af52078, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -457,6 +497,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_LitRoom
+    second: {fileID: 2100000, guid: 9a89c31be9e25c144a339597ea389a4c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_MaintLog
     second: {fileID: 2100000, guid: 3d140ecda9aa0114697a3ff7b2ffd718, type: 2}
   - first:
@@ -474,6 +519,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Merit
     second: {fileID: 2100000, guid: 7aa1afee52200db4d9460f1d1d4b82a4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_MorseChart
+    second: {fileID: 2100000, guid: 9dc95f0f96e3a9f47a4d16fd1fd3a543, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -732,6 +782,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_ResistorChart
+    second: {fileID: 2100000, guid: fd309271fe3f4bb489dcf5e9d95a92d9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_RoadWear
+    second: {fileID: 2100000, guid: dc626d01d27882e448d59c693ebcb780, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_StudentNote
     second: {fileID: 2100000, guid: 6aa129e15d0ffcc47aa983e00d350885, type: 2}
   - first:
@@ -772,8 +832,33 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Puddle
+    second: {fileID: 2100000, guid: 102806879bfe5414680761acef714269, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Render
     second: {fileID: 2100000, guid: 8cd99cc606c2d3b4ba013a3462f7b9af, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ResistorBand1
+    second: {fileID: 2100000, guid: b0ccdb196eb1c62498e81d502c47a9c2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ResistorBand2
+    second: {fileID: 2100000, guid: e5e8ebb2ca07c1f4d884c0e06888155f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ResistorBand3
+    second: {fileID: 2100000, guid: 43fc7d41d0bc94a4584fb5e77b349a3a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_ResistorBody
+    second: {fileID: 2100000, guid: 204bcabe44a5a9042b58730ed427dedf, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -807,6 +892,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_FoodCart
+    second: {fileID: 2100000, guid: 21288dad2788c1146a79d393c959f2b6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Scan_Meshy_FullWasteBin
     second: {fileID: 2100000, guid: 1bbcb3655fee67843908c3c3762a870c, type: 2}
   - first:
@@ -834,6 +924,21 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Scan_Meshy_OfferingTray
     second: {fileID: 2100000, guid: 293115d80a95a634a876d1737c6bf427, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_OldScooter
+    second: {fileID: 2100000, guid: eb44361b707a703428a227bf0a405f6e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_OldScooter_BluePaint
+    second: {fileID: 2100000, guid: 010c1326c91aeb64e902ea58d5891aa0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Scan_Meshy_SpiritHouse
+    second: {fileID: 2100000, guid: be665f2369046794894fc978b005a296, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -123,9 +123,17 @@ PALETTE = {
     'Render':       ((.42, .41, .37), 0, .9, 0, 1, 'ground', 6.0, 1),
     'Bark':         ((.085, .062, .042), 0, .95, 0, 1, 'ground', .5, 1),
     'LeafNight':    ((.035, .070, .018), 0, 1, 0, 1, None, 1, 0),
+    'Puddle':       ((.010, .011, .013), 0, .04, 0, 1, None, 1, 0),
     'LampSodium':   ((1, .60, .26), 0, .4, 6, 1, None, 1, 0),
     'LampTube':     ((.80, .95, .92), 0, .4, 4, 1, None, 1, 0),
     'WindowLit':    ((.85, .62, .32), 0, .5, .55, 1, None, 1, 0),
+    # the burnt demonstration resistors; the game paints the surviving band (HiddenCodes)
+    'Char':         ((.016, .014, .013), 0, .96, 0, 1, 'rubber', .25, 2.0),
+    'ResistorBody': ((.62, .50, .32), 0, .55, 0, 1, 'plastic', .4, 2.4),
+    'ResistorBand1': ((.9, .9, .88), 0, .5, 0, 1, None, 1, 0),
+    'ResistorBand2': ((.9, .9, .88), 0, .5, 0, 1, None, 1, 0),
+    'ResistorBand3': ((.9, .9, .88), 0, .5, 0, 1, None, 1, 0),
+    'LampRed':      ((1, .05, .02), 0, .25, 5, 1, None, 1, 0),
     'HeadLamp':     ((.95, .97, 1), 0, .3, 8, 1, None, 1, 0),
 }
 ptex.load_real(bpy, ROOT / 'ArtSource/Downloads/ambientCG')
@@ -346,7 +354,7 @@ def make_print(name, w, h, bg, draw, ppm=1400, rough=.55, emission=0, transparen
     """Render draw(w, h) (metres, origin at the centre, +y up) to Prints/<name>.png and register AHP_Print_<name>."""
     if _ONLY and name not in _ONLY:  # quick print review: keep the existing picture, register the material only
         PRINT_SPECS[name] = (rough, emission, transparent); return
-    if name.startswith(('Poster_', 'Notice_', 'Taped_')) or name in ('Timetable', 'PatchChart'): ppm = 1180 / max(w, h)  # held up and read close
+    if name.startswith(('Poster_', 'Notice_', 'Taped_')) or name in ('Timetable', 'PatchChart', 'ResistorChart', 'MorseChart'): ppm = 1180 / max(w, h)  # held up and read close
     s = min(ppm, _PRINT_MAX / max(w, h))
     scene.render.resolution_x = max(16, round(w * s)); scene.render.resolution_y = max(16, round(h * s))
     pcam.data.ortho_scale = max(w, h); scene.camera = pcam
@@ -588,11 +596,13 @@ def handmade_part(name, at=(0, 0, 0), yaw=0.0, scale=1.0):
 # (albedo, URP metallic/smoothness, OpenGL normal), and box_uv leaves Scan_ faces on the model's own UVs.
 MESHY = ROOT / 'ArtSource/Meshy'
 SCAN_SPECS = {}
-MESHY_MATTE = {'StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'LeatherShoes'}  # cloth, plastic, leather: never metal
+MESHY_MATTE = {'StudentBackpack', 'WornOfficeChair', 'NeglectedPlant', 'GrimyMopBucket', 'FadedStool', 'FullWasteBin', 'LeatherShoes', 'SpiritHouse', 'FoodCart'}  # cloth, plastic, leather: never metal
 def meshy_recolour(px, colour):
     """The same object in another colour, made from its albedo (n x 4 floats), so wear and dirt stay where they are."""
     r, g, b = px[:, 0].copy(), px[:, 1].copy(), px[:, 2].copy(); grey = r * .3 + g * .5 + b * .2
     if colour == 'Blue': px[:, 0], px[:, 1], px[:, 2] = b * .85, g * .8 + r * .12, r * .78       # a red one: red and blue change places
+    elif colour == 'BluePaint':                                                                     # only what is red; chrome, rubber and dust stay
+        m = ((r - np.maximum(g, b)) / .10).clip(0, 1); px[:, 0], px[:, 1], px[:, 2] = r * (1 - m) + b * .55 * m, g * (1 - m) + (g * .9 + r * .10) * m, b * (1 - m) + r * .62 * m
     elif colour == 'Grey': px[:, 0], px[:, 1], px[:, 2] = (grey * 1.25 + r * .05, grey * 1.23 + g * .05, grey * 1.18)
     else: raise RuntimeError('Unknown colour ' + colour)
     px[:, :3] = px[:, :3].clip(0, 1); return px
@@ -625,6 +635,7 @@ def meshy_finish(name, mat, colour=None):
         metal, rough = px[..., 2], px[..., 1]
     else:
         metal, rough = np.zeros((h, w), np.float32), np.full((h, w), .5, np.float32)
+    if name == 'OldScooter': metal, rough = metal * .3, np.maximum(rough, .30)   # nothing bright to mirror out there at night
     if name in MESHY_MATTE: metal, rough = np.zeros_like(metal), np.maximum(rough, .42)
     out = bpy.data.images.new(f'AHP_{key}_MS', w, h, alpha=True); out.colorspace_settings.name = 'Non-Color'
     out.pixels.foreach_set(np.ascontiguousarray(np.dstack([metal, metal, metal, 1 - rough]), dtype=np.float32).ravel())
@@ -700,20 +711,43 @@ def finish(prop, keep=(), body_name=None):
 
 # ================================================================ props
 # --- Outside the east exit, seen once, at the end: the campus road at night. Light models: they are looked at from 8 m and more.
-def campus_road():
-    """10 m of road: asphalt, kerbs painted red and white (no stopping), gutter grates, a paved path and grass on both sides. Runs along Y."""
+def cards(name, quads, mat):
+    """Many flat pictures in one mesh: quads is a list of (centre, half across, half up)."""
+    vs, fs = [], []
+    for c, u, v in quads:
+        k = len(vs); vs += [c - u - v, c + u - v, c + u + v, c - u + v]; fs.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs); uv = me.uv_layers.new(name='UVMap')
+    for i in range(len(fs)):
+        for j, t in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[i * 4 + j].uv = t
+    return link(name, me, mat)
+
+
+def campus_road(prop='CampusRoad', seed=12):
+    """10 m of road: worn asphalt, kerbs painted red and white (no stopping), gutter grates, a paved path and grass on both sides. Runs along Y."""
+    rnd = random.Random(seed); flat = lambda x, y, z, a, sx, sy: (Vector((x, y, z)), Vector((math.cos(a) * sx, math.sin(a) * sx, 0)), Vector((-math.sin(a) * sy, math.cos(a) * sy, 0)))
     box('Asphalt', (0, 0, -.05), (7, 10, .1), 'Asphalt', 0)
+    cards('Wear', [flat(0, 0, .004, 0 if seed == 12 else math.pi, 3.5, 5)], 'Print_RoadWear')
     for s in (-1, 1):
-        for k in range(5): box('Kerb', (s * 3.6, -4 + k * 2, .03), (.2, 1.985, .24), 'KerbRed' if k % 2 else 'KerbWhite', .02, 2)
+        for k in range(5):   # no two kerb stones sit quite alike
+            box('Kerb', (s * (3.6 + rnd.uniform(-.012, .012)), -4 + k * 2, .03 + rnd.uniform(-.014, .010)), (.2, 1.97, .24), 'KerbRed' if k % 2 else 'KerbWhite', .03, 2, rot=(rnd.uniform(-.008, .008), rnd.uniform(-.03, .03), rnd.uniform(-.006, .006)))
         box('Gutter', (s * 3.38, 0, .004), (.26, 10, .01), 'Paving', 0); box('Grate', (s * 3.38, 1.4, .011), (.24, .5, .012), 'SteelBlack', 0)
-        for k in range(8): box('Paver', (s * 4.5, -4.375 + k * 1.25, .06), (1.58, 1.23, .14), 'Paving', .008, 1)
+        for k in range(8):
+            for x, w in ((4.1, .78), (4.9, .78)): box('Paver', (s * x, -4.375 + k * 1.25, .06 + rnd.uniform(-.012, .010)), (w, 1.23, .14), 'Paving', .008, 1, rot=(rnd.uniform(-.009, .009), rnd.uniform(-.012, .012), 0))
         box('Grass', (s * 15.3, 0, .02), (20, 10, .16), 'Grass', 0)
-    rnd = random.Random(12); bm = bmesh.new()
-    for _ in range(1500):   # tufts along the edge of the path, where the lamps reach
-        s = rnd.choice((-1, 1)); x = s * (5.32 + abs(rnd.gauss(0, 1.6))); y = rnd.uniform(-5, 5); h = rnd.uniform(.05, .17); a = rnd.uniform(0, 6.28); w = rnd.uniform(.008, .02)
-        vs = [bm.verts.new((x + math.cos(a) * w, y + math.sin(a) * w, .09)), bm.verts.new((x - math.cos(a) * w, y - math.sin(a) * w, .09)), bm.verts.new((x + rnd.uniform(-.05, .05), y + rnd.uniform(-.05, .05), .1 + h))]; bm.faces.new(vs)
-    me = bpy.data.meshes.new('Tufts'); bm.to_mesh(me); bm.free(); link('Tufts', me, 'Grass')
-    finish('CampusRoad')
+    tufts = []
+    for _ in range(210):
+        s = rnd.choice((-1, 1)); x = s * (5.36 + abs(rnd.gauss(0, 1.5))); a = rnd.uniform(0, 3.14); w = rnd.uniform(.13, .32); h = w * rnd.uniform(.42, .62); tufts.append((Vector((x, rnd.uniform(-5, 5), .09 + h * .92)), Vector((math.cos(a) * w, math.sin(a) * w, 0)), Vector((rnd.uniform(-.2, .2) * h, rnd.uniform(-.2, .2) * h, h))))
+    for _ in range(26):   # weeds out of the joint behind the kerb
+        s = rnd.choice((-1, 1)); a = rnd.uniform(0, 3.14); w = rnd.uniform(.05, .12); tufts.append((Vector((s * 3.72, rnd.uniform(-5, 5), .14 + w * .5)), Vector((math.cos(a) * w, math.sin(a) * w, 0)), Vector((0, 0, w * .6))))
+    cards('Tufts', tufts, 'Print_Cut_Grass')
+    leaves = [flat(s * rnd.uniform(3.1, 3.5), rnd.uniform(-4.4, 4.4), .0135 + .0004 * k, rnd.uniform(0, 6.28), .5, .5) for k in range(6) for s in (-1, 1)] + [flat(s * rnd.uniform(4.2, 5.0), rnd.uniform(-4.2, 4.2), .148, rnd.uniform(0, 6.28), rnd.uniform(.5, .9), rnd.uniform(.5, .9)) for _ in range(3) for s in (-1, 1)] + [flat(rnd.uniform(-2.6, 2.6), rnd.uniform(-4, 4), .0095, rnd.uniform(0, 6.28), .9, .9) for _ in range(2)]
+    cards('Litter', leaves, 'Print_Cut_LeafLitter')
+    for s, y, L in ((1, -2.6, 1.5), (-1, 2.9, 1.1)):   # rain left standing in the gutter
+        pts = []
+        for k in range(26):
+            a = k / 26 * 2 * math.pi; r = 1 + .25 * math.sin(a * 3 + seed) + .14 * math.sin(a * 5 + 1); pts.append((min(3.47, 3.22 + math.cos(a) * .34 * r), y + math.sin(a) * L * r))
+        slab('Puddle', [(s * px, py) for px, py in (pts if s > 0 else pts[::-1])], .0105, .0118, 'Puddle', 0)
+    finish(prop)
 
 
 def campus_forecourt():
@@ -745,13 +779,12 @@ def rain_tree(prop, seed):
         tips += [p[3], p[2]]
         for _ in range(3):
             b = a + rnd.uniform(-.9, .9); r = rnd.uniform(2.6, 5.4); q = (math.cos(b) * r, math.sin(b) * r, rnd.uniform(5.2, 7.2)); cyl('Twig', p[2], q, .05, 'Bark', 5, .015); tips.append(q)
-    bm = bmesh.new()
+    sprays = []
     for tx, ty, tz in tips:
-        for _ in range(135):
-            x, y, z = tx + rnd.gauss(0, .95), ty + rnd.gauss(0, .95), tz + .35 + rnd.gauss(0, .34)
-            d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, .5))).normalized(); e = d.cross(Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)))).normalized(); L, W = rnd.uniform(.16, .36), rnd.uniform(.06, .14); c = Vector((x, y, z))
-            bm.faces.new([bm.verts.new(c - d * L), bm.verts.new(c + e * W), bm.verts.new(c + d * L), bm.verts.new(c - e * W)])
-    me = bpy.data.meshes.new('Leaves'); bm.to_mesh(me); bm.free(); link('Leaves', me, 'LeafNight')
+        for _ in range(64):   # whole sprays of leaves, near level as the tree holds them, drooping at the ends
+            near = lambda s: max(-1.7 * s, min(1.7 * s, rnd.gauss(0, s))); c = Vector((tx + near(.95), ty + near(.95), tz + .35 + near(.34))); a = rnd.uniform(0, 6.28); size = rnd.uniform(.2, .4); dip = rnd.uniform(-.75, .35); tip_ = rnd.uniform(-.5, .5)
+            v = Vector((math.cos(a), math.sin(a), dip)).normalized(); u = Vector((-math.sin(a), math.cos(a), tip_)); u = (u - v * u.dot(v)).normalized(); sprays.append((c, u * size, v * size))
+    cards('Leaves', sprays, 'Print_Cut_RainSpray')
     finish(prop)
 
 
@@ -788,12 +821,14 @@ def barrier_arm():
 
 def campus_block():
     """Five-storey teaching block, 44 m wide, for the distance: bays, sun ledges, dark windows, three rooms with a light on."""
-    W, D, F = 44, 12, 3.5; lit = {(2, 3), (4, 8), (1, 10), (3, 0), (1, 1)}
+    W, D, F = 44, 12, 3.5; lit = {(2, 3), (1, 9), (3, 1)}
     box('Body', (0, -D / 2, F * 2.5), (W, D - .6, F * 5), 'Render', 0); box('Parapet', (0, -D / 2, F * 5 + .4), (W + .6, D + .4, .9), 'Render', 0); box('Tank room', (9, -D / 2, F * 5 + 2), (6, 5, 2.6), 'Render', 0)
     for f in range(5):
         box('Ledge', (0, .25, f * F + .1), (W, 1.2, .2), 'Render', 0)
         for b in range(11):
-            x = -20 + b * 4; box('Window', (x, -.26, f * F + 1.95), (3.1, .1, 1.5), 'WindowLit' if (f, b) in lit else 'GlassDark', 0)
+            x = -20 + b * 4
+            if (f, b) in lit: printed('Lit room', 'LitRoom', (x, -.2, f * F + 1.95), 3.1, 1.5)
+            else: box('Window', (x, -.26, f * F + 1.95), (3.1, .1, 1.5), 'GlassDark', 0)
             for m in (-.75, .75): box('Mullion', (x + m, -.18, f * F + 1.95), (.06, .06, 1.5), 'SteelGrey', 0)
     for f in (1, 2, 4):   # tubes left on along the galleries
         for b in range(f % 3, 11, 3): box('Tube', (-20 + b * 4, .35, f * F - .03), (1.1, .07, .05), 'LampTube', 0)
@@ -825,6 +860,34 @@ def pickup_truck():
         box('Lamps', (s * .68, 2.6, .82), (.34, .08, .18), 'HeadLamp', .03, 3); box('Mirror', (s * 1.02, .95, 1.22), (.18, .1, .16), 'PlasticBlack', .02)
         for y in (1.62, -1.6): cyl('Tyre', (s * .72, y, .37), (s * .95, y, .37), .37, 'Rubber', 20)
     finish('PickupTruck', keep=('Lamps',))
+
+
+def old_scooter(prop, colour=None):
+    """A small step-through motorcycle left for the night, on its side stand. Origin under the middle of it, front towards +Y."""
+    if not meshy_part('OldScooter', yaw=90, colour=colour): raise RuntimeError('ArtSource/Meshy/OldScooter is missing')
+    finish(prop)
+
+
+def spirit_house():
+    """The campus spirit house on its pillar, with a string of red bulbs that somebody lights every evening."""
+    if not meshy_part('SpiritHouse'): raise RuntimeError('ArtSource/Meshy/SpiritHouse is missing')
+    for k in range(9):
+        t = k / 8; x = -.40 + .80 * t; z = 1.60 - .10 * math.sin(t * math.pi)
+        o = cyl('Glow', (x, .43, z), (x, .43, z + .035), .011, 'LampRed', 8)
+    tube('Flex', [(-.40 + .1 * k, .43, 1.64 - .10 * math.sin(k / 8 * math.pi)) for k in range(9)], .004, 'CableBlack', 0, 4)
+    finish('SpiritHouse', keep=('Glow',))
+
+
+def food_cart():
+    """A food cart tied up under its tarpaulin until the morning."""
+    if not meshy_part('FoodCart'): raise RuntimeError('ArtSource/Meshy/FoodCart is missing')
+    finish('FoodCart')
+
+
+def traffic_cone():
+    """Orange cone with a reflective band, faded and dirty."""
+    box('Foot', (0, 0, .02), (.36, .36, .04), 'Rubber', .015, 2); cyl('Cone', (0, 0, .04), (0, 0, .70), .125, 'PlasticOrange', 24, .026); cyl('Band', (0, 0, .36), (0, 0, .50), .0745, 'KerbWhite', 24, .054)
+    finish('TrafficCone')
 
 
 # --- Lecture chair: black steel tube frame, blue polypropylene shell, right-hand writing tablet, wire book rack.
@@ -1930,6 +1993,57 @@ def office_key():
     finish('OfficeKey')
 
 
+def demo_resistor(left):
+    """A lecture-hall model of a five-band resistor, 27 cm long, on two wire legs and a wooden base: out of a burnt laboratory. Only band
+    number <left> still shows a colour. The first band is at +X, which is the left for somebody looking at the front (+Y)."""
+    from mathutils import noise
+    seed = Vector((left * 7.3, left * 3.1, 0)); cz = .083; L = .104
+    def radius(x):
+        a = abs(x); bulge = .5 - .5 * math.cos(math.pi * min(1, max(0, (a - .055) / .022))); end = max(0, (a - .092) / (L - .092))
+        return (.0225 + .0055 * bulge) * math.sqrt(max(.02, 1 - end ** 2.4))
+    # Vertical loops fall exactly on the edges of the bands, so the paint has clean sides and only the fire has ragged ones.
+    bands = ((.080, 1), (.044, 2), (.018, 3), (-.008, 4), (-.080, 5)); half = .0062; cuts = sorted({s * L for s in (-1, 1)} | {x + s * half for x, _ in bands for s in (-1, 1)})
+    xs = [cuts[0]]
+    for a, b in zip(cuts, cuts[1:]):
+        n = max(1, round((b - a) / .0048)); xs += [a + (b - a) * (k + 1) / n for k in range(n)]
+    seg = 34; bm = bmesh.new(); rings = []
+    for x in xs:
+        ring = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg; r = radius(x); p = Vector((x, math.cos(a) * r, math.sin(a) * r)); r += .0007 * noise.noise(p * 90 + seed)   # blistered
+            ring.append(bm.verts.new((x, math.cos(a) * r, cz + math.sin(a) * r)))
+        rings.append(ring)
+    names = [f'Print_BurntResistor{left}', 'Char', f'ResistorBand{left}']; uvs = bm.loops.layers.uv.new('UVMap')
+    for i in range(len(xs) - 1):
+        for k in range(seg):
+            f = bm.faces.new((rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k])); f.smooth = True
+            c = f.calc_center_median(); p = Vector((c.x, c.y, c.z - cz)); band = next((n for x, n in bands if abs(c.x - x) < half), 0)
+            f.material_index = 2 if band == left else 0
+            for lp, (a, b) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))): lp[uvs].uv = ((xs[a] / L + 1) / 2, (b / seg + .5) % 1 if b < seg else (.5 if k != seg - 1 else (k / seg + .5) % 1 + 1 / seg))
+    for ring in (rings[0], rings[-1]): bm.faces.new(ring).material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('Body'); bm.to_mesh(me); bm.free()
+    for n in names: me.materials.append(MATS[n])
+    link('Body', me)
+    for s in (-1, 1): tube('Leg', [(s * .100, 0, cz), (s * .128, 0, cz), (s * .128, 0, .016)], .0024, 'Stainless' if s == left % 2 * 2 - 1 else 'Char', .012, 8)
+    outline = [(-.148, -.036), (.148, -.036), (.148, .036), (-.148, .036)]
+    if left == 2: outline = [(-.148, -.036), (.148, -.036), (.148, .010), (.141, .017), (.133, .019), (.127, .030), (.118, .036), (-.148, .036)]   # a corner broken off
+    slab('Base', outline, 0, .018, 'WoodVeneer', .0015)
+    slab('Scorched edge', [(x * 1.002, y * 1.004) for x, y in ((-.148, -.036), (-.052 + left * .02, -.036), (-.075, -.020), (-.092, -.024), (-.110, .004), (-.131, .010), (-.148, .022))], -.0002, .0183, 'Char', 0)
+    finish(f'DemoResistor{left}')
+
+
+def signal_lamp():
+    """Round red bulkhead lamp behind a wire guard, the cable running up the wall. Origin at the wall plane, lamp centre."""
+    cyl('Base', (0, 0, 0), (0, .034, 0), .082, 'SteelGrey', 28); cyl('Rim', (0, .030, 0), (0, .044, 0), .074, 'Rubber', 28)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=.062)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -.001], context='VERTS'); me = bpy.data.meshes.new('Lens'); bm.to_mesh(me); bm.free()
+    me.transform(Matrix.Translation((0, .042, 0)) @ Matrix.Rotation(-math.pi / 2, 4, 'X')); link('Lens', me, 'LampRed', True)
+    for a in (0, math.pi / 3, -math.pi / 3):
+        m = Matrix.Rotation(a, 4, 'Y'); tube('Guard', [m @ Vector(p) for p in ((-.077, .036, 0), (-.066, .086, 0), (-.030, .114, 0), (.030, .114, 0), (.066, .086, 0), (.077, .036, 0))], .0026, 'Chrome', .03, 6)
+    cyl('Conduit', (0, .014, .078), (0, .014, .64), .009, 'PlasticWhite', 10); box('Saddle', (0, .014, .34), (.028, .028, .012), 'PlasticWhite', .002)
+    finish('SignalLamp', keep=('Lens',))
+
+
 def newspaper():
     """Three folded copies of the old daily lying flat, front page up, the top of the page towards +Y (handmade model,
     ArtSource/Handmade/src/newspaper_stack.py). The player can turn it over, so the underside carries the back page."""
@@ -2120,11 +2234,11 @@ class_door(); phone(); wall_fan(); plastic_stool('StoolRed', 'PlasticRed'); plas
 for _prop, _model in (('OfferingTray', 'OfferingTray'), ('LeatherShoes', 'LeatherShoes')):
     if not meshy_part(_model): raise RuntimeError('ArtSource/Meshy/' + _model + ' is missing')
     finish(_prop)
-key_cabinet(); key_cabinet_door(); office_key(); newspaper(); open_notebook()
+key_cabinet(); key_cabinet_door(); office_key(); demo_resistor(1); demo_resistor(2); demo_resistor(3); signal_lamp(); newspaper(); open_notebook()
 folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
 projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
-campus_road(); campus_forecourt(); campus_gate(); rain_tree('RainTree', 5); rain_tree('RainTreeB', 23); street_lamp(); guard_booth(); barrier_arm(); campus_block(); power_line(); pickup_truck()
+campus_road(); campus_road('CampusRoadB', 31); old_scooter('OldScooter'); old_scooter('OldScooterBlue', 'BluePaint'); spirit_house(); food_cart(); traffic_cone(); campus_forecourt(); campus_gate(); rain_tree('RainTree', 5); rain_tree('RainTreeB', 23); street_lamp(); guard_booth(); barrier_arm(); campus_block(); power_line(); pickup_truck()
 corridor_bench(); folding_table(); locker_bank(); carton('Carton', .45, .35, .3); carton('CartonOpen', .5, .38, .32, True); mop_bucket(); fire_door()
 scanned('WetFloorSign', 'WetFloorSign_01'); scanned('WallClock', 'wall_clock', wall=True)
 scanned('PlasticChair', 'SchoolChair_01')
@@ -2159,7 +2273,7 @@ def lift(prop):
     if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
     if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'TapedA4Torn', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
     if prop in ('WallFan', 'ShrineShelf'): return 2.0
-    if prop in ('FireAlarm', 'ElectricPanel'): return 1.4
+    if prop in ('FireAlarm', 'ElectricPanel', 'SignalLamp'): return 1.4
     return 0
 for i, (prop, objs, tris) in enumerate(EXPORTED):
     off = Vector(((i % 8) * 2.6, (i // 8) * -3.0, lift(prop)))

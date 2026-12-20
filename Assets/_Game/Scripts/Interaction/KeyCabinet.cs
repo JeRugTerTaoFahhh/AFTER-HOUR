@@ -2,12 +2,11 @@ using UnityEngine;
 namespace AfterHours
 {
     // The steel key box outside the Electrical Department office. A three-wheel combination lock keeps the spare
-    // office key inside; the code is the number of the lab where the fire happened (the key log and the newspaper).
+    // office key inside; HiddenCodes holds the code.
     public class KeyCabinet : MonoBehaviour
     {
         public Transform door;
         [Tooltip("Signed swing in degrees about the hinge; the builder picks the sign that opens outward.")] public float openAngle = 100;
-        public string code = "417";
         public Collider doorCollider;
         public bool IsOpen { get; private set; }
         float t;

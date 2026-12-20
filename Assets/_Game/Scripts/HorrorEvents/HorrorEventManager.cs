@@ -50,18 +50,10 @@ namespace AfterHours
                     yield return new WaitForSeconds(.35f);
                     yield return FaceInScreen(b); yield return TorchCut(.4f); break;
                 case "H04":
-                    // Corridor, floor 5: the torch blinks and he is standing a few steps ahead; then he is right there, and gone.
-                    if(b?.shadow==null) break;
-                    yield return TorchCut(.12f);
-                    StandAhead(b.shadow.transform,2.3f); b.shadow.SetActive(true);
-                    game.audioDirector.PlayScare("sting",1); game.Caption("[Someone is standing there.]");
-                    yield return Hold(b.shadow.transform,1.3f,.5f);
-                    yield return Lunge(b.shadow.transform,.95f,.16f);
-                    yield return TorchCut(.45f);
-                    b.shadow.SetActive(false); break;
+                    yield return NearerEveryTime(b); break;
                 case "H06":
                     // Behind the glass of the classroom door, face to the pane.
-                    if(b?.shadow!=null) { Face(b.shadow.transform,game.player.transform.position); b.shadow.SetActive(true); }
+                    if(b?.shadow!=null) { Face(b.shadow.transform,game.player.transform.position); AtGlass(b.shadow,new Vector3(b.shadow.transform.position.x,b.shadow.transform.position.y+ProfessorGaze.PaneHeight,BuildingLayout.CorridorNorth),.2f); b.shadow.SetActive(true); }
                     game.audioDirector.PlayScare("sting",1);
                     game.Caption("[Someone is standing behind the glass.]");
                     yield return new WaitForSeconds(1.2f);
@@ -90,12 +82,97 @@ namespace AfterHours
                     game.audioDirector.PlayLockedDoor(position); break;
                 case "H13": yield return BehindYou(b); break;
                 case "H14": yield return LightsTowardYou(b); break;
+                case "H16": yield return AcrossTheAisle(b); break;
+                case "H17": yield return AtTheBoard(b); break;
+                case "H18": yield return FeetAtTheDesk(b,position); break;
             }
             running.Remove(id);
+        }
+        // Everything that lights the corridor goes out at once: the tubes near the player and the torch. The green exit boxes stay.
+        IEnumerator AllDark(float seconds,System.Action meanwhile)
+        {
+            var player=CampaignDirector.Instance.player; var torch=player.flashlight; var off=new List<Light>();
+            foreach(var l in FindObjectsByType<Light>()) if(l.enabled&&l.type!=LightType.Directional&&!l.name.StartsWith("Practical")&&Vector3.Distance(l.transform.position,player.transform.position)<24) { off.Add(l); l.enabled=false; }
+            CampaignDirector.Instance.audioDirector.PlayAt("click",player.transform.position+Vector3.up*2.8f,.9f,30);
+            yield return new WaitForSeconds(seconds*.5f); meanwhile?.Invoke(); if(torch!=null&&off.Contains(torch)) torch.enabled=false; yield return new WaitForSeconds(seconds*.5f);
+            foreach(var l in off) if(l!=null&&!permanentlyOff.Contains(l)) l.enabled=true;
+        }
+        // H04. Far down the corridor somebody stands with his head bowed. The light fails, and he is nearer. It fails again. He is never seen to move.
+        IEnumerator NearerEveryTime(EventBinding b)
+        {
+            if(b?.shadow==null) yield break; var game=CampaignDirector.Instance; var audio=game.audioDirector; var who=b.shadow.transform; audio.DuckAmbience=true;
+            float[] gaps={10.5f,5.6f,2.1f};
+            for(int i=0;i<gaps.Length;i++)
+            {
+                if(Room(gaps[i])<1.7f) break;   // run into a wall: no room for him in front of them
+                int n=i; yield return AllDark(i==0?.3f:.42f,()=>{ StandAhead(who,gaps[n]); b.shadow.SetActive(true); });
+                if(i==0) { audio.PlayAt("breath",who.position+Vector3.up*1.5f,.8f,30); game.Caption("[Someone is standing there.]"); }
+                else if(i==1) { audio.PlayScare("impact",.5f,false); game.Caption("[He is nearer.]"); }
+                else audio.PlayScare("sting",1);
+                yield return Hold(who,i==2?1.6f:2.6f,i==2?.8f:1.5f);
+            }
+            yield return AllDark(1.1f,()=>b.shadow.SetActive(false)); audio.DuckAmbience=false;
+        }
+        // H16. On all fours across the middle aisle of the computer lab, from bench to bench, faster than anything that shape should move.
+        public const float CrawlFrom=-7.2f, CrawlTo=-1.4f, CrawlZ=10.75f;
+        IEnumerator AcrossTheAisle(EventBinding b)
+        {
+            if(b?.shadow==null) yield break; var game=CampaignDirector.Instance; var audio=game.audioDirector; var who=b.shadow.transform; float y=who.position.y;
+            audio.DuckAmbience=true; audio.PlayAt("chair_drag",new Vector3(CrawlFrom,y+.3f,CrawlZ),.8f,20); yield return new WaitForSeconds(.55f);
+            who.SetPositionAndRotation(new Vector3(CrawlFrom,y,CrawlZ),Quaternion.Euler(0,90,0)); who.GetComponent<ProfessorGaze>()?.Forget(); b.shadow.SetActive(true); var motion=b.shadow.GetComponent<ProfessorMotion>(); if(motion!=null) motion.Act("Crawl");
+            game.Caption("[Something runs across the aisle on its hands.]"); float slap=0, pause=0; bool stopped=false;
+            while(who.position.x<CrawlTo)
+            {
+                yield return null; if(game.WorldFrozen) continue;
+                // Halfway over it stops for a blink, as if it had noticed the light.
+                if(!stopped&&who.position.x>(CrawlFrom+CrawlTo)*.5f) { pause+=Time.deltaTime; if(motion!=null) motion.Rate=0; if(pause>.55f) { stopped=true; if(motion!=null) motion.Rate=1; audio.PlayScare("impact",.6f,false); } continue; }
+                who.position+=Vector3.right*(3.3f*Time.deltaTime); slap+=Time.deltaTime; if(slap>.13f) { slap=0; audio.PlayAt("step",who.position,.8f,18); }
+            }
+            if(motion!=null) motion.Act(null); b.shadow.SetActive(false); audio.PlayAt("chair_crash",new Vector3(CrawlTo+1,y+.4f,CrawlZ),.5f,22); yield return new WaitForSeconds(1); audio.DuckAmbience=false;
+        }
+        // H17. He writes on the board. The light finds him, the chalk stops, and then only his head turns round.
+        IEnumerator AtTheBoard(EventBinding b)
+        {
+            if(b?.shadow==null) yield break; var game=CampaignDirector.Instance; var audio=game.audioDirector; var who=b.shadow.transform; var gaze=who.GetComponent<ProfessorGaze>(); gaze.Forget(); b.shadow.SetActive(true);
+            var motion=b.shadow.GetComponent<ProfessorMotion>(); if(motion!=null) motion.Act("Write"); var hand=who.position+Vector3.up*1.6f; game.Caption("[Chalk on a blackboard.]"); float tap=0, lit=0, waited=0;
+            while(lit<1.1f&&waited<14)
+            {
+                yield return null; if(game.WorldFrozen) continue; waited+=Time.deltaTime; tap-=Time.deltaTime; if(tap<=0) { tap=Random.Range(.09f,.34f); audio.PlayAt("click",hand,Random.Range(.35f,.7f),14); }
+                var gap=who.position-game.player.transform.position; gap.y=0; if(gap.magnitude>12) { if(motion!=null) motion.Act(null); b.shadow.SetActive(false); game.Events.Remove("H17"); yield break; }   // they never went in: another time
+                if(Looking(hand,gap.magnitude<3?60:24)&&!Physics.Linecast(game.player.view.transform.position,hand,~0,QueryTriggerInteraction.Ignore)) lit+=Time.deltaTime;
+            }
+            audio.DuckAmbience=true; if(motion!=null) motion.Rate=0; yield return new WaitForSeconds(1.2f);
+            gaze.eyes=game.player.view.transform; audio.PlayAt("breath",hand,1,16); game.Caption("[Only his head turns round.]");
+            for(float t=0;t<1.9f;t+=Time.deltaTime) { float p=t/1.9f; gaze.twist=Mathf.Clamp01(Mathf.SmoothStep(0,1,p)+.02f*Mathf.Sin(p*60)*(1-p)); yield return null; }
+            gaze.twist=1; audio.PlayScare("sting",.8f); yield return new WaitForSeconds(.9f);
+            yield return AllDark(.9f,()=>{ gaze.Forget(); if(motion!=null) { motion.Rate=1; motion.Act(null); } b.shadow.SetActive(false); }); audio.DuckAmbience=false;
+        }
+        // H18. The patrol has gone by and it is quiet. Then a pair of shoes stops in front of the desk, and he bends down.
+        IEnumerator FeetAtTheDesk(EventBinding b,Vector3 entrance)
+        {
+            var game=CampaignDirector.Instance; if(b?.shadow==null) yield break; yield return new WaitForSeconds(3.5f);
+            if(!game.player.Hidden||game.GhostActive) { game.Events.Remove("H18"); yield break; }
+            var audio=game.audioDirector; var who=b.shadow.transform; var under=game.player.transform.position; var out_=entrance-under; out_.y=0; if(out_.sqrMagnitude<.1f) out_=Vector3.forward; out_.Normalize();
+            float y=BuildingLayout.Y(game.CurrentFloor); Vector3 stand=new Vector3(under.x,y,under.z)+out_*1.25f, from=stand+Vector3.Cross(Vector3.up,out_)*2.4f; var gaze=who.GetComponent<ProfessorGaze>(); gaze.Forget();
+            audio.DuckAmbience=true; game.Caption("[Shoes. Right outside.]"); who.position=from; b.shadow.SetActive(true);
+            for(float t=0, foot=0;t<3.2f;t+=Time.deltaTime) { var last=who.position; who.position=Vector3.Lerp(from,stand,t/3.2f); Face(who,who.position+(stand-from)); foot+=(who.position-last).magnitude; if(foot>.6f) { foot=0; audio.PlayAt("step",who.position,.9f,12); } yield return null; }
+            for(float t=0;t<.7f;t+=Time.deltaTime) { who.rotation=Quaternion.RotateTowards(who.rotation,Quaternion.LookRotation(-out_),180*Time.deltaTime); yield return null; }
+            Face(who,under); float seen=0; for(float t=0;t<7&&seen<.9f&&game.player.Hidden;t+=Time.deltaTime) { if(Looking(stand+Vector3.up*.5f,40)) seen+=Time.deltaTime; yield return null; }
+            var motion=b.shadow.GetComponent<ProfessorMotion>();
+            if(game.player.Hidden&&seen>0)
+            {
+                if(motion!=null) motion.Act("Peer"); audio.PlayAt("breath",stand+Vector3.up*.8f,1,8); yield return new WaitForSeconds(1.05f); audio.PlayScare("sting",.9f); game.Caption("[He looks under the desk.]"); yield return new WaitForSeconds(.9f);
+            }
+            yield return AllDark(1,()=>{ if(motion!=null) motion.Act(null); b.shadow.SetActive(false); }); audio.DuckAmbience=false;
         }
         static void StareAt(GameObject who,Transform eyes)
         {
             var gaze=who.GetComponent<ProfessorGaze>(); if(gaze==null) gaze=who.AddComponent<ProfessorGaze>(); gaze.eyes=eyes;
+        }
+        // His face right behind a pane of glass.
+        static ProfessorGaze AtGlass(GameObject who,Vector3 pane,float behind)
+        {
+            var gaze=who.GetComponent<ProfessorGaze>(); gaze.eyes=CampaignDirector.Instance.player.view.transform; gaze.pressed=true; gaze.pane=pane; gaze.behind=behind; return gaze;
         }
         static bool Looking(Vector3 at,float within)
         {
@@ -161,14 +238,8 @@ namespace AfterHours
             if(seen)
             {
                 audio.PlayScare("sting",1); game.Caption("[He is standing right behind you.]");
-                yield return Hold(who,1.2f,.4f);
-                // He comes into the middle of their view, whichever way they are facing, and stays there long enough to be seen.
-                var from=who.position;
-                for(float t=0;t<.5f;t+=Time.deltaTime)
-                {
-                    var ahead=game.player.view.transform.forward; ahead.y=0; var at=player.position+ahead.normalized*.98f; at.y=from.y;
-                    who.position=Vector3.Lerp(from,at,Mathf.SmoothStep(0,1,t/.16f)); Face(who,player.position); yield return null;
-                }
+                // He does not move. That he is there is enough; the next moment he is not.
+                yield return Hold(who,1.6f,1.1f);
                 yield return TorchCut(.45f);
             }
             b.shadow.SetActive(false); yield return new WaitForSeconds(1.2f); Switch(lamps,lit); audio.DuckAmbience=false;
@@ -209,8 +280,8 @@ namespace AfterHours
             }
             if(seen)
             {
-                var lit=Switch(b.lights,null); var inside=stand+Vector3.forward*.9f; who.position=inside; Face(who,game.player.transform.position); who.GetComponent<ProfessorGaze>().pressed=true; b.shadow.SetActive(true);
-                for(float t=0;t<.1f;t+=Time.deltaTime) { who.position=Vector3.Lerp(inside,stand,t/.1f); yield return null; }
+                var lit=Switch(b.lights,null); var inside=stand+Vector3.forward*.9f; who.position=inside; Face(who,game.player.transform.position); var gaze=AtGlass(b.shadow,new Vector3(door.x,leaf.position.y+.5f,leaf.position.z),1); b.shadow.SetActive(true);
+                for(float t=0;t<.1f;t+=Time.deltaTime) { gaze.behind=Mathf.Lerp(1,.15f,t/.1f); who.position=Vector3.Lerp(inside,stand,t/.1f); yield return null; }
                 who.position=stand; audio.PlayScare("sting",1); game.Caption("[His face hits the glass.]");
                 for(int i=0;i<5;i++) { audio.PlayAt("door_pound",door,1,40); yield return Shake(leaf,home,still,.24f,.028f,who,stand); }
                 yield return TorchCut(.45f); b.shadow.SetActive(false); audio.PlayLockedDoor(door);
@@ -226,7 +297,7 @@ namespace AfterHours
             {
                 float amount=size*Mathf.Exp(-t*13), swing=Mathf.Sin(t*95);
                 leaf.localPosition=home+new Vector3(0,0,amount*swing); leaf.localRotation=still*Quaternion.Euler(0,amount*swing*38,0);
-                if(who!=null) who.position=stand+new Vector3(amount*.8f*Mathf.Sin(t*61),0,Mathf.Lerp(0,.12f,Mathf.Clamp01(t/seconds)));
+                if(who!=null) { who.position=stand+new Vector3(amount*.8f*Mathf.Sin(t*61),0,Mathf.Lerp(0,.12f,Mathf.Clamp01(t/seconds))); who.GetComponent<ProfessorGaze>().behind=Mathf.Lerp(.15f,.3f,Mathf.Clamp01(t/seconds)); }
                 yield return null;
             }
             leaf.localPosition=home; leaf.localRotation=still;
@@ -260,6 +331,11 @@ namespace AfterHours
             var d=target-who.position; d.y=0; if(d.sqrMagnitude>.01f) who.rotation=Quaternion.LookRotation(d);
         }
         // Puts him on the floor straight ahead of the player, never through a wall or a piece of furniture.
+        static float Room(float distance)
+        {
+            var player=CampaignDirector.Instance.player; var ahead=player.view.transform.forward; ahead.y=0; if(ahead.sqrMagnitude<.01f) ahead=player.transform.forward;
+            return Physics.SphereCast(player.transform.position+Vector3.up*1.2f,.22f,ahead.normalized,out var hit,distance+.4f,~0,QueryTriggerInteraction.Ignore)?hit.distance-.2f:distance;
+        }
         static void StandAhead(Transform who,float distance)
         {
             var player=CampaignDirector.Instance.player; var ahead=player.view.transform.forward; ahead.y=0;
@@ -289,6 +365,15 @@ namespace AfterHours
             var player=CampaignDirector.Instance.player.transform; var away=who.position-player.position; away.y=0;
             var ahead=player.forward; if(away.sqrMagnitude<.01f||Vector3.Dot(away,ahead)<0) away=ahead;
             var at=player.position+away.normalized*distance; at.y=who.position.y; return at;
+        }
+        // For GhostSightings: the torch out for a moment, and a tube failing over somebody who is gone when it comes back.
+        public IEnumerator Blackout(float seconds) { yield return TorchCut(seconds); }
+        public IEnumerator TubeOut(Vector3 at,float seconds,System.Action unseen)
+        {
+            Light tube=null; float best=6; foreach(var l in FindObjectsByType<Light>()) if(l.enabled&&l.type!=LightType.Directional&&!l.name.StartsWith("Practical")&&l.transform.position.y>at.y+2&&l.transform.position.y<at.y+3.4f) { var d=l.transform.position-at; d.y=0; if(d.magnitude<best) { best=d.magnitude; tube=l; } }
+            var torch=CampaignDirector.Instance.player.flashlight; bool was=torch!=null&&torch.enabled; if(tube!=null) tube.enabled=false; if(torch!=null) torch.enabled=false;
+            CampaignDirector.Instance.audioDirector.PlayAt("click",at+Vector3.up*2.8f,.8f,30); yield return new WaitForSeconds(.12f); unseen(); yield return new WaitForSeconds(seconds);
+            if(torch!=null) torch.enabled=was; if(tube!=null&&!permanentlyOff.Contains(tube)) tube.enabled=true;
         }
         // The phone torch dies for a moment (fewer, slower cuts with reduced flashing). Restores the player's own on/off state.
         IEnumerator TorchCut(float off)
@@ -340,7 +425,7 @@ namespace AfterHours
             b.shadow.SetActive(false);
         }
         // Floor 3 corridor: he stands under a tube a few metres off, then the tubes die one by one towards the player. The last
-        // one, overhead, takes the torch with it; when the torch comes back he is an arm's length away.
+        // one, overhead, takes the torch with it, and in the dark he walks past.
         IEnumerator LightsTowardYou(EventBinding b)
         {
             var game=CampaignDirector.Instance; if(b?.lights==null||b.lights.Length==0) yield break;
@@ -357,14 +442,17 @@ namespace AfterHours
                 l.enabled=false; game.audioDirector.PlayAt("click",l.transform.position,.9f,30);
                 if(i<b.lights.Length-1) yield return new WaitForSeconds(.42f);
             }
-            yield return TorchCut(.8f);
-            if(b.shadow!=null)
+            // In the dark he walks up to them, past them, and on. Nothing is seen; the steps and the breath go by at arm's length.
+            var torch=game.player.flashlight; bool was=torch!=null&&torch.enabled; if(torch!=null) torch.enabled=false; if(b.shadow!=null) b.shadow.SetActive(false);
+            var audio=game.audioDirector; audio.DuckAmbience=true; game.Caption("[Footsteps. He is coming down the corridor in the dark.]");
+            var way=b.shadow!=null?b.shadow.transform.position-game.player.transform.position:Vector3.right; way.y=0; way.Normalize(); var side=Vector3.Cross(Vector3.up,way)*.55f;
+            for(float at=5.2f;at>-3.4f;at-=.85f)
             {
-                StandAhead(b.shadow.transform,1.5f); b.shadow.SetActive(true);
-                game.audioDirector.PlayScare("sting",1); game.Caption("[He is right in front of you.]");
-                yield return Hold(b.shadow.transform,1.2f,.4f); yield return Lunge(b.shadow.transform,.9f,.14f);
-                yield return TorchCut(.5f); b.shadow.SetActive(false);
+                if(torch!=null) torch.enabled=false; var foot=game.player.transform.position+way*at+side; audio.PlayAt("step",foot,Mathf.Lerp(1,.45f,Mathf.Abs(at)/5.2f),16);
+                if(Mathf.Abs(at)<.5f) { game.Caption("[A breath beside your ear.]"); audio.PlayAt("breath",foot+Vector3.up*1.55f,1,6); yield return new WaitForSeconds(1.15f); }
+                yield return new WaitForSeconds(Mathf.Abs(at)<2?.6f:.47f);
             }
+            if(torch!=null) torch.enabled=was; audio.DuckAmbience=false;
             game.Caption("[The lights flicker back on.]");
             yield return new WaitForSeconds(2.2f);
             for(int i=0;i<b.lights.Length;i++) if(b.lights[i]!=null&&!permanentlyOff.Contains(b.lights[i])) b.lights[i].enabled=state[i];
