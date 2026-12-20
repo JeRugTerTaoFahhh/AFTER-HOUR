@@ -854,6 +854,11 @@ namespace AfterHours.Editor
             if(!knockLeaf.permanentlyLocked||Vector3.Distance(knockLeaf.transform.position,knockAt+Vector3.up*1.1f)>.5f) throw new Exception("H03 needs a locked classroom door at "+knockAt);
             Bind("H03",new[]{NearestLight(roots[2],new Vector3(knockDoor,2.8f,mid))},null,knockLeaf.transform);
             Zone("H03",2,knockAt,CampaignStage.Explore,2.7f,true).answerStage=CampaignStage.OfficeKey;
+            // H19: the one fright of the first minutes. The classroom next to the start, on the way to the stairs: nobody can miss it.
+            float nextDoor=BuildingLayout.ClassroomDoor(-45+BuildingLayout.ClassroomWidth);var nextAt=new Vector3(nextDoor,0,BuildingLayout.CorridorNorth);
+            var nextLeaf=roots[2].GetComponentsInChildren<CampaignInteractable>().Where(i=>i.action==CampaignInteractable.Action.Door).OrderBy(i=>Vector3.Distance(i.transform.position,nextAt+Vector3.up*1.1f)).First();
+            if(nextLeaf.permanentlyLocked||Vector3.Distance(nextLeaf.transform.position,nextAt+Vector3.up*1.1f)>.5f) throw new Exception("H19 needs an open classroom door at "+nextAt);
+            Bind("H19",null,null,nextLeaf.transform);Zone("H19",2,nextAt,CampaignStage.Explore,6.5f);
             Bind("H05",new[]{NearestLight(roots[5],new Vector3(42,y,mid))});
             float classE=BuildingLayout.ClassroomDoor(-45+4*BuildingLayout.ClassroomWidth);
             var classroomShadow=Professor("H06 shadow",new Vector3(classE,y,4.0f),roots[5]);Bind("H06",roomLights["5_class_e"].ToArray(),classroomShadow);

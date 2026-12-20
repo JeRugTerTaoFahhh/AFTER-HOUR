@@ -50,9 +50,6 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | door_close | door_close_q3.wav | qubodup | CC0 | https://opengameart.org/content/door-open-door-close-set |
 | door_close | door_close_q4.wav | qubodup | CC0 | https://opengameart.org/content/door-open-door-close-set |
 | door | door_generic_1.wav | qubodup | CC0 | https://opengameart.org/content/door-open-door-close-set |
-| knock | knock_1.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
-| knock | knock_2.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
-| knock | knock_3.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
 | chair | chair_creak_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | chair | chair_creak_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | chair | chair_creak_k1.wav | Kenney | CC0 | https://kenney.nl/assets/rpg-audio |
@@ -82,6 +79,18 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | door_pound | door_pound_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_4.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| knock | knock_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| knock | knock_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| knock | knock_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| knock_slow | knock_slow_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| knock_slow | knock_slow_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| knock_once | knock_once_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/knock-on-a-light-door-s0374.html |
+| door_hammer | door_hammer_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html |
+| door_hammer | door_hammer_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html |
+| door_hammer | door_hammer_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html |
+| door_hammer | door_hammer_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html |
+| door_hammer | door_hammer_5.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html |
+| glass_tap | glass_tap_1.wav | DavidGreck | CC0 | https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html |
 | fan_creak | fan_creak_1.wav | DavidGreck | CC0 | https://bigsoundbank.com/small-metal-grinding-1-s0322.html |
 | fan_creak | fan_creak_2.wav | DavidGreck | CC0 | https://bigsoundbank.com/small-metal-grinding-1-s0322.html |
 | fan_crash | fan_crash_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html |

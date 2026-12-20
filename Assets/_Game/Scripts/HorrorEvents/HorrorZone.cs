@@ -31,7 +31,7 @@ namespace AfterHours
                     if(Vector3.Angle(ahead,to)<75) { game.Events.Add(eventId); game.horror.Play(eventId,transform.position); retry=15; cooldown=50; return; }
                 }
                 bool rare=done||(visited&&!ready);
-                if(cooldown<=0&&!game.GhostActive&&distance>3.6f&&distance<(rare?10:15)) { game.horror.Play(eventId+"K",transform.position); cooldown=rare?Random.Range(50f,90f):Random.Range(7f,11f); }
+                if(cooldown<=0&&!game.GhostActive&&!game.horror.IsEventRunning&&distance>3.6f&&distance<(rare?10:15)) { game.horror.Play(eventId+"K",transform.position); cooldown=rare?Random.Range(50f,90f):Random.Range(7f,11f); }
                 return;
             }
             if(distance>radius||game.Events.Contains(eventId)) return;

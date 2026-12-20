@@ -46,7 +46,8 @@ namespace AfterHours
                     game.Caption("[The classroom lights click off.]"); game.audioDirector.PlayAt("click",position,.85f); break;
                 case "H02": yield return ThrownChair(b); break;
                 case "H03": yield return BehindTheDoor(b,position+Vector3.up*1.2f); break;
-                case "H03K": game.audioDirector.PlayAt("knock",position+Vector3.up*1.2f,.85f,28); game.Caption("[Slow knocking from a locked classroom.]"); break;
+                case "H03K": game.audioDirector.PlayAt("knock_slow",position+Vector3.up*1.2f,.85f,28); game.Caption("[Slow knocking from a locked classroom.]"); break;
+                case "H19": yield return KnockBeside(b,position+Vector3.up*1.2f); break;
                 case "H08":
                     if(b?.screen!=null) b.screen.sharedMaterial=b.screenOn;
                     yield return new WaitForSeconds(.8f);
@@ -73,7 +74,7 @@ namespace AfterHours
                     yield return new WaitForSeconds(1.1f);
                     game.Caption("[Something slams against the office door from inside.]");
                     game.audioDirector.PlayScare("impact",.85f,false);
-                    for(int i=0;i<3;i++) { game.audioDirector.PlayAt("knock",position,1,30); game.audioDirector.PlayAt("knock",position+Vector3.up*.4f,1,30); yield return new WaitForSeconds(i==0?.42f:.3f); }
+                    for(int i=0;i<3;i++) { game.audioDirector.PlayAt("door_hammer",position,1,30); game.audioDirector.PlayAt("door_pound",position+Vector3.up*.4f,1,30); yield return new WaitForSeconds(i==0?.42f:.3f); }
                     game.audioDirector.PlayLockedDoor(position);
                     yield return new WaitForSeconds(1.4f);
                     game.audioDirector.PlayLockedDoor(position); break;
@@ -223,10 +224,27 @@ namespace AfterHours
             {
                 var lit=Switch(b.lights,null); audio.PlayScare("sting",.85f); game.Caption("[It wants to get out.]");
                 foreach(float gap in new[]{.2f,.17f,.15f,.2f,.5f}) { audio.PlayAt("door_pound",door,1,40); yield return Shake(leaf,home,still,gap,.034f); }
-                audio.PlayLockedDoor(door); yield return new WaitForSeconds(2.2f); audio.PlayAt("knock",door,.5f,20); game.Caption("[One soft knock.]");
+                audio.PlayLockedDoor(door); yield return new WaitForSeconds(2.2f); audio.PlayAt("knock_once",door,.5f,20); game.Caption("[One soft knock.]");
                 yield return new WaitForSeconds(1.2f); Switch(b.lights,lit);
             }
             else game.Events.Remove("H03");   // they ran past without looking: it can happen again next time
+            audio.DuckAmbience=false;
+        }
+        // H19. Floor 2, at the very start: slow knocks from inside the classroom next door. Nothing more until the player is beside the door,
+        // and then a fist hammers on it at their shoulder. The door is not locked: whoever opens it finds an empty room.
+        public const float Beside=2.1f;
+        IEnumerator KnockBeside(EventBinding b,Vector3 door)
+        {
+            var game=CampaignDirector.Instance; var leaf=b?.movingObject; if(leaf==null) yield break; var way=leaf.GetComponent<CampaignInteractable>(); if(way!=null&&way.IsOpen) yield break;
+            var audio=game.audioDirector; var home=leaf.localPosition; var still=leaf.localRotation; audio.PlayAt("knock_slow",door,.9f,26); game.Caption("[Three slow knocks from inside a classroom.]");
+            bool near=false; for(float t=0;t<12&&!(near&&t>2.6f);t+=Time.deltaTime)
+            {
+                yield return null; if(way!=null&&way.IsOpen) yield break; var gap=door-game.player.transform.position; gap.y=0; near|=gap.magnitude<Beside; if(gap.magnitude>9) break;
+            }
+            if(!near) { game.Events.Remove("H19"); yield break; }   // they went the other way: it knocks again when they come back
+            audio.DuckAmbience=true; audio.PlayScare("impact",.9f,false); game.Caption("[Someone hammers on the door beside you.]");
+            foreach(float gap in new[]{.21f,.2f,.24f,.5f,.17f,.16f,.18f,.16f,.5f}) { if(way!=null&&way.IsOpen) break; audio.PlayAt("door_hammer",door,1,40); yield return Shake(leaf,home,still,gap,.026f); }
+            yield return new WaitForSeconds(2.4f); if(way==null||!way.IsOpen) { audio.PlayAt("knock_once",door,.55f,18); game.Caption("[One soft knock.]"); yield return new WaitForSeconds(1); }
             audio.DuckAmbience=false;
         }
         // The leaf jumps in its frame and settles.

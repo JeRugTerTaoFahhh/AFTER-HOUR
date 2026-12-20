@@ -192,7 +192,7 @@ ModelImporter:
       takeName: Professor|Run
       internalID: -3558450954976121143
       firstFrame: 0
-      lastFrame: 14.000001
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -250,7 +250,7 @@ ModelImporter:
       takeName: Professor|Walk
       internalID: 7357216997995778171
       firstFrame: 0
-      lastFrame: 30
+      lastFrame: 86
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

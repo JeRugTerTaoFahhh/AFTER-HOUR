@@ -9,9 +9,10 @@ namespace AfterHours
         // He always begins far from the player, on the same floor. The nearer distance only when the floor has no better place.
         public float farSpawnDistance=26,nearestSpawnDistance=17,farthestSpawnDistance=62;
         public const float AfterScare=20;   // quiet seconds between a scare with his figure and the hunter
-        public string Status="Waiting for H07",Refusal="";
-        // He walks the building from the moment the player has the phone. How long he stays away between two rounds and how long a
-        // round lasts without a trace of the player, by how far the story has come: the start is light, the way out is not.
+        public string Status="Waiting for floor 5",Refusal="";
+        // Floor 2 at the start belongs to the player (the owner's wish): he hunts only once they have been up on floor 5, and from then on
+        // everywhere. How long he stays away between two rounds and how long a
+        // round lasts without a trace of the player, by how far the story has come.
         static (float from,float to,float round) Pace(CampaignStage s) =>
             s<CampaignStage.OfficeKey?(45,75,50):s<CampaignStage.FloorThree?(28,52,70):s<CampaignStage.Escape?(20,42,80):(12,24,90);
         float remaining;
@@ -51,7 +52,7 @@ namespace AfterHours
         }
         void Update()
         {
-            var g=CampaignDirector.Instance;if(g==null||g.InputBlocked||g.Stage<CampaignStage.Explore||g.Stage==CampaignStage.SurviveOffice||g.Stage>=CampaignStage.Ending)return;
+            var g=CampaignDirector.Instance;if(g==null||g.InputBlocked||g.Stage<CampaignStage.ResearchNotice||g.Stage==CampaignStage.SurviveOffice||g.Stage>=CampaignStage.Ending)return;
             var ear=g.microphone; bool shout=ear!=null&&ear.Loud&&ear.Strength>=(g.player.Hidden?.5f:.6f);
             shouting=shout?shouting+Time.deltaTime:Mathf.Max(0,shouting-Time.deltaTime*.5f);
             if(g.GhostActive)

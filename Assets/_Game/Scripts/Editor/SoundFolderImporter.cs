@@ -29,7 +29,7 @@ namespace AfterHours.Editor
             "night_ambience", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "chair_drag", "chair_crash", "door_pound", "pickup", "click",
             "milestone", "sting", "impact", "breath", "chase_tension", "ghost_heavy_breath", "ghost_patrol_breath", "ghost_run", "ghost_distant_step", "ghost_close_step",
             "ghost_spotted", "ghost_growl", "bone_crack", "body_fall", "phone_drop", "phone_buzz", "heartbeat", "car_arrive", "car_idle",
-            "fan_creak", "fan_crash", "carton_fall", "bottle_fall", "bin_fall", "clock_fall", "door_slam"
+            "fan_creak", "fan_crash", "carton_fall", "bottle_fall", "bin_fall", "clock_fall", "door_slam", "knock_slow", "knock_once", "door_hammer", "glass_tap"
         };
 
         [MenuItem("AFTER HOURS/Audio/Import Sounds From sounds.csv")]

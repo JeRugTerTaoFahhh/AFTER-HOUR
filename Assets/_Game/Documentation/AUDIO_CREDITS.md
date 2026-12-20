@@ -69,6 +69,16 @@ The owner asked for recordings only. Eleven WAV files were downloaded from BigSo
 | bsb_doorslam4 | Door Slamming #4 | Joseph Sardin | https://bigsoundbank.com/door-slamming-4-s1501.html | door_slam |
 | bsb_doorslam3 | Door Slamming #3 | Joseph Sardin | https://bigsoundbank.com/door-slamming-3-s1339.html | door_slam |
 
+## 2026-12-21: knocking
+
+The owner asked for a frightening knock on a door of floor 2. Three WAV files were downloaded from BigSoundBank (LaSonothèque) with the owner's approval. Each download page states CC0. They also replace the knocks that had been put together from single Kenney impacts. They were judged by measurement, not by ear.
+
+| Folder in `ArtSource/AudioSource/Downloads/` | Title | Author | Page | Cue |
+|---|---|---|---|---|
+| bsb_knock_light_door | Knock on a light door | Joseph Sardin | https://bigsoundbank.com/knock-on-a-light-door-s0374.html | knock, knock_slow, knock_once, door_hammer |
+| bsb_knock_glass_french | Striking at a Glass Door | Joseph Sardin | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html | door_hammer |
+| bsb_knock_glass_2 | Knock on a Glass Door #2 | DavidGreck | https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html | glass_tap |
+
 ## Integration
 
 2026-12-14: the steps below are now automated. List each file in `Assets/_Game/Audio/Imported/sounds.csv` and run

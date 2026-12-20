@@ -115,6 +115,16 @@ namespace AfterHours.Editor
             var sightings = Sightings(game); while (sightings.MoveNext()) yield return sightings.Current;
             // When, not how: what has moved to the middle of the game must stay quiet at the start, and come once it is due.
             void Set(string p, object v) => typeof(CampaignDirector).GetProperty(p).SetValue(game, v);
+            // H19: walking east from the start room. It knocks, waits until the player is beside the door, hammers, and the leaf stands still again.
+            var nextZone = Array.Find(Object.FindObjectsByType<HorrorZone>(), z => z.eventId == "H19"); var leaf19 = Array.Find(game.horror.bindings, b => b.id == "H19").movingObject; var rest19 = leaf19.position; float shook = 0, beside = 99, began = -1; int shot = 0;
+            game.Events.Remove("H19"); Set("CurrentFloor", 2); game.player.Teleport(new Vector3(nextZone.transform.position.x - 8.5f, .05f, 1.8f), 90); Set("Stage", CampaignStage.Explore); yield return Settle(); Must(!game.Events.Contains("H19"), "H19 waits until somebody comes along the corridor");
+            for (float t = 0; t < 22 && !(t > 5 && !game.horror.IsEventRunning); t += Time.deltaTime)
+            {
+                game.player.GetComponent<CharacterController>().Move(Vector3.right * (t < 4.6f ? 1.9f : 0) * Time.deltaTime); yield return null; float jump = Vector3.Distance(leaf19.position, rest19);
+                if (jump > .004f && began < 0) { began = t; var gap = rest19 - game.player.transform.position; gap.y = 0; beside = gap.magnitude; } shook = Mathf.Max(shook, jump); if (began > 0 && shot < 3 && t > began + shot * .3f) { shot++; Shoot(game.player.view, "Scare_H19_" + shot); }
+            }
+            Must(game.Events.Contains("H19") && shook > .01f && beside < 2.6f && Vector3.Distance(leaf19.position, rest19) < .001f, $"H19: the door is hammered {began:F1} s in, {beside:F1} m away, shook {shook * 100:F1} cm and stands still again");
+            Set("Stage", CampaignStage.FindPhone); while (game.horror.IsEventRunning) yield return null; nextZone.enabled = false;
             var chairZone = Array.Find(Object.FindObjectsByType<HorrorZone>(), z => z.eventId == "H02").transform.position; var knockZone = Array.Find(Object.FindObjectsByType<HorrorZone>(), z => z.eventId == "H03").transform.position;
             foreach (var (id, stage, spot, yaw, floor, due) in new[] {
                 ("H03", CampaignStage.Explore, knockZone + new Vector3(-.7f, 0, -1.8f), 20f, 2, false), ("H03", CampaignStage.OfficeKey, knockZone + new Vector3(-.7f, 0, -1.8f), 20f, 2, true),
@@ -178,7 +188,7 @@ namespace AfterHours.Editor
             Set("Stage", CampaignStage.FindPhone); foreach (var z in zones) z.enabled = true; game.Sightings.enabled = true; ghosts.enabled = true;
         }
 
-        // Seen without being hunted: shoes in front of the desk (H18), him crossing the lobby of floor 5 (H15) and the face behind the glass.
+        // Seen without being hunted: shoes in front of the desk (H18), him walking out from behind the corner of floor 5 (H15) and the face behind the glass.
         static void Must(bool ok, string what) { failed |= !ok; Note((ok ? "ok    " : "FAIL  ") + what); }
         static IEnumerator Sightings(CampaignDirector game)
         {
@@ -198,20 +208,28 @@ namespace AfterHours.Editor
             }
             Must(seen > 4 && best > .8f && best < 1.8f, $"H18 stands {best:F2} m from the desk for {seen:F1} s"); Must(!b.shadow.activeInHierarchy, "H18 leaves"); game.player.LeaveHide();
 
-            // The first time the stair door of floor 5 is opened he must be crossing the lobby, from left to right, and be gone behind his door.
-            game.Events.Remove("H15"); Set("CurrentFloor", 5); Set("Stage", CampaignStage.Explore); game.player.flashlight.enabled = true; float y5 = BuildingLayout.Y(5); game.player.Teleport(new Vector3(-35.3f, y5 + .05f, -18), 90); yield return Settle(); Must(!s.Active, "nothing before the door is opened");
-            var mover = game.player.GetComponent<CharacterController>(); s.StairDoor.Use(game.player); float shown = 0, waited = 0, first = -1, last = -1; frame = 0; float nearest = 99; photographer.dark = 0; photographer.watching = true;
-            for (float t = 0; t < 25 && !(s.Seen > 0 && !s.Active); t += Time.deltaTime)
+            // Nothing may stand in his way across the lobby, or he would walk through it.
+            var way = GhostSightings.Way; string hits = ""; for (int i = 1; i < way.Length; i++) for (float p = 0; p <= 1; p += .04f)
+                foreach (var c in Physics.OverlapCapsule(Vector3.Lerp(way[i - 1], way[i], p) + Vector3.up * .4f, Vector3.Lerp(way[i - 1], way[i], p) + Vector3.up * 1.6f, .24f, ~0, QueryTriggerInteraction.Ignore))
+                    if (!c.transform.IsChildOf(game.player.transform) && !(c.TryGetComponent(out CampaignInteractable d) && d.requiredKey == "office_key") && !hits.Contains(c.name)) hits += $" {c.name} {c.transform.position:F1}";
+            Must(hits == "", "H15: his way across the lobby is clear" + hits);
+            // From the stair door of floor 5 to the corner: he must step out from behind it, cross to the right, and be gone into the office.
+            game.Events.Remove("H15"); Set("CurrentFloor", 5); Set("Stage", CampaignStage.ResearchNotice); game.player.flashlight.enabled = true; float y5 = BuildingLayout.Y(5); game.player.Teleport(new Vector3(-33f, y5 + .05f, -18), 62); yield return Settle(); Must(!s.Active, "nothing at the stair door yet");
+            var mover = game.player.GetComponent<CharacterController>(); float shown = 0, waited = 0, first = -1, last = -1, begun = 99; frame = 0; float nearest = 99; photographer.dark = 0; photographer.watching = true;
+            for (float t = 0; t < 40 && !(s.Seen > 0 && !s.Active); t += Time.deltaTime)
             {
-                yield return null; if (!s.Active) waited += Time.deltaTime; if (t > 1.2f && game.player.transform.position.x < -32.4f && mover.enabled) mover.Move(Vector3.right * 1.3f * Time.deltaTime);
-                if (s.Active && t > .4f + frame * .7f && frame < 9) { frame++; Shoot(eye, "Scare_H15_" + frame); }
+                yield return null; if (!s.Active && s.Seen == 0) waited += Time.deltaTime; if (game.player.transform.position.x < -28.9f && mover.enabled) mover.Move(Vector3.right * 1.6f * Time.deltaTime);
+                if (s.Active && begun > 90) begun = t; if (s.Active && t > begun + .9f + frame * .8f && frame < 14) { frame++; Shoot(eye, "Scare_H15_" + (char)('a' + frame)); }
                 if (!figure.activeInHierarchy) continue; var to = figure.transform.position - game.player.transform.position; to.y = 0; nearest = Mathf.Min(nearest, to.magnitude);
                 if (GhostEncounterDirector.HiddenFromPlayer(eye, figure.transform.position)) continue; var v = eye.WorldToViewportPoint(figure.transform.position + Vector3.up * 1.3f); if (v.z < 0 || v.x < 0 || v.x > 1) continue; shown += Time.deltaTime; if (first < 0) first = v.x; last = v.x;
             }
-            photographer.watching = false; Must(s.Seen == 1 && game.Events.Contains("H15"), $"H15 begins {waited:F1} s after the door is opened"); Must(shown > 1.5f, $"he is seen crossing for {shown:F1} s"); Must(last > first + .25f, $"he goes to the right (from {first:F2} to {last:F2} of the view)");
-            Must(!figure.activeInHierarchy && nearest > 1.5f, $"he is gone behind the door before anybody reaches him (nearest {nearest:F1} m)"); Must(photographer.dark <= 0, "H15: the torch stays on"); Shoot(eye, "Scare_H15_end"); yield return null;
+            photographer.watching = false; Must(s.Seen == 1 && game.Events.Contains("H15"), $"H15 begins at the corner, {waited:F1} s from the stair door"); Must(shown > 4, $"he is seen crossing for {shown:F1} s"); Must(last > first + .25f, $"he goes to the right (from {first:F2} to {last:F2} of the view)");
+            Must(!figure.activeInHierarchy && nearest > 1.5f && nearest < 6, $"he is near enough for the torch, and gone before anybody reaches him (nearest {nearest:F1} m)"); Must(photographer.dark <= 0, "H15: the torch stays on"); Shoot(eye, "Scare_H15_end"); yield return null;
 
-            Set("Stage", CampaignStage.Explore);
+            // Floor 2 at the start: nobody hunts, however long it takes and however loud it gets.
+            Set("Stage", CampaignStage.Explore); Set("CurrentFloor", 2); game.player.Teleport(new Vector3(-22.6f, .05f, 1.8f), 90); ghosts.enabled = true; float quiet = ghosts.minimumQuiet; ghosts.minimumQuiet = 1; ghosts.ResetQuiet(true); bool hunted = false;
+            for (float t = 0; t < 30; t += Time.deltaTime) { yield return null; hunted |= game.GhostActive || figure.activeInHierarchy; } Must(!hunted, "nobody hunts on floor 2 before floor 5");
+            Set("Stage", CampaignStage.ResearchNotice); for (float t = 0; t < 40 && !game.GhostActive; t += Time.deltaTime) yield return null; Must(game.GhostActive, "after floor 5 he does (" + ghosts.Status + ")"); game.ghost.Dormant(); ghosts.enabled = false; ghosts.minimumQuiet = quiet;
             int tried = 0, worked = 0; foreach (var door in game.LockedClassrooms())
             {
                 var at = door.transform.position; int floor = 2; foreach (int f in new[] { 2, 3, 5 }) if (Mathf.Abs(at.y - 1.095f - BuildingLayout.Y(f)) < .6f) floor = f;

@@ -203,7 +203,7 @@ namespace AfterHours
                     var retry=Button("RETRY CHECKPOINT  [R]",500,()=>game.RestartCheckpoint());retry.interactable=game.HasCheckpoint;
                     Button("NEW GAME",575,()=>game.NewRun());Button("TITLE",650,()=>game.ToTitle()); break;
                 case CampaignDirector.Screen.Credits:
-                    Paragraph("You were never safe.\n\nCreated by Chatchawal Labkim\nAFTER HOURS — prototype campaign\n\nAll characters, accidents and supernatural events are fictional.\nSounds: free CC0 recordings (see the audio credits).\n\nThank you for playing.",150,480);
+                    Paragraph("You were never safe.\n\nCreated by Chatchawal Labkim\nAFTER HOURS — prototype campaign\n\nAll characters, accidents and supernatural events are fictional.\nSounds: free CC0 recordings (see the audio credits).\nWalking motion: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217.\n\nThank you for playing.",150,480);
                     Button("PLAY AGAIN",675,()=>game.NewRun()); Button("TITLE",750,()=>game.ToTitle()); break;
             }
         }

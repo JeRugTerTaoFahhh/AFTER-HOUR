@@ -289,24 +289,6 @@ MonoBehaviour:
     author: qubodup
     license: CC0
     licenseVerified: 1
-  - cue: knock
-    clip: {fileID: 8300000, guid: e4a2fbcbc411a3744b22a632575c5a96, type: 3}
-    sourceUrl: https://kenney.nl/assets/impact-sounds
-    author: Kenney
-    license: CC0
-    licenseVerified: 1
-  - cue: knock
-    clip: {fileID: 8300000, guid: 3c5191fd966679e4e903c4a770e38375, type: 3}
-    sourceUrl: https://kenney.nl/assets/impact-sounds
-    author: Kenney
-    license: CC0
-    licenseVerified: 1
-  - cue: knock
-    clip: {fileID: 8300000, guid: 335468b4abc20a04dafa0221c23dce78, type: 3}
-    sourceUrl: https://kenney.nl/assets/impact-sounds
-    author: Kenney
-    license: CC0
-    licenseVerified: 1
   - cue: chair
     clip: {fileID: 8300000, guid: bb6b736d4c2e065479b8db4c8ef94d8d, type: 3}
     sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
@@ -479,6 +461,78 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 4b342fb2180e6ad46807b0159a9c4c5d, type: 3}
     sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
     author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: e4a2fbcbc411a3744b22a632575c5a96, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: 3c5191fd966679e4e903c4a770e38375, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: knock
+    clip: {fileID: 8300000, guid: 335468b4abc20a04dafa0221c23dce78, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: knock_slow
+    clip: {fileID: 8300000, guid: 68149c872ef80c1468cb53e731f3a471, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: knock_slow
+    clip: {fileID: 8300000, guid: ea3f18ec583614641b273ddfc57755ad, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: knock_once
+    clip: {fileID: 8300000, guid: 2535d1e5c8497a24cb631d42d42eff22, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-a-light-door-s0374.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_hammer
+    clip: {fileID: 8300000, guid: 46b473f5b349dcf4787ed51cb2ff4938, type: 3}
+    sourceUrl: https://bigsoundbank.com/striking-at-a-glass-door-s0198.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_hammer
+    clip: {fileID: 8300000, guid: b3c106821d0b93f4fb4ff63112bc88ea, type: 3}
+    sourceUrl: https://bigsoundbank.com/striking-at-a-glass-door-s0198.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_hammer
+    clip: {fileID: 8300000, guid: ec0f6207927114348950d0a60b367ee3, type: 3}
+    sourceUrl: https://bigsoundbank.com/striking-at-a-glass-door-s0198.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_hammer
+    clip: {fileID: 8300000, guid: 4fae30e0a3107d74cb7988648313aaa1, type: 3}
+    sourceUrl: https://bigsoundbank.com/striking-at-a-glass-door-s0198.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_hammer
+    clip: {fileID: 8300000, guid: dcf0fb7a01586bb40be46858e8b074cb, type: 3}
+    sourceUrl: https://bigsoundbank.com/striking-at-a-glass-door-s0198.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: glass_tap
+    clip: {fileID: 8300000, guid: 21e8aae105b33d646aed39860c24ee4e, type: 3}
+    sourceUrl: https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html
+    author: DavidGreck
     license: CC0
     licenseVerified: 1
   - cue: fan_creak

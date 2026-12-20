@@ -37,7 +37,7 @@ namespace AfterHours
             }
             // Recordings only (the owner's wish): a cue without one is silent, it is never synthesized.
             // Recordings of one particular thing; without them something like it still plays.
-            foreach(var (cue,plain) in new[]{("chair_drag","chair"),("chair_crash","impact"),("door_pound","knock"),("door_slam","door_pound"),("fan_creak","chair"),("fan_crash","chair_crash"),("carton_fall","body_fall"),("bottle_fall","knock"),("bin_fall","chair_crash"),("clock_fall","phone_drop")}) if(!clips.ContainsKey(cue)&&clips.TryGetValue(plain,out var like)) clips[cue]=like;
+            foreach(var (cue,plain) in new[]{("chair_drag","chair"),("chair_crash","impact"),("door_pound","knock"),("knock_slow","knock"),("knock_once","knock"),("door_hammer","door_pound"),("door_slam","door_pound"),("fan_creak","chair"),("fan_crash","chair_crash"),("carton_fall","body_fall"),("bottle_fall","knock"),("bin_fall","chair_crash"),("clock_fall","phone_drop")}) if(!clips.ContainsKey(cue)&&clips.TryGetValue(plain,out var like)) clips[cue]=like;
             ambience=Source("Building ambience",false); ambience.clip=Cue("night_ambience","fan"); ambience.loop=true; ambience.volume=.12f; ambience.Play();
             breathing=Source("Professor breathing",true); breathing.clip=Cue("breath","ghost_patrol_breath"); breathing.loop=true; breathing.minDistance=1; breathing.maxDistance=16;
             ui=Source("UI",false); ui.ignoreListenerPause=true;
@@ -142,8 +142,9 @@ namespace AfterHours
                 breathing.volume=(ghost.State==SliceGhost.Mode.Chase?.5f:ghost.State==SliceGhost.Mode.Detection?.4f:ghost.State==SliceGhost.Mode.Search?.2f:.25f)*(mixerGhost?1:ghostVolume);
                 breathing.pitch=ghost.State==SliceGhost.Mode.Chase?1.2f:ghost.State==SliceGhost.Mode.Search?.8f:1;
                 if(!breathing.isPlaying) breathing.Play();
-                ghostStep-=Time.deltaTime;
-                if(ghostStep<=0&&ghost.State!=SliceGhost.Mode.Detection) { string cue = ghost.State == SliceGhost.Mode.Chase ? "ghost_run" : Vector3.Distance(player.transform.position,ghost.transform.position)>8 ? "ghost_distant_step" : "ghost_close_step"; PlayAt(clips.ContainsKey(cue) ? cue : "step",ghost.transform.position,.55f); ghostStep=ghost.State==SliceGhost.Mode.Chase?.28f:.75f; }
+                // A footfall for every step his legs take (0.58 m walking, 1.2 m running), none while he stands.
+                var legs=ghost.GetComponent<UnityEngine.AI.NavMeshAgent>(); float pace=legs!=null&&legs.enabled?legs.velocity.magnitude:0; if(pace>.25f) ghostStep-=Time.deltaTime;
+                if(ghostStep<=0&&ghost.State!=SliceGhost.Mode.Detection) { string cue = ghost.State == SliceGhost.Mode.Chase ? "ghost_run" : Vector3.Distance(player.transform.position,ghost.transform.position)>8 ? "ghost_distant_step" : "ghost_close_step"; PlayAt(clips.ContainsKey(cue) ? cue : "step",ghost.transform.position,.55f); ghostStep=Mathf.Clamp(Mathf.Lerp(.58f,1.2f,(pace-1.9f)/1.5f)/Mathf.Max(pace,.1f),.22f,.9f); }
             }
             else if(breathing.isPlaying) breathing.Stop();
         }

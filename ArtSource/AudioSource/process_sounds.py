@@ -47,6 +47,9 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'bsb_canvasbag': ('https://bigsoundbank.com/canvas-bag-on-floor-s0576.html', 'Joseph Sardin', 'CC0'),
     'bsb_doorslam4': ('https://bigsoundbank.com/door-slamming-4-s1501.html', 'Joseph Sardin', 'CC0'),
     'bsb_doorslam3': ('https://bigsoundbank.com/door-slamming-3-s1339.html', 'Joseph Sardin', 'CC0'),
+    'bsb_knock_light_door': ('https://bigsoundbank.com/knock-on-a-light-door-s0374.html', 'Joseph Sardin', 'CC0'),
+    'bsb_knock_glass_french': ('https://bigsoundbank.com/striking-at-a-glass-door-s0198.html', 'Joseph Sardin', 'CC0'),
+    'bsb_knock_glass_2': ('https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html', 'DavidGreck', 'CC0'),
     'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
@@ -117,12 +120,6 @@ for i, n in enumerate(('doorClose_1', 'doorClose_3', 'doorClose_4')): emit('door
 for i, n in enumerate(('06', '07', '08', '09')): emit('door_close', f'door_close_q{i + 1}', one_shot(f'qubodup-DoorClose{n}.flac'), 'oga_doorset', f'qubodup-DoorClose{n}.flac')
 emit('door', 'door_generic_1', one_shot('qubodup-DoorOpen07.flac'), 'oga_doorset', 'qubodup-DoorOpen07.flac')
 
-# Knocking: three knuckle hits on a wooden door, assembled from single impacts with human timing.
-hits = [one_shot(f'impactWood_light_00{i}.ogg', peak=-3) for i in range(5)]
-for v, (gaps, gains, order) in enumerate((((.0, .21, .40), (1, .85, .95), (0, 2, 4)), ((.0, .17, .31), (.9, 1, .8), (1, 3, 0)), ((.0, .24, .43, .58), (1, .8, .9, .7), (2, 0, 3, 1)))):
-    out = np.zeros((int((gaps[-1] + .4) * RATE), 1), np.float32)
-    for g, k, o in zip(gaps, gains, order): h = hits[o]; a = int(g * RATE); out[a:a + len(h)] += h * k
-    emit('knock', f'knock_{v + 1}', at.fade(at.normalize_peak(out, -3), RATE), 'kenney_impact', 'impactWood_light_000-004 (assembled into knocks)')
 # A chair or old furniture creaking in an empty room.
 for i, n in enumerate(('wood_squeak_01', 'wood_squeak_02')): emit('chair', f'chair_creak_{i + 1}', one_shot(n + '.ogg', peak=-5), 'oga_woodmetal', n + '.ogg')
 for i, n in enumerate(('creak1', 'creak2')): emit('chair', f'chair_creak_k{i + 1}', one_shot(n + '.ogg', peak=-5), 'kenney_rpg', n + '.ogg')
@@ -205,6 +202,19 @@ for i, (metal, wood) in enumerate((('metal_falling_01.ogg', 'wood_falling_05.ogg
 for i in range(4):
     parts = [(0, layer('wood_slam_0%d.ogg' % (i + 1), .58 + .04 * i, 1.0)), (0, layer('impactPunch_heavy_00%d.ogg' % i, .5, .9)), (0, layer('impactWood_heavy_00%d.ogg' % i, .45, .8)), (.035, layer('metalLatch.ogg', .85 + .06 * i, .4)), (.05, layer('impactGlass_light_00%d.ogg' % i, .7, .16))]
     emit('door_pound', f'door_pound_{i + 1}', scare(parts, 1.1, drive=2.4, peak=-.5, wet=.26), 'oga_woodmetal', f'wood_slam_0{i + 1}.ogg (rubberduck) with impactPunch, impactWood, impactGlass (Kenney Impact Sounds) and metalLatch.ogg (Kenney RPG Audio); layered, pitched, corridor reverb')
+# Knocking on a classroom door, recorded: as somebody knocks (knock), slow and patient (knock_slow), once (knock_once), and a fist hammering
+# on the leaf right beside the player, one blow at a time so that the door shakes with it (door_hammer).
+DOOR = 'bsb_knock_light_door.wav'; BLOWS = {a: (a - .012, .3) for a in (.02, .31, .64, 2.73, 3.07, 4.04, 5.50, 5.83, 6.15)}
+def blow(a, pitch, gain=1.0): return layer(DOOR, pitch, gain, max(BLOWS[a][0], .001), BLOWS[a][1])
+for i, (hits, gaps) in enumerate((((.02, .31, .64), (0, .3, .63)), ((2.73, 3.07), (0, .36)), ((5.50, 5.83, 6.15), (0, .34, .66)))):
+    emit('knock', f'knock_{i + 1}', scare([(g, blow(a, .88)) for a, g in zip(hits, gaps)], 1.8, drive=1.2, peak=-3, wet=.22), 'bsb_knock_light_door', f'{DOOR} from {hits[0]} s (pitched down a little, corridor reverb)')
+for i, (hits, pitch) in enumerate((((4.04, 5.50, .64), .74), ((2.73, 5.83, 4.04), .7))):
+    emit('knock_slow', f'knock_slow_{i + 1}', scare([(g, blow(a, pitch, k)) for a, g, k in zip(hits, (0, .78, 1.6), (.8, .9, 1))], 2.8, drive=1.3, peak=-2.5, wet=.34), 'bsb_knock_light_door', f'{DOOR}, three single knocks set apart (pitched down, corridor reverb)')
+emit('knock_once', 'knock_once_1', scare([(0, blow(4.04, .78))], 1.3, drive=1.1, peak=-5, wet=.34), 'bsb_knock_light_door', f'{DOOR} from 4.04 s (pitched down, corridor reverb)')
+for i, (a, b, slam) in enumerate(((2.26, 6.15, 1), (4.05, 5.83, 2), (8.24, .31, 3), (10.04, 4.04, 4), (.45, 5.50, 1))):
+    parts = [(0, layer('bsb_knock_glass_french.wav', .6, 1.0, a - .012, .3)), (0, blow(b, .62, .9)), (0, layer(f'wood_slam_0{slam}.ogg', .6, .55)), (.03, layer('metalLatch.ogg', .9 + .05 * i, .22))]
+    emit('door_hammer', f'door_hammer_{i + 1}', scare(parts, .9, drive=2.6, peak=-.5, wet=.24), 'bsb_knock_glass_french', f'bsb_knock_glass_french.wav from {a} s with {DOOR}, wood_slam_0{slam}.ogg (rubberduck) and metalLatch.ogg (Kenney RPG Audio); layered, pitched, corridor reverb')
+emit('glass_tap', 'glass_tap_1', scare([(0, layer('bsb_knock_glass_2.wav', .95, 1.0, .1, 1.15))], 1.5, drive=1.1, peak=-6, wet=.14), 'bsb_knock_glass_2', 'bsb_knock_glass_2.wav (level raised, corridor reverb)')
 # Things that fall by themselves (FallingThing) and the door that slams.
 for i, (at_s, length) in enumerate(((.13, .45), (.94, .78))):
     emit('fan_creak', f'fan_creak_{i + 1}', scare([(0, layer('bsb_metalgrind.wav', .55, 1.0, at_s, length))], 1.6, drive=1.8, peak=-4, wet=.22), 'bsb_metalgrind', f'bsb_metalgrind.wav from {at_s} s (pitched down, corridor reverb)')
@@ -256,6 +266,6 @@ for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
-block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car and falling things 2026-12-20). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
+block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car, falling things and knocking 2026-12-20). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
 SHEET.write_text('\n'.join(['file,cue,sourceUrl,author,license,checked,origin'] + before + block + [l for l in after if l.strip()]) + '\n', encoding='utf-8')
 print('SOUNDS DONE', len(rows))

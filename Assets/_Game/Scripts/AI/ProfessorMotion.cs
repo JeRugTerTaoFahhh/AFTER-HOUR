@@ -6,7 +6,15 @@ namespace AfterHours
     // the scripted appearances), and keeps the stride in step with the ground speed.
     public class ProfessorMotion : MonoBehaviour
     {
-        const float WalkStride=1.4f;  // metres per Walk cycle (1 s)
+        // The recorded walk and run (build_professor.py prints them as RECORDED): how far each clip carries him, and how long it lasts.
+        const float WalkMetres=3.489f, WalkSeconds=86/30f, RunMetres=7.238f, RunSeconds=66/30f;
+        // Blend tree: 0 stands, 1 walks, 2 runs. He walks up to a brisk walk and runs from 3.4 m/s; the rate keeps his feet on the floor
+        // instead of sliding over it.
+        public static (float blend,float rate) Gait(float speed)
+        {
+            if(speed<.12f) return (speed/.12f*.25f,1); if(speed<1.9f) return (Mathf.Lerp(.25f,1,(speed-.12f)/.35f),Mathf.Clamp(speed*WalkSeconds/WalkMetres,.45f,1.6f));
+            float run=Mathf.Clamp01((speed-1.9f)/1.5f), natural=Mathf.Lerp(WalkMetres,RunMetres,run)/Mathf.Lerp(WalkSeconds,RunSeconds,run); return (1+run,Mathf.Clamp(speed/natural,.6f,1.5f));
+        }
         static readonly int Speed=Animator.StringToHash("Speed");
         Animator animator;
         NavMeshAgent agent;
@@ -33,8 +41,7 @@ namespace AfterHours
             float measured=agent!=null&&agent.enabled&&agent.isOnNavMesh?agent.velocity.magnitude:(transform.position-last).magnitude/Mathf.Max(Time.deltaTime,1e-4f);
             last=transform.position; if(act!=null) { animator.speed=Rate; return; }
             speed=Mathf.Lerp(speed,measured,1-Mathf.Exp(-Time.deltaTime*8));
-            animator.SetFloat(Speed,speed);
-            animator.speed=speed>.2f&&speed<3.2f?Mathf.Clamp(speed/WalkStride,.6f,1.6f):1;
+            var gait=Gait(speed); animator.SetFloat(Speed,gait.blend); animator.speed=gait.rate;
         }
     }
 }

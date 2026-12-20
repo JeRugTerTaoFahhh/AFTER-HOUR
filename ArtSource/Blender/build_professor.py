@@ -10,6 +10,8 @@ Writes Assets/_Game/Art/Characters/Professor/Professor.fbx and Textures/*.png; p
 import sys, math, pathlib, importlib, random
 import numpy as np
 import bpy, addon_utils
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import mocap  # noqa: E402
 from mathutils import Vector, Quaternion, Matrix
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -486,13 +488,20 @@ def animate(rig):
 
     touch = [(b, rig.data.bones[b].head_local.z) for b in ('ball_l', 'ball_r', 'foot_l', 'foot_r')] + [(b, .022) for b in ('middle_01_l', 'middle_01_r', 'middle_03_l', 'middle_03_r', 'hand_l', 'hand_r')] + [(b, .06) for b in ('calf_l', 'calf_r')]
 
+    def low(): return min(rig.pose.bones[b].head.z - z for b, z in touch)
+
     def clip(name, frames, fn, grounded=False):
+        """grounded: the lowest point of him is on the floor in every frame; 'once': only in the lowest frame of the clip (he flies in between)."""
         act = bpy.data.actions.new(name); act.use_fake_user = True; rig.animation_data.action = act
         for f in range(frames + 1):
             pose, loc = fn(f / frames)
             key_pose(rig, rest, f, pose, loc)
-            if grounded:   # whatever reaches lowest rests on the floor
-                bpy.context.scene.frame_set(f); low = min(rig.pose.bones[b].head.z - z for b, z in touch); key_pose(rig, rest, f, pose, Vector(loc) - Vector((0, 0, low)))
+            if grounded is True:   # whatever reaches lowest rests on the floor
+                bpy.context.scene.frame_set(f); key_pose(rig, rest, f, pose, Vector(loc) - Vector((0, 0, low())))
+        if grounded == 'once':
+            drop = 9
+            for f in range(frames + 1): bpy.context.scene.frame_set(f); drop = min(drop, low())
+            for f in range(frames + 1): pose, loc = fn(f / frames); key_pose(rig, rest, f, pose, Vector(loc) - Vector((0, 0, drop)))
         clips[name] = (act, frames)
 
     def ease(t): t = min(max(t, 0), 1); return t * t * (3 - 2 * t)
@@ -511,23 +520,71 @@ def animate(rig):
         return pose, (.012 * math.sin(ph), 0, -.012 + .004 * math.sin(ph * 2))
     clip('Idle', 150, idle)
 
-    # Walk: the right leg is dragged after him. He hangs on the good one, falls forwards onto it, stops, and pulls the other up.
-    def walk(t):
-        ph = t * 2 * math.pi; ph += .42 * math.sin(ph) + .16 * math.sin(2 * ph)   # quick, then nearly still
-        s, c = math.sin(ph), math.cos(ph); stride = 22
-        pose = body_pose(hang, phase=ph, stride=stride, knee=34, arm_swing=13, lean=7 + 4 * c, twist=8, limp=10, roll=7 * s, claw=.95, stoop=13,
-                         head_tilt=22 - 9 * math.sin(ph - .7), head_down=10 + 6 * math.cos(ph * 2 - .9), head_turn=6 * math.sin(ph - 1))
-        pose['calf_r'] = rx(6 + 9 * max(0, -s)); pose['thigh_r'] = rx(stride * .85 * -math.sin(ph + math.pi)) @ rz(-11); pose['foot_r'] = rx(17 * max(0, c) - 4)
-        return pose, (.030 * s, 0, 0)
-    clip('Walk', 30, walk, grounded=True)  # one stride (two steps) per second: ~1.4 m at patrol speed
+    # Walk and Run are people, not sums of sines: recorded walks (mocap.py) put on his bones. The take is a man with a limp, at the pace he
+    # patrols at; three different strides in a row, so that he does not tick like a clock. On top of it only what is his: the fallen head,
+    # the hooked hand. Both clips hold CYCLES strides and begin as the left heel comes down, so that the one can be blended into the other.
+    CYCLES = 3
+    MAP = {'pelvis': 'Hips', 'spine_01': 'LowerBack', 'spine_02': 'Spine', 'spine_03': 'Spine1', 'neck_01': 'Neck1', 'head': 'Head'}
+    LIMBS = {'upperarm': ('Arm', 'ForeArm', 'lowerarm'), 'lowerarm': ('ForeArm', 'Hand', 'hand'), 'thigh': ('UpLeg', 'Leg', 'calf'), 'calf': ('Leg', 'Foot', 'foot')}
+    bones = rig.data.bones
 
-    # Run: thrown forwards, the head held still on a loose neck and looking up at you, the arms low and loose behind it.
-    def run(t):
-        ph = t * 2 * math.pi; s = math.sin(ph); stride, knee = 44, 88
-        pose = body_pose(hang, phase=ph, stride=stride, knee=knee, arm_swing=26, lean=30, twist=11, roll=8 * s, head_tilt=17 + 5 * math.sin(ph * 2), head_down=-16, elbow=38, stoop=8, wrist=4, claw=.8)
-        for side in 'lr': pose['upperarm_' + side] = rx(-4) @ pose['upperarm_' + side]
-        return pose, (0, 0, -.07 + .06 * abs(math.sin(ph)))
-    clip('Run', 14, run)
+    def quat(m): return Matrix([list(r) for r in m]).to_quaternion()
+
+    def recorded(name, take, start, stop, cycles, *, begin=None, arms=1.0, style):
+        t = mocap.Take(take); k = leg / t.leg; span = stop - start; hips = t.pos['Hips'] * k
+        way = hips[stop] - hips[start]; heading = math.atan2(way[0], -way[1]); home = rz(-math.degrees(heading)); speed = math.hypot(way[0], way[1]) / (span / t.fps)
+        align = {}
+        for side, full in (('l', 'Left'), ('r', 'Right')):
+            for bone, (a, b, child) in LIMBS.items():
+                mine = (bones[child + '_' + side].head_local - bones[bone + '_' + side].head_local).normalized(); theirs = Vector(t.rest_pos[full + b] - t.rest_pos[full + a]).normalized()
+                align[bone + '_' + side] = mine.rotation_difference(theirs)
+            # The sole lies flat in the middle of the step, however the recorded foot was calibrated.
+            foot = t.pos[full + 'Foot'] * k; still = min(range(start, stop), key=lambda f: foot[f][2] - foot[start:stop, 2].min() + .5 * np.linalg.norm(foot[min(f + 4, t.frames - 1)] - foot[max(f - 4, 0)]))
+            q = home @ quat(t.rot[full + 'Foot'][still]); flat = q @ Vector((0, -1, 0)); align['foot_' + side] = q.inverted() @ rz(math.degrees(math.atan2(flat.x, -flat.y)))
+        frames = round(span / t.fps * FPS); first = round(((begin or start) - start) / span * frames); poses, locs = [], []
+        for f in range(frames + 1):
+            at = start + f / frames * span; g = {}
+            def turn(joint):
+                i = min(int(at), t.frames - 2); return home @ quat(t.rot[joint][i]).slerp(quat(t.rot[joint][i + 1]), at - i)
+            for bone, joint in MAP.items(): g[bone] = turn(joint)
+            for side, full in (('l', 'Left'), ('r', 'Right')):
+                g['clavicle_' + side] = g['spine_03'] @ ry((1 if side == 'l' else -1) * -4)
+                for bone, (a, b, child) in LIMBS.items(): g[bone + '_' + side] = turn(full + a) @ align[bone + '_' + side]
+                g['hand_' + side] = g['lowerarm_' + side]; g['foot_' + side] = turn(full + 'Foot') @ align['foot_' + side]
+            pose = {}
+            for b in bones:   # from the turn in the world to the turn against the parent
+                if b.name not in g: continue
+                up = b.parent
+                while up is not None and up.name not in g: up = up.parent
+                pose[b.name] = (g[up.name].inverted() if up is not None else Quaternion()) @ g[b.name]
+            for side in 'lr':   # his arms hang (the owner's wish): only a part of the recorded swing is left in them
+                pose['upperarm_' + side] = hang[side].slerp(pose['upperarm_' + side], arms); pose['lowerarm_' + side] = (rx(-9) @ hang['fore_' + side]).slerp(pose['lowerarm_' + side], arms)
+            i = min(int(at), t.frames - 2); h = hips[i] + (hips[i + 1] - hips[i]) * (at - i) - hips[start] - way * (f / frames)
+            poses.append(pose); locs.append(home @ Vector(h))
+        # The last frame is the first one: what is left between them is spread over the whole clip.
+        gap = {b: (poses[-1][b].inverted() @ poses[0][b]) for b in poses[0]}; slip = locs[0] - locs[-1]
+        for f in range(frames + 1):
+            for b in poses[f]: poses[f][b] = poses[f][b] @ Quaternion().slerp(gap[b] if gap[b].w >= 0 else -gap[b], f / frames)
+            locs[f] += slip * (f / frames); style(poses[f], f / frames)
+            for side, k_ in (('l', .9), ('r', 0)):
+                for finger in ('index', 'middle', 'ring', 'pinky'):
+                    for j, amt in (('01', 14 - 6 * k_), ('02', 20 + 26 * k_), ('03', 14 + 24 * k_)): poses[f][f'{finger}_{j}_{side}'] = rx(-amt)
+        middle = sum(locs[:-1], Vector()) / frames; repeat = CYCLES // cycles
+        def play(t_):
+            f = (round(t_ * frames * repeat) + first) % frames
+            return poses[f], locs[f] - middle
+        print(f'RECORDED {name} {take} {start}-{stop}: {frames * repeat} frames, {speed:.3f} m/s'); speeds[name] = speed
+        return frames * repeat, play
+
+    speeds = {}
+
+    def limping(p, t):
+        ph = t * 2 * math.pi
+        p['head'] = p['head'] @ ry(17 + 2.5 * math.sin(ph)) @ rx(6 + 1.5 * math.sin(ph * 2 + 1)); p['spine_02'] = p['spine_02'] @ rx(5); p['spine_03'] = p['spine_03'] @ rx(6); p['neck_01'] = p['neck_01'] @ rx(5)
+    frames, play = recorded('Walk', '91_16', 1251, 1595, 3, arms=.34, style=limping); clip('Walk', frames, play, grounded=True)
+
+    def hunting(p, t): p['spine_02'] = p['spine_02'] @ rx(6); p['spine_03'] = p['spine_03'] @ rx(7); p['neck_01'] = p['neck_01'] @ rx(-8); p['head'] = p['head'] @ ry(13) @ rx(-8)
+    frames, play = recorded('Run', '09_01', 2, 90, 1, begin=78, arms=.42, style=hunting); clip('Run', frames, play, grounded='once')
 
     # Peer: he stands before the desk; then folds down all at once until the face hangs sideways under the edge, looks, and goes up again.
     def peer(t):
@@ -632,8 +689,9 @@ def stills(rig, tag):
 def motion_strip(rig, clips, scene, cam):
     for name, (act, frames) in clips.items():
         rig.animation_data.action = act
-        for k in range(4):
-            scene.frame_set(round(frames * ((.08, .32, .55, .80)[k] if name == 'Peer' else k / 4)))
+        count = 12 if name in ('Walk', 'Run') else 4; part = 1 / 3 if count == 12 else 1   # every moment of one stride
+        for k in range(count):
+            scene.frame_set(round(frames * part * ((.08, .32, .55, .80)[k] if name == 'Peer' else k / count)))
             shoot(scene, cam, f'anim_{name}_{k}', (3.4, -2.4, 1.15), (0, -.1, .8), 60)
 
 

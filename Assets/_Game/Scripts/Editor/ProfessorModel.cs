@@ -72,7 +72,7 @@ namespace AfterHours.Editor
             controller.AddParameter("Speed",AnimatorControllerParameterType.Float);
             controller.CreateBlendTreeInController("Locomotion",out var tree,0);
             tree.blendType=BlendTreeType.Simple1D;tree.blendParameter="Speed";tree.useAutomaticThresholds=false;
-            tree.AddChild(clips["Idle"],0);tree.AddChild(clips["Walk"],1.4f);tree.AddChild(clips["Run"],5.5f);
+            tree.AddChild(clips["Idle"],0);tree.AddChild(clips["Walk"],1);tree.AddChild(clips["Run"],2);   // ProfessorMotion.Gait
             // The kill (StoryScenes): he takes hold, then holds on. Entered by name through ProfessorMotion.Act.
             var machine=controller.layers[0].stateMachine;var grab=machine.AddState("Grab");grab.motion=clips["Grab"];var hold=machine.AddState("Strangle");hold.motion=clips["Strangle"];
             var on=grab.AddTransition(hold);on.hasExitTime=true;on.exitTime=.97f;on.hasFixedDuration=true;on.duration=.05f;
@@ -174,7 +174,7 @@ namespace AfterHours.Editor
                 Measure(c.name,c.name!="Write"&&c.name!="Crawl",i=>c.SampleAnimation(model,Loops(c.name)?i*dt%c.length:Mathf.Min(i*dt,c.length)));
             foreach(float speed in new[]{0,.3f,.8f,1.5f,1.9f,2.7f,4.6f,5.6f})
             {
-                animator.Rebind();animator.SetFloat("Speed",speed);animator.speed=speed>.2f&&speed<3.2f?Mathf.Clamp(speed/1.4f,.6f,1.6f):1;
+                animator.Rebind();var gait=ProfessorMotion.Gait(speed);animator.SetFloat("Speed",gait.blend);animator.speed=gait.rate;
                 Measure($"moving {speed:F1} m/s",true,i=>animator.Update(dt));
             }
             log.AppendLine(bad?"TREMOR FAIL":"TREMOR PASS");File.WriteAllText("Logs/ProfessorTremor.txt",log.ToString());
