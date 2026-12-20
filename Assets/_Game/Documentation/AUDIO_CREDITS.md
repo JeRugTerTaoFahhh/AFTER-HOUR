@@ -4,7 +4,7 @@
 
 **None downloaded or imported during this change.** The attempted Kenney archive download failed with DNS/network access unavailable. No claim of trimming, normalizing, de-noising, repairing, looping or listening to real recordings is made.
 
-The existing runtime fallback clips are synthesized by `CampaignAudio.Synthesize`; they are not recordings from a third-party pack. They remain audible until verified imported clips are assigned.
+At that time the runtime fallback clips were synthesized in code. **That code was removed on 2026-12-20:** every sound in the game is now a recording, and a cue without one is silent.
 
 ## Researched candidates — NOT shipped audio
 
@@ -22,7 +22,7 @@ Sources: Kenney (Impact Sounds, RPG Audio, Interface Sounds), plus these OpenGam
 Originals are kept in `ArtSource/AudioSource/Downloads/`. `ArtSource/AudioSource/process_sounds.py` (run in Blender) does the processing: trim, mono for 3D, peak/RMS normalise, low-pass for distance or glass, and equal-power loop crossfades.
 The script writes the WAVs and the generated block of `sounds.csv`. The per-file list is in `AUDIO_CREDITS_IMPORTED.md`.
 Clips were chosen by measurements (level, spectral centroid, noise floor, clipping), not by listening, so audition them in the Editor.
-Still synthesized: `hum`. `sting` (jumpscare) is now two layered hits, `scare_hit_1/2`. Each is built in process_sounds.py from Kenney Impact Sounds (metal/plate slam pitched down, punch, bell) plus rubberduck's wood squeaks pitched up a near-semitone apart, then saturated to -0.5 dBFS. They play through `CampaignAudio.PlayScare` at full volume, and ambience and chase music duck for 2.5 s under them. `bed_rain` is processed but off, because December nights are dry; remove the `#` in sounds.csv to use it. `distant_gecko` is missing: Wikimedia refused the download (HTTP 429).
+`sting` (jumpscare) is now two layered hits, `scare_hit_1/2`. Each is built in process_sounds.py from Kenney Impact Sounds (metal/plate slam pitched down, punch, bell) plus rubberduck's wood squeaks pitched up a near-semitone apart, then saturated to -0.5 dBFS. They play through `CampaignAudio.PlayScare` at full volume, and ambience and chase music duck for 2.5 s under them. `bed_rain` is processed but off, because December nights are dry; remove the `#` in sounds.csv to use it. `distant_gecko` is missing: Wikimedia refused the download (HTTP 429).
 
 ## 2026-12-19: new jump-scare sounds and locked-door sound
 
@@ -49,7 +49,25 @@ Five files downloaded from OpenGameArt with the owner's approval. All are CC0.
 | oga_heartbeat | heartbeat_fast_0.wav | bart | https://opengameart.org/content/heartbeat-sounds |
 | oga_car | car1.wav | Yaroslav_Novikov | https://opengameart.org/content/car-1-1 |
 
-`car_idle` and `phone_buzz` are synthesized by `ArtSource/AudioSource/process_sounds.py`. The sounds were chosen by measurement (length, loudness, spectrum), not by ear.
+The sounds were chosen by measurement (length, loudness, spectrum), not by ear.
+
+## 2026-12-20: falling things, and no more synthesized sound
+
+The owner asked for recordings only. Eleven WAV files were downloaded from BigSoundBank (LaSonothèque) with the owner's approval. Each download page states CC0. They replace the last three synthesized sounds (`phone_buzz`, `car_idle` and the scrape in `chair_drag`) and give each falling thing and the slamming door its own sound. `process_sounds.py` cuts, pitches and layers them and adds a corridor reverb. They were judged by measurement, not by ear.
+
+| Folder in `ArtSource/AudioSource/Downloads/` | Title | Author | Page | Cue |
+|---|---|---|---|---|
+| bsb_phone | Mobile phone vibrator #2 | Joseph Sardin | https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html | phone_buzz |
+| bsb_diesel | Big diesel engine | Joseph Sardin | https://bigsoundbank.com/big-diesel-engine-s0967.html | car_idle |
+| bsb_chair | Chair | Joseph Sardin | https://bigsoundbank.com/chair-s0666.html | chair_drag |
+| bsb_steelbars | Fall 2 sheet steel bars #3 | Joseph Sardin | https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html | fan_crash |
+| bsb_metalgrind | Small metal grinding #1 | DavidGreck | https://bigsoundbank.com/small-metal-grinding-1-s0322.html | fan_creak |
+| bsb_metalbin | Metal trash can | Joseph Sardin | https://bigsoundbank.com/metal-trash-can-s1266.html | bin_fall |
+| bsb_plasticcup | Plastic cup falling | Joseph Sardin | https://bigsoundbank.com/plastic-cup-falling-s0630.html | bottle_fall |
+| bsb_plastictube | Plastic tube | cecilegatina | https://bigsoundbank.com/plastic-tube-s0628.html | bottle_fall, clock_fall |
+| bsb_canvasbag | Canvas bag on floor | Joseph Sardin | https://bigsoundbank.com/canvas-bag-on-floor-s0576.html | carton_fall |
+| bsb_doorslam4 | Door Slamming #4 | Joseph Sardin | https://bigsoundbank.com/door-slamming-4-s1501.html | door_slam |
+| bsb_doorslam3 | Door Slamming #3 | Joseph Sardin | https://bigsoundbank.com/door-slamming-3-s1339.html | door_slam |
 
 ## Integration
 
@@ -73,5 +91,5 @@ The library also accepts an AudioMixer and SFX / Ambience / Ghost groups. Apply 
 
 Master, SFX, Ambience and Ghost sliders are independent. Default category volume uses source gains; enable `useExposedMixerParameters` only when the assigned mixer exposes SFXVol / AmbienceVol / GhostVol, to avoid applying category attenuation twice.
 
-2026-11-22 follow-up: workstation network access to Kenney failed (socket permission denied). No new recordings were acquired or processed. The stairs and fan cues now have distinct synthesized fallbacks. The fan is positioned at the recovery terminal.
-Additional verified clip slots consumed at runtime: night_ambience, chase_tension, door_open, door_close, ghost_heavy_breath, ghost_patrol_breath, ghost_run, ghost_distant_step and ghost_close_step. Unassigned slots use the existing fallback.
+2026-11-22 follow-up: workstation network access to Kenney failed (socket permission denied). No new recordings were acquired or processed. The fan is positioned at the recovery terminal.
+Additional verified clip slots consumed at runtime: night_ambience, chase_tension, door_open, door_close, ghost_heavy_breath, ghost_patrol_breath, ghost_run, ghost_distant_step and ghost_close_step. Unassigned slots use a similar recording, or stay silent.

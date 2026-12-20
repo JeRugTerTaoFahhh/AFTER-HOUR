@@ -78,7 +78,7 @@ public static class UniversityWalkCheck
         }
     }
     static IEnumerator Route(){
-        body=game.player.GetComponent<CharacterController>();game.GetComponent<GhostEncounterDirector>().enabled=false;game.Sightings.enabled=false;   // the route is tested here, not his patrols (GhostRoomCheck)
+        body=game.player.GetComponent<CharacterController>();game.GetComponent<GhostEncounterDirector>().enabled=false;game.Sightings.enabled=false;game.horror.restlessDoors=false;   // the route is tested here, not his patrols (GhostRoomCheck)
         game.StartNew();Time.timeScale=3;times.Clear();
         // Layout v2 coordinates: corridor centre z=1.8, room fronts at z=3.6, classroom doors on each room's centre aisle.
         const float hall=1.8f,front=5.13f;float startDoor=BuildingLayout.ClassroomDoor(-45),desk=-45+2.9f,cz=8.3f;

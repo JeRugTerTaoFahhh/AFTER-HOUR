@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 
 namespace AfterHours.Editor
 {
-    // Plays every apparition in the real scene from where its trigger stands, measures how near he comes and whether the player
-    // actually sees him, and photographs the nearest moment with the game's own camera and torch.
+    // Plays every scare in the real scene from where its trigger stands: how near it comes, whether the player actually sees it, and that
+    // the torch never goes out (the owner's wish). Photographs it with the game's own camera and torch.
     // Batch (WITHOUT -quit): -executeMethod AfterHours.Editor.ScareCheck.Batch → Logs/Scare_*.png, Logs/ScareCheck.txt
     // Never starts a new game, so the player's checkpoint save is not touched.
     public static class ScareCheck
@@ -58,13 +58,12 @@ namespace AfterHours.Editor
             for (int i = 0; i < 5; i++) yield return null;
             var game = CampaignDirector.Instance; Time.captureDeltaTime = 1 / 60f; game.Inventory.Add("phone"); game.SetScreen(CampaignDirector.Screen.Game);   // no phone, no torch
             foreach (var old in Directory.GetFiles("Logs", "Scare_*.png")) File.Delete(old);
-            // id, nearest allowed distance to still count as "close" (m), player speed forwards while it plays. Most of them never touch the
-            // player: H14 goes past in the dark, H16 crosses the aisle and H17 only turns his head, so their limit is how far off he is seen.
-            foreach (var (id, near, speed) in new[] { ("H02", 2.4f, 0f), ("H03", 2.5f, 0f), ("H04", 2.4f, 0f), ("H04", 3f, 4.5f), ("H06", 1.6f, 0f), ("H08", 2.2f, 0f), ("H11", 2.7f, 0f), ("H13", 1.3f, 0f), ("H14", 9f, 0f), ("H14", 9f, 4.5f), ("H16", 8f, 0f), ("H17", 8f, 0f) })
+            game.horror.restlessDoors = false; foreach (var thing in Object.FindObjectsByType<FallingThing>()) thing.enabled = false; Shoot(game.player.view, "Scare_start"); yield return null;
+            // id, nearest allowed distance to still count as "close" (m), player speed forwards while it plays. He is in H06, H08 and H16 only;
+            // the chair (H02), the door (H03) and the lights (H14) have nobody in them.
+            foreach (var (id, near, speed) in new[] { ("H02", 3.5f, 0f), ("H03", 2.5f, 0f), ("H06", 1.6f, 0f), ("H08", 2.2f, 0f), ("H14", 0f, 0f), ("H14", 0f, 4.5f), ("H16", 8f, 0f) })
             {
                 var binding = Array.Find(game.horror.bindings, b => b.id == id); var who = binding.shadow; Vector3 at, look; int floor;
-                if (id == "H13") { at = new Vector3(38.35f, BuildingLayout.Y(2), 1.6f); look = at + Vector3.back; floor = 2; }
-                else
                 {
                     HorrorZone zone = null; foreach (var z in Object.FindObjectsByType<HorrorZone>()) if (z.eventId == id) zone = z;
                     at = zone.transform.position; look = zone.lookTarget != null ? zone.lookTarget.position : at + Vector3.right; floor = zone.floor < 0 ? 3 : zone.floor;
@@ -74,12 +73,11 @@ namespace AfterHours.Editor
                 typeof(CampaignDirector).GetProperty("CurrentFloor").SetValue(game, floor);
                 var flat = look - at; flat.y = 0; float yaw = Quaternion.LookRotation(flat).eulerAngles.y; game.player.Teleport(at, yaw); game.player.flashlight.enabled = true;
                 for (int i = 0; i < 20; i++) yield return null;
-                var home = who.transform.position; game.horror.Play(id, id == "H03" ? look : at); var eye = game.player.view; var mover = game.player.GetComponent<CharacterController>();
+                var home = who != null ? who.transform.position : Vector3.zero; photographer.dark = 0; photographer.watching = true; bool allOut = false; game.horror.Play(id, id == "H03" ? look : at); var eye = game.player.view; var mover = game.player.GetComponent<CharacterController>();
                 var moved = binding.movingObject; var before = moved != null ? moved.position : Vector3.zero; bool dragged = false, flying = false; float shake = 0;
                 float best = 99, centred = 9, seen = 0, visible = 0; int frame = 0; string name = id + (speed > 0 ? "_running" : "");
-                for (float t = 0; t < 14 && (t < .3f || game.horror.IsEventRunning); t += Time.deltaTime)
+                for (float t = 0; t < 18 && (t < .3f || game.horror.IsEventRunning); t += Time.deltaTime)
                 {
-                    if (id == "H13" && t > 2.2f && t < 2.6f) game.player.transform.rotation = Quaternion.Euler(0, yaw + 180 * Mathf.InverseLerp(2.2f, 2.55f, t), 0);   // the player turns round
                     if (id == "H02")
                     {
                         // Looks back only after the chair has come to rest behind them.
@@ -89,19 +87,22 @@ namespace AfterHours.Editor
                     if (id == "H03") shake = Mathf.Max(shake, Vector3.Distance(moved.position, before));
                     if (speed > 0 && mover.enabled) mover.Move(game.player.transform.forward * speed * Time.deltaTime);
                     yield return null;
-                    if (!who.activeInHierarchy || !game.player.flashlight.enabled) continue;
-                    var face = id == "H08" ? binding.screen.bounds.center : Array.Find(who.GetComponentsInChildren<Transform>(), x => x.name == "head").position + Vector3.up * .1f;   // the face itself must be in view
-                    var head = face; var gap = (id == "H08" ? face : who.transform.position) - game.player.transform.position; gap.y = 0; visible += Time.deltaTime;
+                    if (id == "H14") { bool any = false; foreach (var l in binding.lights) any |= l != null && l.enabled; allOut |= !any; if (t > frame * 2.2f && frame < 6) { frame++; Shoot(eye, "Scare_" + name + "_" + frame); } continue; }
+                    if (who != null && !who.activeInHierarchy) continue;
+                    var face = who == null ? moved.position + Vector3.up * .3f : id == "H08" ? binding.screen.bounds.center : Array.Find(who.GetComponentsInChildren<Transform>(), x => x.name == "head").position + Vector3.up * .1f;   // the face itself must be in view
+                    var head = face; var gap = (id == "H08" || who == null ? face : who.transform.position) - game.player.transform.position; gap.y = 0; visible += Time.deltaTime;
                     var v = eye.WorldToViewportPoint(head); bool onScreen = v.z > 0 && v.x > .05f && v.x < .95f && v.y > .05f && v.y < .95f;
-                    if (onScreen && Physics.Linecast(eye.transform.position, head, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(who.transform) && !hit.transform.IsChildOf(game.player.transform) && id != "H08" && id != "H06" && id != "H03") onScreen = false;
+                    if (onScreen && Physics.Linecast(eye.transform.position, head, out var hit, ~0, QueryTriggerInteraction.Ignore) && !hit.transform.IsChildOf(who != null ? who.transform : moved) && !hit.transform.IsChildOf(game.player.transform) && id != "H08" && id != "H06" && id != "H03") onScreen = false;
                     if (!onScreen) continue;
-                    seen += Time.deltaTime; if (id is "H03" or "H04" or "H06" or "H16" or "H17" && seen > frame * .9f && frame < 6) { frame++; Shoot(eye, "Scare_" + name + "_" + frame); }
+                    seen += Time.deltaTime; if (id is "H02" or "H03" or "H06" or "H16" && seen > frame * .9f && frame < 6) { frame++; Shoot(eye, "Scare_" + name + "_" + frame); }
                     float off = new Vector2(v.x - .5f, v.y - .5f).magnitude; bool better = off < centred - .03f; centred = Mathf.Min(centred, off);
-                    if (gap.magnitude < best - .02f || better || ((id == "H08" || id == "H13") && seen < .5f)) { best = Mathf.Min(best, gap.magnitude); Shoot(eye, "Scare_" + name); }
+                    if (gap.magnitude < best - .02f || better || (id == "H08" && seen < .5f)) { best = Mathf.Min(best, gap.magnitude); Shoot(eye, "Scare_" + name); }
                 }
+                photographer.watching = false; Must(photographer.dark <= 0, $"{name}: the torch stays on (out for {photographer.dark:F2} s)");
+                if (id == "H14") { Must(allOut && !game.horror.IsEventRunning, name + ": every tube goes out, and it ends"); continue; }
                 bool ok = best <= near && best >= .6f && seen >= .25f; failed |= !ok;
                 Note($"{(ok ? "ok   " : "FAIL ")} {name}: nearest {best:F2} m (limit {near:F1}), seen for {seen:F2} s of {visible:F2} s lit");
-                who.transform.position = home; while (game.horror.IsEventRunning) yield return null;
+                if (who != null) who.transform.position = home; while (game.horror.IsEventRunning) yield return null;
                 if (id == "H02")
                 {
                     bool still = dragged && flying && moved.up.y < .1f && moved.GetComponentInChildren<Collider>().bounds.max.z < 1.5f; foreach (var r in moved.GetComponentsInChildren<MeshRenderer>()) still &= !r.isPartOfStaticBatch;
@@ -110,6 +111,7 @@ namespace AfterHours.Editor
                 }
                 if (id == "H03") { bool ok3 = shake > .01f && Vector3.Distance(moved.position, before) < .001f; failed |= !ok3; Note((ok3 ? "ok   " : "FAIL ") + $" H03 door: shook {shake * 100:F1} cm and settled back in its frame"); }
             }
+            var things = Things(game); while (things.MoveNext()) yield return things.Current;
             var sightings = Sightings(game); while (sightings.MoveNext()) yield return sightings.Current;
             // When, not how: what has moved to the middle of the game must stay quiet at the start, and come once it is due.
             void Set(string p, object v) => typeof(CampaignDirector).GetProperty(p).SetValue(game, v);
@@ -125,7 +127,58 @@ namespace AfterHours.Editor
             }
         }
 
-        // Seen without being hunted: shoes in front of the desk (H18), his back round a corner (H15), the far figure and the face behind the glass.
+        // Whatever falls by itself: the player stands where somebody walking by could stand, looks that way, and it must come down by itself, in
+        // view, with the torch on, and then lie still without blocking anybody.
+        static IEnumerator Things(CampaignDirector game)
+        {
+            void Set(string p, object v) => typeof(CampaignDirector).GetProperty(p).SetValue(game, v);
+            var zones = Object.FindObjectsByType<HorrorZone>(); foreach (var z in zones) z.enabled = false; var eye = game.player.view; game.Sightings.enabled = false; var ghosts = game.GetComponent<GhostEncounterDirector>(); ghosts.enabled = false; game.player.flashlight.enabled = true;
+            var all = Object.FindObjectsByType<FallingThing>(); Array.Sort(all, (a, b) => string.CompareOrdinal(a.eventId, b.eventId)); int done = 0;
+            foreach (var thing in all)
+            {
+                if (string.IsNullOrEmpty(thing.eventId)) continue; string id = thing.eventId; bool reader = id == "H13"; int floor = thing.floor < 0 ? 3 : thing.floor;
+                game.Events.Remove(id); Set("CurrentFloor", floor); Set("Stage", thing.minimumStage); FallingThing.Reset(); float room = 0; Vector3 spot = default; bool found = false; float yaw = 0;
+                foreach (var part in thing.GetComponentsInChildren<MeshRenderer>()) if (part.isPartOfStaticBatch) Must(false, id + " is static and would not be seen to move");
+                if (reader) { spot = new Vector3(38.35f, BuildingLayout.Y(2), 1.6f); yaw = 180; found = true; }
+                else if (thing.floor < 0) { spot = new Vector3(-36.1f, BuildingLayout.Y(3) + 2.75f, -21.1f); yaw = 0; found = true; }
+                else for (float d = (thing.near + thing.far) * .5f; d < thing.far && !found; d += .4f) for (int a = 0; a < 360; a += 15)
+                {
+                    var p = thing.Centre + Quaternion.Euler(0, a, 0) * Vector3.forward * d; p.y = BuildingLayout.Y(floor);
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(p, out var ground, .3f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                    var from = ground.position + Vector3.up * 1.6f; if (Physics.Linecast(from, thing.Centre, out var wall, ~0, QueryTriggerInteraction.Ignore) && !wall.transform.IsChildOf(thing.transform)) continue;
+                    // Out in the open rather than flat against the same wall.
+                    float open_ = UnityEngine.AI.NavMesh.FindClosestEdge(ground.position, out var side, UnityEngine.AI.NavMesh.AllAreas) ? side.distance : 0; if (!found || open_ > room) { room = open_; spot = ground.position; } found = true;
+                }
+                if (!found) { Must(false, id + " cannot be seen from anywhere"); continue; }
+                if (thing.after != null) { game.player.Teleport(thing.after.position + Vector3.back * 1.3f, 0); thing.enabled = true; yield return Settle(); Must(!thing.Fallen, id + " waits until they turn to it"); }
+                if (!reader) { var flat = thing.Centre - spot; flat.y = 0; yaw = Quaternion.LookRotation(flat).eulerAngles.y; }
+                game.player.Teleport(spot + Vector3.up * .05f, yaw); var start = thing.Centre; var gap = start - spot; gap.y = 0; photographer.dark = 0; photographer.watching = true;
+                if (reader) { game.Events.Add(id); game.horror.Play(id, spot); } else thing.enabled = true;
+                float seen = 0, moved = 0, top = 0, waited = 0, fell = 0; int frame = 0; string blocked = ""; FallingThing with = thing.next;
+                for (float t = 0; t < 14 && (t < 1.5f || game.horror.IsEventRunning); t += Time.deltaTime)
+                {
+                    yield return null; if (reader && t > 1.9f) { var behind = thing.Centre - spot; behind.y = 0; game.player.transform.rotation = Quaternion.RotateTowards(game.player.transform.rotation, Quaternion.LookRotation(behind), 300 * Time.deltaTime); }
+                    if (!reader || t > 1.9f) { var up = thing.Centre - eye.transform.position; var want = Quaternion.Euler(-Mathf.Asin(up.normalized.y) * Mathf.Rad2Deg, 0, 0); eye.transform.localRotation = Quaternion.RotateTowards(eye.transform.localRotation, want, 90 * Time.deltaTime); }
+                    if (!thing.Fallen) { waited += Time.deltaTime; continue; } moved = Vector3.Distance(thing.Centre, start); if (moved > .05f) fell += Time.deltaTime; top = Mathf.Max(top, moved);
+                    var v = eye.WorldToViewportPoint(thing.Centre); bool clear = thing.InTheOpen(eye.transform.position, out var hit);
+                    if (thing.Falling && seen <= 0) blocked = $" (last at {v:F2}, behind {(clear ? "nothing" : hit.transform.name + " " + hit.point.ToString("F2"))}, eye {eye.transform.position:F2}, it {thing.Centre:F2})";
+                    if (v.z > 0 && v.x > .03f && v.x < .97f && v.y > .03f && v.y < .97f && clear && thing.Falling) { seen += Time.deltaTime; if (seen > .1f + frame * .28f && frame < 6) { frame++; Shoot(eye, "Scare_" + id + "_" + frame); } }
+                }
+                photographer.watching = false; Shoot(eye, "Scare_" + id + "_end"); yield return null; done++;
+                bool free = true; foreach (var c in thing.GetComponentsInChildren<Collider>()) free &= c.isTrigger;
+                Must(thing.Fallen && !thing.Falling && moved > (thing.topple ? .18f : .5f) && (!thing.topple || Vector3.Angle(thing.transform.up, Vector3.up) > 45) && free, $"{id} {thing.name}: fell after {waited:F1} s, {gap.magnitude:F1} m from the player, moved {moved:F2} m in {fell:F1} s, lies at {thing.transform.position:F2} and blocks nobody");
+                Must(seen > .4f, $"{id} is seen falling for {seen:F1} s{(seen > .4f ? "" : blocked)}"); Must(photographer.dark <= 0, $"{id}: the torch stays on (out for {photographer.dark:F2} s)"); if (with != null) Must(with.Fallen && !with.Falling, id + ": the second one follows");
+                thing.enabled = false; eye.transform.localRotation = Quaternion.identity; while (game.horror.IsEventRunning) yield return null;
+            }
+            Must(done >= 9, done + " things fall by themselves");
+            // A door they left open is thrown shut.
+            CampaignInteractable open = null; foreach (var d in Object.FindObjectsByType<CampaignInteractable>()) if (d.action == CampaignInteractable.Action.Door && !d.permanentlyLocked && d.landingFloor == 0 && string.IsNullOrEmpty(d.requiredKey)) { open = d; break; }
+            var shut = open.hinge.localRotation; open.Swing(true, open.transform.position + open.transform.forward); for (int i = 0; i < 90; i++) yield return null; float wide = Quaternion.Angle(shut, open.hinge.localRotation); open.Slam(); for (int i = 0; i < 40; i++) yield return null;
+            Must(wide > 60 && Quaternion.Angle(shut, open.hinge.localRotation) < 1, $"a door left open ({wide:F0} degrees) slams shut");
+            Set("Stage", CampaignStage.FindPhone); foreach (var z in zones) z.enabled = true; game.Sightings.enabled = true; ghosts.enabled = true;
+        }
+
+        // Seen without being hunted: shoes in front of the desk (H18), him crossing the lobby of floor 5 (H15) and the face behind the glass.
         static void Must(bool ok, string what) { failed |= !ok; Note((ok ? "ok    " : "FAIL  ") + what); }
         static IEnumerator Sightings(CampaignDirector game)
         {
@@ -145,23 +198,20 @@ namespace AfterHours.Editor
             }
             Must(seen > 4 && best > .8f && best < 1.8f, $"H18 stands {best:F2} m from the desk for {seen:F1} s"); Must(!b.shadow.activeInHierarchy, "H18 leaves"); game.player.LeaveHide();
 
-            // The first time up the side corridor of floor 5 it must come by itself.
-            game.Events.Remove("H15"); Set("CurrentFloor", 5); Set("Stage", CampaignStage.ResearchNotice); game.player.Teleport(new Vector3(-22.6f, BuildingLayout.Y(5) + .05f, -15.5f), 0); var mover = game.player.GetComponent<CharacterController>();
-            float shown = 0, waited = 0; bool back = true, vanished = false; frame = 0; float nearest = 99;
-            for (float t = 0; t < 40 && !(s.Seen > 0 && !s.Active); t += Time.deltaTime)
+            // The first time the stair door of floor 5 is opened he must be crossing the lobby, from left to right, and be gone behind his door.
+            game.Events.Remove("H15"); Set("CurrentFloor", 5); Set("Stage", CampaignStage.Explore); game.player.flashlight.enabled = true; float y5 = BuildingLayout.Y(5); game.player.Teleport(new Vector3(-35.3f, y5 + .05f, -18), 90); yield return Settle(); Must(!s.Active, "nothing before the door is opened");
+            var mover = game.player.GetComponent<CharacterController>(); s.StairDoor.Use(game.player); float shown = 0, waited = 0, first = -1, last = -1; frame = 0; float nearest = 99; photographer.dark = 0; photographer.watching = true;
+            for (float t = 0; t < 25 && !(s.Seen > 0 && !s.Active); t += Time.deltaTime)
             {
-                yield return null; if (!s.Active) waited += Time.deltaTime; if (shown > 0 && !figure.activeInHierarchy) vanished = true;
-                // Follows him at walking speed, to the corner and no further.
-                if (game.player.transform.position.z < -.6f && mover.enabled) mover.Move(Vector3.forward * 2.6f * Time.deltaTime);
+                yield return null; if (!s.Active) waited += Time.deltaTime; if (t > 1.2f && game.player.transform.position.x < -32.4f && mover.enabled) mover.Move(Vector3.right * 1.3f * Time.deltaTime);
+                if (s.Active && t > .4f + frame * .7f && frame < 9) { frame++; Shoot(eye, "Scare_H15_" + frame); }
                 if (!figure.activeInHierarchy) continue; var to = figure.transform.position - game.player.transform.position; to.y = 0; nearest = Mathf.Min(nearest, to.magnitude);
-                if (GhostEncounterDirector.HiddenFromPlayer(eye, figure.transform.position)) continue; shown += Time.deltaTime; if (shown < 2.5f) back &= Vector3.Dot(figure.transform.forward, to.normalized) > .1f; if (shown > frame * .8f && frame < 6) { frame++; Shoot(eye, "Scare_H15_" + frame); }
+                if (GhostEncounterDirector.HiddenFromPlayer(eye, figure.transform.position)) continue; var v = eye.WorldToViewportPoint(figure.transform.position + Vector3.up * 1.3f); if (v.z < 0 || v.x < 0 || v.x > 1) continue; shown += Time.deltaTime; if (first < 0) first = v.x; last = v.x;
             }
-            Must(s.Seen == 1 && game.Events.Contains("H15"), $"H15 comes by itself after {waited:F1} s in the corridor"); Must(shown > 1.2f, $"his back is seen for {shown:F1} s"); Must(back, "he walks away from the player"); Must(vanished && nearest > 2.2f, $"he is gone before anybody reaches him (nearest {nearest:F1} m)");
+            photographer.watching = false; Must(s.Seen == 1 && game.Events.Contains("H15"), $"H15 begins {waited:F1} s after the door is opened"); Must(shown > 1.5f, $"he is seen crossing for {shown:F1} s"); Must(last > first + .25f, $"he goes to the right (from {first:F2} to {last:F2} of the view)");
+            Must(!figure.activeInHierarchy && nearest > 1.5f, $"he is gone behind the door before anybody reaches him (nearest {nearest:F1} m)"); Must(photographer.dark <= 0, "H15: the torch stays on"); Shoot(eye, "Scare_H15_end"); yield return null;
 
-            Set("Stage", CampaignStage.Explore); Set("CurrentFloor", 3); game.player.Teleport(new Vector3(-30, BuildingLayout.Y(3) + .05f, 1.9f), 90); yield return Settle(); Must(s.Try(GhostSightings.Kind.FarFigure), "a figure can stand far down the corridor"); shown = 0; frame = 0;
-            for (float t = 0; t < 16 && s.Active; t += Time.deltaTime) { yield return null; if (figure.activeInHierarchy) { shown += Time.deltaTime; if (shown > frame * 1.6f && frame < 3) { frame++; Shoot(eye, "Scare_Far_" + frame); } } }
-            Must(shown > 1.5f && !figure.activeInHierarchy, $"the far figure is there for {shown:F1} s and gone");
-
+            Set("Stage", CampaignStage.Explore);
             int tried = 0, worked = 0; foreach (var door in game.LockedClassrooms())
             {
                 var at = door.transform.position; int floor = 2; foreach (int f in new[] { 2, 3, 5 }) if (Mathf.Abs(at.y - 1.095f - BuildingLayout.Y(f)) < .6f) floor = f;
@@ -179,9 +229,10 @@ namespace AfterHours.Editor
         sealed class Photographer : MonoBehaviour
         {
             public readonly System.Collections.Generic.Queue<(Camera, string)> due = new System.Collections.Generic.Queue<(Camera, string)>();
-            public Camera eyes; RenderTexture film;
+            public Camera eyes; RenderTexture film; public bool watching; public float dark;
             void LateUpdate()
             {
+                var torch = CampaignDirector.Instance.player.flashlight; if (watching && (!torch.enabled || torch.intensity < .05f)) dark += Time.deltaTime;
                 // The player's camera must really be filming: figures no camera sees are not animated in full.
                 if (film == null) { film = new RenderTexture(1280, 720, 24); eyes = CampaignDirector.Instance.player.view; eyes.targetTexture = film; }
                 while (due.Count > 0) { var (cam, name) = due.Dequeue(); Take(cam, name); }

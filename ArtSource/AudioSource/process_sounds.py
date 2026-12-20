@@ -1,6 +1,6 @@
 """Turn the downloaded CC0 sources (ArtSource/AudioSource/Downloads) into game-ready WAVs in Assets/_Game/Audio/Imported
 and write sounds.csv. Run inside Blender:  blender -b --factory-startup --python ArtSource/AudioSource/process_sounds.py
-Every source below was checked on its download page (license field) before use; see SOURCES."""
+Recordings only, never a synthesized sound (the owner's wish). Every source below was checked on its download page (license field) before use; see SOURCES."""
 import sys, pathlib
 HERE = pathlib.Path(__file__).parent
 sys.path.insert(0, str(HERE))
@@ -36,7 +36,17 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'oga_bones': ('https://opengameart.org/content/deep-bone-crackbreak-sfx', 'Zane Little Music', 'CC0'),
     'oga_heartbeat': ('https://opengameart.org/content/heartbeat-sounds', 'bart', 'CC0'),
     'oga_car': ('https://opengameart.org/content/car-1-1', 'Yaroslav_Novikov', 'CC0'),
-    'synth': ('synthesized by ArtSource/AudioSource/process_sounds.py', 'AFTER HOURS', 'Original work'),
+    'bsb_phone': ('https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html', 'Joseph Sardin', 'CC0'),
+    'bsb_diesel': ('https://bigsoundbank.com/big-diesel-engine-s0967.html', 'Joseph Sardin', 'CC0'),
+    'bsb_chair': ('https://bigsoundbank.com/chair-s0666.html', 'Joseph Sardin', 'CC0'),
+    'bsb_steelbars': ('https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html', 'Joseph Sardin', 'CC0'),
+    'bsb_metalgrind': ('https://bigsoundbank.com/small-metal-grinding-1-s0322.html', 'DavidGreck', 'CC0'),
+    'bsb_metalbin': ('https://bigsoundbank.com/metal-trash-can-s1266.html', 'Joseph Sardin', 'CC0'),
+    'bsb_plasticcup': ('https://bigsoundbank.com/plastic-cup-falling-s0630.html', 'Joseph Sardin', 'CC0'),
+    'bsb_plastictube': ('https://bigsoundbank.com/plastic-tube-s0628.html', 'cecilegatina', 'CC0'),
+    'bsb_canvasbag': ('https://bigsoundbank.com/canvas-bag-on-floor-s0576.html', 'Joseph Sardin', 'CC0'),
+    'bsb_doorslam4': ('https://bigsoundbank.com/door-slamming-4-s1501.html', 'Joseph Sardin', 'CC0'),
+    'bsb_doorslam3': ('https://bigsoundbank.com/door-slamming-3-s1339.html', 'Joseph Sardin', 'CC0'),
     'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
@@ -183,21 +193,11 @@ for i, (low, slam) in enumerate((('Bassy 5.wav', 'impactMetal_heavy_000.ogg'), (
     parts = [(0, decay(layer(low, 1.0, 1.0, .3, 3.0), .9)), (0, layer(slam, .42, .9)), (0, layer('impactPunch_heavy_001.ogg', .55, 1.0)), (0, layer('jumpscare.wav', .6, .5, **HIT))]
     emit('impact', f'scare_impact_{i + 1}', scare(parts, 2.4, drive=2.0, peak=-3, wet=.2), 'oga_horrorhit',
          f'{low} (Horror Hit Soundpack 1) with jumpscare.wav (Orcblood Finegold, opengameart.org/content/jumpscare-sound) and {slam}, impactPunch_heavy_001 (Kenney Impact Sounds)')
-# The thrown chair. Steel feet dragged over terrazzo: stick-slip (a train of tiny catches whose rate wanders), the frame groaning
-# on top. Then the crash: steel and shell hitting the floor, bouncing twice.
-def drag(seconds, rate_hz, seed):
-    n = int(seconds * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE; noise = rng.standard_normal(n).astype(np.float32)[:, None]
-    scrape = at.lowpass_fast(noise, RATE, 3800) - at.lowpass_fast(noise, RATE, 420)
-    wander = np.interp(t, np.linspace(0, seconds, 9), rng.uniform(.75, 1.3, 9)); phase = np.cumsum(rate_hz * wander) / RATE
-    catch = (1 - (phase % 1)) ** 3 * rng.uniform(.5, 1, int(phase[-1]) + 2)[phase.astype(int)]
-    squeal = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .03 * (wander - 1))) / RATE) * g for f, g in ((742, .5), (1183, .32), (1961, .16)))
-    body = np.sin(np.pi * np.clip(t / seconds, 0, 1) ** .6)[:, None]
-    return at.normalize_peak((scrape * .9 + (squeal * .22)[:, None]) * catch[:, None] * body, 0).astype(np.float32)
-
-
-for i, (hz, creak, pitch) in enumerate(((46, 'wood_squeak_01.ogg', .62), (58, 'creak3.ogg', .7), (39, 'wood_squeak_02.ogg', .55))):
-    emit('chair_drag', f'chair_drag_{i + 1}', scare([(0, drag(.5, hz, 60 + i)), (.02, layer(creak, pitch, .55)), (0, layer('impactMetal_light_00%d.ogg' % i, .7, .35))], 1.15, drive=1.5, peak=-2, wet=.22), 'oga_woodmetal',
-         f'{creak} (rubberduck / Kenney RPG) over a synthesized steel-on-terrazzo scrape, impactMetal_light (Kenney); layered, corridor reverb')
+# The thrown chair: a real chair dragged over tiles, slowed until it is heavy, its frame creaking on top. Then the crash: steel and
+# shell hitting the floor, bouncing twice.
+for i, (at_s, length, creak, pitch) in enumerate(((30.98, .92, 'wood_squeak_01.ogg', .62), (26.16, .84, 'creak3.ogg', .7), (24.34, .8, 'wood_squeak_02.ogg', .55))):
+    emit('chair_drag', f'chair_drag_{i + 1}', scare([(0, layer('bsb_chair.wav', .8, 1.0, at_s, length)), (.02, layer(creak, pitch, .3)), (0, layer('impactMetal_light_00%d.ogg' % i, .7, .25))], 1.4, drive=1.7, peak=-5, wet=.2), 'bsb_chair',
+         f'bsb_chair.wav from {at_s} s with {creak} (rubberduck / Kenney RPG) and impactMetal_light (Kenney); layered, pitched, corridor reverb')
 for i, (metal, wood) in enumerate((('metal_falling_01.ogg', 'wood_falling_05.ogg'), ('metal_falling_02.ogg', 'wood_falling_06.ogg'))):
     parts = [(0, layer('impactMetal_heavy_00%d.ogg' % i, .6, 1.0)), (0, layer('wood_slam_02.ogg', .7, .9)), (.01, layer(metal, .85, .9)), (.05, layer(wood, .8, .7)), (.27, layer('impactMetal_medium_00%d.ogg' % i, .75, .5)), (.43, layer('impactMetal_light_00%d.ogg' % i, .8, .3))]
     emit('chair_crash', f'chair_crash_{i + 1}', scare(parts, 1.9, drive=2.2, peak=-.5, wet=.3), 'oga_woodmetal', f'{metal} + {wood} + wood_slam_02.ogg (rubberduck) with impactMetal (Kenney Impact Sounds); layered, pitched, corridor reverb')
@@ -205,6 +205,23 @@ for i, (metal, wood) in enumerate((('metal_falling_01.ogg', 'wood_falling_05.ogg
 for i in range(4):
     parts = [(0, layer('wood_slam_0%d.ogg' % (i + 1), .58 + .04 * i, 1.0)), (0, layer('impactPunch_heavy_00%d.ogg' % i, .5, .9)), (0, layer('impactWood_heavy_00%d.ogg' % i, .45, .8)), (.035, layer('metalLatch.ogg', .85 + .06 * i, .4)), (.05, layer('impactGlass_light_00%d.ogg' % i, .7, .16))]
     emit('door_pound', f'door_pound_{i + 1}', scare(parts, 1.1, drive=2.4, peak=-.5, wet=.26), 'oga_woodmetal', f'wood_slam_0{i + 1}.ogg (rubberduck) with impactPunch, impactWood, impactGlass (Kenney Impact Sounds) and metalLatch.ogg (Kenney RPG Audio); layered, pitched, corridor reverb')
+# Things that fall by themselves (FallingThing) and the door that slams.
+for i, (at_s, length) in enumerate(((.13, .45), (.94, .78))):
+    emit('fan_creak', f'fan_creak_{i + 1}', scare([(0, layer('bsb_metalgrind.wav', .55, 1.0, at_s, length))], 1.6, drive=1.8, peak=-4, wet=.22), 'bsb_metalgrind', f'bsb_metalgrind.wav from {at_s} s (pitched down, corridor reverb)')
+for i, (pitch, metal) in enumerate(((.62, 'metal_falling_01.ogg'), (.74, 'metal_falling_02.ogg'))):
+    parts = [(0, layer('bsb_steelbars.wav', pitch, 1.0, .07, .75)), (0, layer('impactMetal_heavy_00%d.ogg' % i, .5, .9)), (0, layer('wood_slam_02.ogg', .6, .7)), (.2, layer(metal, .8, .6)), (.46, layer('bsb_steelbars.wav', pitch * 1.25, .35, .07, .75))]
+    emit('fan_crash', f'fan_crash_{i + 1}', scare(parts, 2.2, drive=2.1, peak=-.5, wet=.3), 'bsb_steelbars', f'bsb_steelbars.wav with {metal} + wood_slam_02.ogg (rubberduck) and impactMetal_heavy (Kenney Impact Sounds); layered, pitched, corridor reverb')
+for i, (a, b) in enumerate(((3.31, 4.17), (5.07, 2.51), (6.91, .87))):
+    parts = [(0, layer('bsb_canvasbag.wav', .72, 1.0, a, .22)), (0, layer('impactSoft_heavy_00%d.ogg' % i, .6, .7)), (.15, layer('bsb_canvasbag.wav', .85, .45, b, .2))]
+    emit('carton_fall', f'carton_fall_{i + 1}', scare(parts, 1.3, drive=1.6, peak=-1.5, wet=.2), 'bsb_canvasbag', f'bsb_canvasbag.wav from {a} and {b} s with impactSoft_heavy (Kenney Impact Sounds); layered, pitched, corridor reverb')
+for i, (f, at_s, length, folder) in enumerate((('bsb_plastictube.wav', .03, .36, 'bsb_plastictube'), ('bsb_plastictube.wav', .87, .34, 'bsb_plastictube'), ('bsb_plasticcup.wav', 11.27, .6, 'bsb_plasticcup'), ('bsb_plasticcup.wav', 17.51, .42, 'bsb_plasticcup'))):
+    emit('bottle_fall', f'bottle_fall_{i + 1}', scare([(0, layer(f, .9, 1.0, at_s, length))], 1.0, drive=1.2 if 'tube' in f else 2.2, peak=-3, wet=.2), folder, f'{f} from {at_s} s (pitched, stairwell reverb)')
+for i, (slam, rattle) in enumerate(((3.63, 5.37), (8.59, .11))):
+    parts = [(0, layer('bsb_metalbin.wav', .9, 1.0, slam, .44)), (.14, layer('bsb_metalbin.wav', 1.0, .5, rattle, 1.1))]
+    emit('bin_fall', f'bin_fall_{i + 1}', scare(parts, 1.9, drive=1.7, peak=-1, wet=.26), 'bsb_metalbin', f'bsb_metalbin.wav from {slam} and {rattle} s (layered, corridor reverb)')
+emit('clock_fall', 'clock_fall_1', scare([(0, layer('bsb_plastictube.wav', 1.1, .9, .03, .36)), (0, layer('impactPlank_medium_001.ogg', 1.1, .8)), (0, layer('impactGlass_medium_001.ogg', .95, .6)), (.17, layer('bsb_plastictube.wav', 1.25, .4, .87, .34)), (.2, layer('impactGlass_light_002.ogg', 1.1, .3))], 1.2, drive=1.5, peak=-2, wet=.2), 'bsb_plastictube', 'bsb_plastictube.wav with impactPlank_medium, impactGlass (Kenney Impact Sounds); layered, pitched, room reverb')
+for i, (f, at_s, length) in enumerate((('bsb_doorslam4', .15, .76), ('bsb_doorslam3', .0, .75))):
+    emit('door_slam', f'door_slam_{i + 1}', scare([(0, layer(f + '.wav', .84, 1.0, at_s, length)), (0, layer('impactWood_heavy_00%d.ogg' % i, .5, .5))], 1.8, drive=2.2, peak=-.5, wet=.32), f, f'{f}.wav with impactWood_heavy (Kenney Impact Sounds); pitched down, corridor reverb')
 # He has seen the player. Not the hit of a jumpscare but a throat opening: a moan that is there at once and a shriek swelling over it.
 for i, (moan, at_s, low, high) in enumerate((('qubodup-GhostMoan03.wav', .08, .8, .92), ('qubodup-GhostMoan04.wav', .72, .86, 1.06), ('qubodup-GhostMoan02.wav', 1.1, .74, .8))):
     parts = [(0, layer(moan, low, 1.0, at_s, 2.6)), (.04, layer('scream_horror1_0.mp3', high, .95, .62, 2.6)), (.1, layer('scream_horror1_0.mp3', high * .56, .5, .9, 2.0)),
@@ -220,31 +237,13 @@ for i, (a, b) in enumerate(((1, 6), (8, 4))):
 emit('body_fall', 'body_fall_1', scare([(0, layer('impactPunch_heavy_003.ogg', .5, 1.0)), (.02, layer('impactSoft_heavy_001.ogg', .6, 1.0)), (.16, layer('impactSoft_medium_002.ogg', .7, .6)), (.3, layer('impactSoft_medium_000.ogg', .8, .3))], 1.4, drive=1.5, peak=-2, wet=.18), 'kenney_impact', 'impactPunch_heavy, impactSoft_heavy, impactSoft_medium (layered)')
 emit('phone_drop', 'phone_drop_1', scare([(0, layer('impactGlass_medium_001.ogg', .9, .6)), (0, layer('impactPlank_medium_001.ogg', 1.3, 1.0)), (.13, layer('impactPlank_medium_002.ogg', 1.5, .5)), (.22, layer('impactGlass_light_002.ogg', 1.1, .3))], 1.1, drive=1.3, peak=-4, wet=.16), 'kenney_impact', 'impactPlank_medium, impactGlass (layered)')
 d, r = at.load(src('heartbeat_fast_0.wav')); emit('heartbeat', 'heartbeat_loop', at.fade(at.normalize_peak(at.lowpass_fast(at.mono(at.resample(d, r, RATE)), RATE, 420), -1), RATE, fin=.002, fout=.01), 'oga_heartbeat', 'heartbeat_fast_0.wav (low-passed 420 Hz, loops as recorded)')
-# The car of the ending: the recorded approach, cut where it would pass; then a diesel pickup ticking over, which is synthesized.
+# The car of the ending: the recorded approach, cut where it would pass; then a diesel engine ticking over.
 emit('car_arrive', 'car_arrive', at.normalize_peak(at.fade(at.mono(at.resample(*at.load(src('car1.wav')), RATE))[int(2.6 * RATE): int(8.3 * RATE)], RATE, fin=.4, fout=1.1), -2), 'oga_car', 'car1.wav (the approach only)')
 
 
-def diesel(seconds=4.0, hz=27.0, seed=12):
-    n = int(seconds * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE; beats = int(seconds * hz)
-    phase = t * beats / seconds; k = phase.astype(int) % beats; frac = phase % 1
-    knock = np.exp(-frac * 7) * rng.uniform(.75, 1, beats)[k] * np.where(k % 4 == 0, 1.15, 1)              # four cylinders, one a little louder
-    noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / (1 + (np.fft.rfftfreq(n, 1 / RATE) / 900) ** 2), n); noise /= np.abs(noise).max()   # periodic, so it loops
-    rumble = sum(np.sin(2 * np.pi * round(f * seconds) / seconds * t + p) * g for f, g, p in ((27, .9, 0), (54, .7, 1), (81, .35, 2), (13.5, .4, .5)))
-    return at.normalize_peak((noise * knock * 1.3 + rumble * .35)[:, None].astype(np.float32), -3)
-
-
-emit('car_idle', 'car_idle_loop', diesel(), 'synth', 'diesel idle, synthesized')
-
-
-def buzz(seed=3):
-    n = int(1.5 * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE
-    on = sum(np.clip((t - a) / .03, 0, 1) * np.clip((b - t) / .05, 0, 1) for a, b in ((.01, .5), (.72, 1.21)))
-    motor = np.sin(2 * np.pi * 172 * t) + .5 * np.sin(2 * np.pi * 344 * t + .4) + .3 * np.sin(2 * np.pi * 516 * t)
-    rattle = at.lowpass_fast(rng.standard_normal(n)[:, None].astype(np.float32), RATE, 2600)[:, 0] * (np.sin(2 * np.pi * 172 * t) > .55) * 1.6   # the case chattering on a desk top
-    return at.normalize_peak(((motor + rattle) * on)[:, None].astype(np.float32), -4)
-
-
-emit('phone_buzz', 'phone_buzz_1', buzz(), 'synth', 'vibration motor on a desk, synthesized')
+emit('car_idle', 'car_idle_loop', bed('bsb_diesel.wav', mono=True, rms=-14.6, lp=5000, cross=1.0, start=18, length=12), 'bsb_diesel', 'bsb_diesel.wav (12 s of the steady idle, low-passed 5 kHz, looped)')
+for i, at_s in enumerate((.24, 5.22)):
+    emit('phone_buzz', f'phone_buzz_{i + 1}', layer('bsb_phone.wav', 1, 10 ** (-4 / 20), at_s, 1.68), 'bsb_phone', f'bsb_phone.wav from {at_s} s')
 # Loops.
 emit('chase_tension', 'chase_tension_eerie', bed('atmoseerie01.mp3.flac', rms=-20, cross=1.5), 'oga_ghostly', 'atmoseerie01 (looped)')
 emit('night_ambience', 'night_room_tone', bed('atmoseerie04.mp3.flac', rms=-26, cross=1.5), 'oga_ghostly', 'atmoseerie04 (looped)')
@@ -257,6 +256,6 @@ for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
-block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill and car set 2026-12-20). Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
+block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car and falling things 2026-12-20). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
 SHEET.write_text('\n'.join(['file,cue,sourceUrl,author,license,checked,origin'] + before + block + [l for l in after if l.strip()]) + '\n', encoding='utf-8')
 print('SOUNDS DONE', len(rows))

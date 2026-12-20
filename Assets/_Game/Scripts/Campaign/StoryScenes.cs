@@ -167,16 +167,16 @@ namespace AfterHours
             var motion = who.GetComponent<ProfessorMotion>(); var facing = Quaternion.LookRotation(way); var top = stand + Vector3.up * (Standing + .04f);
             // His face an arm's bend from theirs: from the bone at the base of his skull to the eyes.
             const float Close = .46f; void FaceToFace(float distance) => gaze.hold = Eye.position + way * distance + Vector3.down * .07f;
-            // Dark for an instant; the head is wrenched round to him.
-            bool lit = torch.enabled; torch.enabled = false; audio.DuckAmbience = true;
+            // The head is wrenched round to him. The torch stays on, only weaker the nearer his face comes to it, or it would burn white.
+            bool lit = torch.enabled; Drop(torch, beam); float bright = torch.intensity; torch.shadows = LightShadows.None; torch.enabled = true; audio.DuckAmbience = true;
             if (dragged) { audio.PlayAt("chair_drag", stand, 1, 20); audio.PlayAt("impact", stand, .5f, 20); }
             motion.Act("Grab"); float rush = dragged ? .5f : .3f;
             for (float t = 0; t < rush; t += Time.deltaTime)
             {
                 float p = Ease(t / rush); who.SetPositionAndRotation(Vector3.Lerp(start, hold, p), Quaternion.LookRotation(-way));
-                Eye.SetPositionAndRotation(Vector3.Lerp(eye, top, p), Quaternion.Slerp(look, facing, Mathf.Clamp01(p * 1.3f))); FaceToFace(Mathf.Lerp(2, Close, p)); yield return null;
+                Eye.SetPositionAndRotation(Vector3.Lerp(eye, top, p), Quaternion.Slerp(look, facing, Mathf.Clamp01(p * 1.3f))); FaceToFace(Mathf.Lerp(2, Close, p)); torch.intensity = Mathf.Lerp(Mathf.Min(bright, 1.6f), .26f, p); yield return null;
             }
-            who.SetPositionAndRotation(hold, Quaternion.LookRotation(-way)); Drop(torch, beam); torch.shadows = LightShadows.None; torch.enabled = true;
+            who.SetPositionAndRotation(hold, Quaternion.LookRotation(-way));
             audio.PlayScare("sting", 1); audio.PlayAt("ghost_growl", hold + Vector3.up * 1.6f, 1, 12); game.Caption("[His hands close around your throat.]", 3);
             var heart = Loop("heartbeat", .75f);
             // Held: lifted off the floor, kicking. The phone slips out of the hand after a second and goes on shining from the ground.
@@ -197,9 +197,9 @@ namespace AfterHours
                 }
                 if (dropped && fell < 1)
                 {
-                    // It lands on its back and lies there, pointing up at him.
-                    float was = fell; fell = Mathf.Min(1, fell + Time.deltaTime / .5f); var up = Quaternion.LookRotation(hold + Vector3.up * 1.6f - land);
-                    drop.SetPositionAndRotation(Vector3.Lerp(fallFrom, land, fell) + Vector3.up * ((1 - fell) * (fallFrom.y - land.y) * fell), Quaternion.Slerp(turnFrom, up, fell) * Quaternion.Euler(360 * (1 - fell), 0, 0)); torch.intensity = Mathf.Lerp(.26f, 4.2f, fell);
+                    // It lands on its back and lies there, pointing up at him. It must not tumble: for half a second he would be in the dark.
+                    float was = fell; fell = Mathf.Min(1, fell + Time.deltaTime / .5f); var now = Vector3.Lerp(fallFrom, land, fell) + Vector3.up * ((1 - fell) * (fallFrom.y - land.y) * fell);
+                    drop.SetPositionAndRotation(now, Quaternion.Slerp(turnFrom, Quaternion.LookRotation(hold + Vector3.up * 1.6f - now), fell * 4) * Quaternion.Euler(0, 0, 200 * (1 - fell) * fell)); torch.intensity = Mathf.Lerp(.26f, 4.2f, fell);
                     if (was < .98f && fell >= .98f) audio.PlayAt("phone_drop", land, .8f, 15);
                 }
                 yield return null;
@@ -324,7 +324,7 @@ namespace AfterHours
                 for (float t = 0, step = .25f; t < off; t += Time.deltaTime)
                 {
                     if ((step -= Time.deltaTime) <= 0) { audio.PlayAt("ghost_close_step", walked + way * Mathf.Max(1, gap - 2.5f), 1, 40); step = .45f; }
-                    torch.enabled = gap > 5 || game.ReducedFlashing || Noise(8, 5) > -.1f; Stroll(gap < 10 ? .6f : 0, -way, ahead, 2.2f); yield return null;
+                    Stroll(gap < 10 ? .6f : 0, -way, ahead, 2.2f); yield return null;
                 }
             }
             if (heart != null) heart.Stop();

@@ -445,7 +445,8 @@ def key_pose(rig, rest, frame, pose, loc=None):
 
 def body_pose(hang, *, phase=0.0, stride=0.0, knee=0.0, arm_swing=0.0, lean=0.0, head_tilt=14.0, head_down=8.0, stoop=10.0,
               bob=0.0, twist=0.0, elbow=12.0, breath=0.0, limp=0.0, wrist=0.0, claw=0.0, roll=0.0, head_turn=0.0):
-    """claw: 0-1, how far the burnt left arm is drawn up (heat shortens the muscles: the arm bends and the fingers hook for good)."""
+    """claw: 0-1, the burnt left arm. It hangs like the other one, a little stiff, with the fingers hooked for good. (It used to be drawn up in
+    front of the chest; the owner did not want his hand held out like that.)"""
     p = {}
     s = math.sin(phase); c = math.cos(phase)
     p['pelvis'] = rz(twist * s) @ rx(lean * .3) @ ry(roll * .5)
@@ -456,13 +457,13 @@ def body_pose(hang, *, phase=0.0, stride=0.0, knee=0.0, arm_swing=0.0, lean=0.0,
     p['head'] = rz(head_turn) @ ry(head_tilt) @ rx(head_down * .6)
     for side, sign, ph in (('l', 1, phase), ('r', -1, phase + math.pi)):
         sw = math.sin(ph)
-        k = claw if side == 'l' else 0
-        p['clavicle_' + side] = ry(sign * -4 - 9 * k) @ rx(3)
-        p['upperarm_' + side] = rx(sw * arm_swing * (1 - .6 * k) - 16 * k) @ ry(-14 * k) @ hang[side]
-        p['lowerarm_' + side] = rz(-28 * k) @ rx(-(elbow + max(0, -sw) * arm_swing * .35 + 82 * k)) @ hang['fore_' + side]
-        p['hand_' + side] = rx(-wrist + 46 * k)
+        k = claw if side == 'l' else 0; up = .13 * k
+        p['clavicle_' + side] = ry(sign * -4 - 5 * up) @ rx(3)
+        p['upperarm_' + side] = rx(sw * arm_swing * (1 - .5 * k) + 3 * k) @ ry(-14 * up) @ hang[side]
+        p['lowerarm_' + side] = rz(-28 * up) @ rx(-(elbow + max(0, -sw) * arm_swing * .35 + 82 * up)) @ hang['fore_' + side]
+        p['hand_' + side] = rx(-wrist + 10 * k)
         for f in ('index', 'middle', 'ring', 'pinky'):
-            for j, amt in (('01', 14 - 30 * k), ('02', 20 + 45 * k), ('03', 14 + 40 * k)): p[f'{f}_{j}_{side}'] = rx(-amt)
+            for j, amt in (('01', 14 - 6 * k), ('02', 20 + 26 * k), ('03', 14 + 24 * k)): p[f'{f}_{j}_{side}'] = rx(-amt)
         # Legs: forward swing, knee bends most just after toe-off, foot keeps the sole near flat.
         thigh = -stride * sw
         bend = knee * max(0.0, math.sin(ph + math.pi * .55)) ** 2 + 4 + (limp if side == 'r' else 0) * max(0, -sw)
@@ -500,7 +501,7 @@ def animate(rig):
         """A tic: there in a frame or two, held, and let go more slowly."""
         return size * ease((t - at) / quick) * (1 - ease((t - at - hold) / (quick * 5)))
 
-    # Idle: he stands too still, the head fallen to one side, the burnt arm drawn up. Then something jerks it, and it sinks back.
+    # Idle: he stands too still, the head fallen to one side, the arms hanging. Then something jerks it, and it sinks back.
     # The claw never trembles: 'claw' bends the whole arm, so even a little of it shakes the hand by centimetres, for ever (it looked like a bug).
     def idle(t):
         ph = t * 2 * math.pi; shiver = (math.sin(ph * 37) + math.sin(ph * 53 + 1)) * .5
@@ -520,13 +521,11 @@ def animate(rig):
         return pose, (.030 * s, 0, 0)
     clip('Walk', 30, walk, grounded=True)  # one stride (two steps) per second: ~1.4 m at patrol speed
 
-    # Run: thrown forwards, the head held still on a loose neck and looking up at you, one hand already out.
+    # Run: thrown forwards, the head held still on a loose neck and looking up at you, the arms low and loose behind it.
     def run(t):
         ph = t * 2 * math.pi; s = math.sin(ph); stride, knee = 44, 88
-        pose = body_pose(hang, phase=ph, stride=stride, knee=knee, arm_swing=34, lean=30, twist=11, roll=8 * s, head_tilt=17 + 5 * math.sin(ph * 2), head_down=-16, elbow=24, stoop=8, wrist=10, claw=.8)
-        pose['upperarm_r'] = rz(6) @ rx(-74 + 15 * s) @ hang['r']; pose['lowerarm_r'] = rx(-(20 + 9 * math.cos(ph))) @ hang['fore_r']; pose['hand_r'] = rx(28)
-        for f, w in (('index', 6), ('middle', 1), ('ring', -5), ('pinky', -11)):
-            for j, amt in (('01', -6), ('02', 24), ('03', 26)): pose[f'{f}_{j}_r'] = rx(-amt) @ ry(w if j == '01' else 0)
+        pose = body_pose(hang, phase=ph, stride=stride, knee=knee, arm_swing=26, lean=30, twist=11, roll=8 * s, head_tilt=17 + 5 * math.sin(ph * 2), head_down=-16, elbow=38, stoop=8, wrist=4, claw=.8)
+        for side in 'lr': pose['upperarm_' + side] = rx(-4) @ pose['upperarm_' + side]
         return pose, (0, 0, -.07 + .06 * abs(math.sin(ph)))
     clip('Run', 14, run)
 
@@ -538,6 +537,7 @@ def animate(rig):
         p['neck_01'] = rx(-44 * d) @ ry(12 * d); p['head'] = rx(-44 * d) @ ry(24 + 14 * d + 20 * look + q) @ rx(6 * (1 - d)) @ rz(8 * d * (1 - 2 * look))
         for side, sign, out in (('l', 1, 15), ('r', -1, 20)):
             p['thigh_' + side] = rz(sign * out * d) @ rx(-(88 if side == 'l' else 72) * d); p['calf_' + side] = rx(4 + (104 if side == 'l' else 96) * d); p['foot_' + side] = rx(-38 * d)
+        p['upperarm_l'] = rx(-58 * d) @ p['upperarm_l']   # hangs straight down from the bent back
         p['upperarm_r'] = rx(-(62 * d)) @ ry(13 * d) @ hang['r']; p['lowerarm_r'] = rx(-(12 + 20 * d)) @ hang['fore_r']; p['hand_r'] = rx(-55 * d)
         return p, (0, .20 * d, 0)
     clip('Peer', 69, peer, grounded=True)

@@ -30,6 +30,7 @@ namespace AfterHours
         [Tooltip("The figure GhostSightings shows: his back round a corner, far down a corridor, behind glass.")] public GameObject sightingFigure;
         public GhostSightings Sightings { get; private set; }
         public System.Collections.Generic.IEnumerable<CampaignInteractable> LockedClassrooms() { foreach (var i in interactables) if (i != null && i.action == CampaignInteractable.Action.Door && i.permanentlyLocked && i.displayName == "CLASSROOM") yield return i; }
+        public System.Collections.Generic.IEnumerable<CampaignInteractable> OpenDoors() { foreach (var i in interactables) if (i != null && i.action == CampaignInteractable.Action.Door && i.IsOpen && !i.permanentlyLocked && i.landingFloor == 0 && string.IsNullOrEmpty(i.requiredKey)) yield return i; }
         public CampaignStage Stage { get; private set; }
         public Screen CurrentScreen { get; private set; } = Screen.Title;
         public int CurrentFloor { get; private set; } = 2;

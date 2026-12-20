@@ -429,20 +429,20 @@ MonoBehaviour:
     licenseVerified: 1
   - cue: chair_drag
     clip: {fileID: 8300000, guid: 9129e34acb50b6444b48ffdf453a4fe6, type: 3}
-    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
-    author: rubberduck
+    sourceUrl: https://bigsoundbank.com/chair-s0666.html
+    author: Joseph Sardin
     license: CC0
     licenseVerified: 1
   - cue: chair_drag
     clip: {fileID: 8300000, guid: 95a04cc3b7eeadd4cba3846d091c3dd2, type: 3}
-    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
-    author: rubberduck
+    sourceUrl: https://bigsoundbank.com/chair-s0666.html
+    author: Joseph Sardin
     license: CC0
     licenseVerified: 1
   - cue: chair_drag
     clip: {fileID: 8300000, guid: 70a4b904536a54340bc3b0bd5bccbfae, type: 3}
-    sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
-    author: rubberduck
+    sourceUrl: https://bigsoundbank.com/chair-s0666.html
+    author: Joseph Sardin
     license: CC0
     licenseVerified: 1
   - cue: chair_crash
@@ -479,6 +479,102 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 4b342fb2180e6ad46807b0159a9c4c5d, type: 3}
     sourceUrl: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
     author: rubberduck
+    license: CC0
+    licenseVerified: 1
+  - cue: fan_creak
+    clip: {fileID: 8300000, guid: 5c5ee02714d33bc478efae1bc55126c5, type: 3}
+    sourceUrl: https://bigsoundbank.com/small-metal-grinding-1-s0322.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: fan_creak
+    clip: {fileID: 8300000, guid: 5f60d7764707dd343a000c26d083a2c2, type: 3}
+    sourceUrl: https://bigsoundbank.com/small-metal-grinding-1-s0322.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: fan_crash
+    clip: {fileID: 8300000, guid: ab84ec64dfa82534eae8ab6b7e85d7d5, type: 3}
+    sourceUrl: https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: fan_crash
+    clip: {fileID: 8300000, guid: 6b86febe46e43b84bae398ea63e199ec, type: 3}
+    sourceUrl: https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: carton_fall
+    clip: {fileID: 8300000, guid: a2aef11ed8a4cf3499d338df704caa1b, type: 3}
+    sourceUrl: https://bigsoundbank.com/canvas-bag-on-floor-s0576.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: carton_fall
+    clip: {fileID: 8300000, guid: 9dfbd914fea8beb409ca8785109d56d0, type: 3}
+    sourceUrl: https://bigsoundbank.com/canvas-bag-on-floor-s0576.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: carton_fall
+    clip: {fileID: 8300000, guid: c223f7ea8b292254bb5489f86a965b20, type: 3}
+    sourceUrl: https://bigsoundbank.com/canvas-bag-on-floor-s0576.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: bottle_fall
+    clip: {fileID: 8300000, guid: c6aa5c8457a575947b8945fe52ac0bee, type: 3}
+    sourceUrl: https://bigsoundbank.com/plastic-tube-s0628.html
+    author: cecilegatina
+    license: CC0
+    licenseVerified: 1
+  - cue: bottle_fall
+    clip: {fileID: 8300000, guid: df1aacbd4ff5aa844a030424e15d8288, type: 3}
+    sourceUrl: https://bigsoundbank.com/plastic-tube-s0628.html
+    author: cecilegatina
+    license: CC0
+    licenseVerified: 1
+  - cue: bottle_fall
+    clip: {fileID: 8300000, guid: 380810e42a994aa458a26dd3d149fb6d, type: 3}
+    sourceUrl: https://bigsoundbank.com/plastic-cup-falling-s0630.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: bottle_fall
+    clip: {fileID: 8300000, guid: c3648d0f466ff914f9972d1d635247b2, type: 3}
+    sourceUrl: https://bigsoundbank.com/plastic-cup-falling-s0630.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: bin_fall
+    clip: {fileID: 8300000, guid: 451b1c00a2acf4943bd990111c1590df, type: 3}
+    sourceUrl: https://bigsoundbank.com/metal-trash-can-s1266.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: bin_fall
+    clip: {fileID: 8300000, guid: aeb6214aee999a3468ad5de1b0414587, type: 3}
+    sourceUrl: https://bigsoundbank.com/metal-trash-can-s1266.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: clock_fall
+    clip: {fileID: 8300000, guid: 84e6c9f0020d1d64e8c978c7b1aa9fc7, type: 3}
+    sourceUrl: https://bigsoundbank.com/plastic-tube-s0628.html
+    author: cecilegatina
+    license: CC0
+    licenseVerified: 1
+  - cue: door_slam
+    clip: {fileID: 8300000, guid: c6799da2a42534b43a8ba6df28787a23, type: 3}
+    sourceUrl: https://bigsoundbank.com/door-slamming-4-s1501.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: door_slam
+    clip: {fileID: 8300000, guid: 298e1ad9760597a4daa484c6bed785f5, type: 3}
+    sourceUrl: https://bigsoundbank.com/door-slamming-3-s1339.html
+    author: Joseph Sardin
     license: CC0
     licenseVerified: 1
   - cue: ghost_spotted
@@ -549,15 +645,21 @@ MonoBehaviour:
     licenseVerified: 1
   - cue: car_idle
     clip: {fileID: 8300000, guid: 2c0ae4c566e90f642aaf0ec539349d19, type: 3}
-    sourceUrl: synthesized by ArtSource/AudioSource/process_sounds.py
-    author: AFTER HOURS
-    license: Original work
+    sourceUrl: https://bigsoundbank.com/big-diesel-engine-s0967.html
+    author: Joseph Sardin
+    license: CC0
     licenseVerified: 1
   - cue: phone_buzz
     clip: {fileID: 8300000, guid: 4771645cfd4eb214cba1d44712c9fe2e, type: 3}
-    sourceUrl: synthesized by ArtSource/AudioSource/process_sounds.py
-    author: AFTER HOURS
-    license: Original work
+    sourceUrl: https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: phone_buzz
+    clip: {fileID: 8300000, guid: 20b148cedd6606e48b5d60e1d06416a9, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html
+    author: Joseph Sardin
+    license: CC0
     licenseVerified: 1
   - cue: chase_tension
     clip: {fileID: 8300000, guid: 4a350f1b75be4e641b969856c29a6552, type: 3}

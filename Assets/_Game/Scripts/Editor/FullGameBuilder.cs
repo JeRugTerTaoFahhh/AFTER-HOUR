@@ -844,17 +844,16 @@ namespace AfterHours.Editor
             // It moves at run time, so nothing in it may be static (a statically batched mesh stays where it was built).
             var chair=Instantiate(chairPrefab,new Vector3(HorrorEventManager.ChairStartX,y,HorrorEventManager.ChairStartZ),roots[HorrorEventManager.ChairFloor],160);
             foreach(var part in chair.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
-            Bind("H02",new[]{NearestLight(roots[5],new Vector3(5,y+2.8f,mid))},Professor("H02 chair figure",new Vector3(6.5f,y,mid),roots[5]),chair.transform);
+            Bind("H02",new[]{NearestLight(roots[5],new Vector3(5,y+2.8f,mid))},null,chair.transform);
             Zone("H02",5,new Vector3(2.9f,y,mid),CampaignStage.OfficeKey,1.8f).lookTarget=Point("H02 way back",new Vector3(-15,y,mid),roots[5]);
             // H03: the locked classroom on the way to the east exit. Slow knocking draws the player in; close to the door something
-            // throws itself against it, and a face hits the glass when they look. At the start of the game it only knocks: the answer comes
+            // throws itself against it, and again, harder, when they look. At the start of the game it only knocks: the answer comes
             // when they are back on floor 2 for the newspaper, or at the latest on the way out.
             float knockDoor=BuildingLayout.ClassroomDoor(-45+3*BuildingLayout.ClassroomWidth);var knockAt=new Vector3(knockDoor,0,BuildingLayout.CorridorNorth);
             var knockLeaf=roots[2].GetComponentsInChildren<CampaignInteractable>().Where(i=>i.action==CampaignInteractable.Action.Door).OrderBy(i=>Vector3.Distance(i.transform.position,knockAt+Vector3.up*1.1f)).First();
             if(!knockLeaf.permanentlyLocked||Vector3.Distance(knockLeaf.transform.position,knockAt+Vector3.up*1.1f)>.5f) throw new Exception("H03 needs a locked classroom door at "+knockAt);
-            Bind("H03",new[]{NearestLight(roots[2],new Vector3(knockDoor,2.8f,mid))},Professor("H03 face at the glass",new Vector3(knockDoor,0,4.0f),roots[2]),knockLeaf.transform);
+            Bind("H03",new[]{NearestLight(roots[2],new Vector3(knockDoor,2.8f,mid))},null,knockLeaf.transform);
             Zone("H03",2,knockAt,CampaignStage.Explore,2.7f,true).answerStage=CampaignStage.OfficeKey;
-            var shadow=Professor("H04 shadow",new Vector3(30,y,mid+.6f),roots[5]);Bind("H04",new[]{NearestLight(roots[5],new Vector3(30,y,mid))},shadow);Zone("H04",5,new Vector3(27,y,mid),CampaignStage.ResearchNotice,1.9f).lookTarget=shadow.transform;
             Bind("H05",new[]{NearestLight(roots[5],new Vector3(42,y,mid))});
             float classE=BuildingLayout.ClassroomDoor(-45+4*BuildingLayout.ClassroomWidth);
             var classroomShadow=Professor("H06 shadow",new Vector3(classE,y,4.0f),roots[5]);Bind("H06",roomLights["5_class_e"].ToArray(),classroomShadow);
@@ -864,32 +863,72 @@ namespace AfterHours.Editor
             var monitorEvent=Bind("H08",roomLights["3_computer"].ToArray(),reflection);monitorEvent.screen=hauntedMonitor;monitorEvent.screenOn=green;monitorEvent.screenOff=black;monitorEvent.screenFace=ScreenFace();
             var monitorZone=Zone("H08",3,hauntedMonitor.transform.position+new Vector3(-.2f,c-hauntedMonitor.transform.position.y,-1.5f),CampaignStage.Network,1.1f);monitorZone.lookTarget=hauntedMonitor.transform;monitorZone.lookHeight=0;
             Bind("H09",roomLights["3_server"].ToArray());Zone("H10",3,new Vector3(labDoor,c,2.2f),CampaignStage.SendHelp,3.5f);
-            // H11: climbing from floor 3, halfway up the second flight he is standing on its top step, two metres ahead. The stairwell
-            // belongs to no floor (FloorVisibility would hide him), so he and his trigger live in their own root.
-            var stairRoot=new GameObject("Stairwell apparition").transform;
-            var stairGhost=Professor("H11 stair apparition",new Vector3(-36.1f,BuildingLayout.Y(4),-18.75f),stairRoot);Bind("H11",null,stairGhost);
-            var stairZone=Point("H11 trigger",new Vector3(-36.1f,c+2.7f,-21.1f),stairRoot).gameObject.AddComponent<HorrorZone>();
-            stairZone.eventId="H11";stairZone.floor=-1;stairZone.minimumStage=CampaignStage.Explore;stairZone.radius=1.1f;stairZone.lookTarget=stairGhost.transform;stairZone.lookHeight=1.5f;
+            // The stairwell belongs to no floor (FloorVisibility would hide what stands there), so it has a root of its own.
+            var stairRoot=new GameObject("Stairwell things").transform;
             // Floor 4 has been shut since the fire. Someone still climbs up here with an offering, and a pair of shoes stands beside it,
             // in the corner by the locked door, out of the way of the stairs. No colliders: nobody has to walk there.
             Fixture("OfferingTray","Offering for the dead",new Vector3(-34.42f,BuildingLayout.Y(4),-16.78f),-60,stairRoot);
             Fixture("LeatherShoes","Shoes by the offering",new Vector3(-34.95f,BuildingLayout.Y(4),-16.62f),8,stairRoot);
-            // H12 (office door bangs once the key cabinet opens) needs no binding. H13: behind the player after the newspaper (floor 2).
-            Bind("H13",null,Professor("H13 behind you",new Vector3(-31,0,-18.4f),roots[2]));
-            // H14: floor 3, walking to the lab: he stands under a tube eight metres off, the tubes die one by one
-            // towards the player, and when the torch comes back he is an arm's length away.
+            // H12 (office door bangs once the key cabinet opens) needs no binding.
+            // H14: floor 3, walking to the lab: the tubes die one by one towards the player, then footsteps go past and nobody is there.
             var corridorLights=new List<Light>();
             foreach(float x in new[]{5f,-1f,-7f,-13f}){var l=NearestLight(roots[3],new Vector3(x,c+2.8f,mid));if(l!=null&&!corridorLights.Contains(l))corridorLights.Add(l);}
-            var corridorGhost=Professor("H14 corridor figure",new Vector3(-5.5f,c,mid),roots[3]);Bind("H14",corridorLights.ToArray(),corridorGhost);
-            var corridorZone=Zone("H14",3,new Vector3(-13.5f,c,mid),CampaignStage.Network,2);corridorZone.lookTarget=corridorGhost.transform;corridorZone.lookHeight=1.5f;
+            Bind("H14",corridorLights.ToArray());
+            var corridorZone=Zone("H14",3,new Vector3(-13.5f,c,mid),CampaignStage.Network,2);corridorZone.lookTarget=Point("H14 lights",new Vector3(-5.5f,c,mid),roots[3]);corridorZone.lookHeight=1.5f;
             // H16: in the lab something runs across the middle aisle on all fours, between the second and the third row of benches.
             var crawler=Professor("H16 crawler",new Vector3(HorrorEventManager.CrawlFrom,c,HorrorEventManager.CrawlZ),roots[3]);Bind("H16",null,crawler);
             var crawlZone=Zone("H16",3,new Vector3(labDoor,c,4.7f),CampaignStage.Network,1.3f);crawlZone.lookTarget=Point("H16 aisle",new Vector3(labDoor,c,HorrorEventManager.CrawlZ),roots[3]);crawlZone.lookHeight=.7f;
-            // H17: floor 5, classroom C: he is writing on the blackboard with his back to the door, and goes on until a light falls on him.
-            float boardRoom=-45+2*BuildingLayout.ClassroomWidth;var teacher=Professor("H17 at the board",new Vector3(boardRoom+.72f,y,7.0f),roots[5]);teacher.transform.rotation=Quaternion.Euler(0,270,0);
-            Bind("H17",roomLights["5_class_c"].ToArray(),teacher);var boardZone=Zone("H17",5,new Vector3(BuildingLayout.ClassroomDoor(boardRoom),y,4.1f),CampaignStage.ResearchNotice,1.6f);boardZone.lookTarget=teacher.transform;boardZone.lookHeight=1.4f;
             // H18: after a patrol has passed a hidden player by, a pair of feet stops in front of the desk. No trigger: CampaignDirector starts it.
             Bind("H18",null,Professor("H18 at the desk",new Vector3(-30,c,-18),new GameObject("H18 root").transform));
+            Things(stairRoot);
+        }
+        // Frights without him: what falls, tips over or comes down the stairs by itself (FallingThing). Most of the jump scares are these, so
+        // that seeing him stays rare. They are real bodies, so nothing in them may be static, and no route may lead through them.
+        static FallingThing Loose(string id,int f,GameObject o,CampaignStage from,string creak,string hit,float loud,Vector3 push,Vector3 spin)
+        {
+            foreach(var part in o.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
+            foreach(var old in o.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(old);
+            var turn=o.transform.rotation;o.transform.rotation=Quaternion.identity;var all=o.GetComponentsInChildren<Renderer>();var bounds=all[0].bounds;foreach(var r in all) bounds.Encapsulate(r.bounds);
+            var box=o.AddComponent<BoxCollider>();box.center=o.transform.InverseTransformPoint(bounds.center);box.size=bounds.size*.97f;o.transform.rotation=turn;
+            var body=o.AddComponent<Rigidbody>();body.isKinematic=true;body.mass=6;body.interpolation=RigidbodyInterpolation.Interpolate;o.AddComponent<NavMeshModifier>().ignoreFromBuild=true;
+            var thing=o.AddComponent<FallingThing>();thing.eventId=id;thing.floor=f;thing.minimumStage=from;thing.creak=creak;thing.hit=hit;thing.loud=loud;thing.push=push;thing.spin=spin;
+            if(id!=null) Bind(id,null,null,o.transform);return thing;
+        }
+        // Stands against the room fronts and goes over into the corridor.
+        static FallingThing Tip(string id,int f,GameObject o,CampaignStage from,float loud,float speed,string hit="chair_crash") { var t=Loose(id,f,o,from,"chair_drag",hit,loud,Vector3.zero,new Vector3(speed,0,0));t.topple=true;return t; }
+        static GameObject Nearest(string name,Vector3 at,float within=1.5f)
+        {
+            var found=roots.Values.SelectMany(r=>r.GetComponentsInChildren<Transform>()).Where(t=>t.name==name&&Vector3.Distance(t.position,at)<within).OrderBy(t=>Vector3.Distance(t.position,at)).FirstOrDefault();
+            if(found==null) throw new Exception("No '"+name+"' near "+at+" for a falling thing.");return found.gameObject;
+        }
+        static void Things(Transform stairRoot)
+        {
+            const float w=BuildingLayout.ClassroomWidth;float y2=BuildingLayout.Y(2),y3=BuildingLayout.Y(3),y5=BuildingLayout.Y(5),cz=(BuildingLayout.CorridorNorth+BuildingLayout.WingNorth)*.5f;
+            // H17, the classroom with the resistor on floor 5: whoever has been at the lecturer's desk and turns back to the room sees the
+            // ceiling fan over the front seats swing, creak and come down on the chairs.
+            float roomC=-45+2*w;var fan=Loose("H17",5,Nearest("Ceiling fan",new Vector3(roomC+5.4f,y5+3.1f,cz-2.4f)),CampaignStage.ResearchNotice,"fan_creak","fan_crash",1,new Vector3(-.35f,-.6f,.1f),new Vector3(3.4f,4,1.9f));
+            fan.after=Point("H17 lecturer's desk",new Vector3(roomC+1.5f,y5,cz),roots[5]);fan.near=2.2f;fan.far=7;fan.cone=34;fan.warning=1.1f;fan.wobble=7;fan.caption="[The ceiling fan comes down.]";
+            // The hub and each blade, or it would come to rest upright on the seats like a table.
+            var hub=fan.GetComponent<BoxCollider>();hub.center=new Vector3(0,-.33f,0);hub.size=new Vector3(.22f,.62f,.22f);for(int i=0;i<3;i++){var blade=new GameObject("Fan blade").AddComponent<BoxCollider>();blade.transform.SetParent(fan.transform,false);blade.transform.localPosition=new Vector3(0,-.555f,0);blade.transform.localRotation=Quaternion.Euler(0,-120*i,0);blade.center=new Vector3(.46f,0,0);blade.size=new Vector3(.66f,.04f,.12f);}
+            // H04, floor 5: cartons somebody stored on the lockers slide off in front of the player, one after the other.
+            FallingThing Box(string id,float x,float yaw,string model,Vector3 push)=>Loose(id,5,Fixture(model,"Carton on the lockers",new Vector3(x,y5+1.835f,3.27f),yaw,roots[5]),CampaignStage.ResearchNotice,"chair_drag","carton_fall",.9f,push,new Vector3(-2.4f,.5f,.4f));
+            var first=Box("H04",34.5f,8,"CartonOpen",new Vector3(-.1f,.2f,-1.5f));first.far=5;first.warning=.7f;first.caption="[Boxes slide off the lockers.]";
+            var second=Box(null,35.2f,-12,"Carton",new Vector3(.1f,.2f,-1.2f));second.onCue=true;first.next=second;first.nextAfter=.45f;
+            // H11, the stairs above floor 3: an empty water bottle lying on the landing of the shut floor rolls over the edge and comes jumping down past them.
+            var lying=Fixture("WaterGallon","Empty water bottle",new Vector3(-35.7f,BuildingLayout.Y(4),-19.2f),0,stairRoot);lying.transform.rotation=Quaternion.Euler(0,0,90);lying.transform.position+=Vector3.up*(BuildingLayout.Y(4)+.003f-lying.GetComponentsInChildren<Renderer>().Min(r=>r.bounds.min.y));
+            var bottle=Loose("H11",-1,lying,CampaignStage.Explore,"bottle_fall","bottle_fall",.6f,new Vector3(0,0,-1.5f),new Vector3(-9,0,0));bottle.shove=.42f;bottle.bounce=.5f;
+            bottle.near=1.2f;bottle.far=3.2f;bottle.cone=42;bottle.caption="[Something comes bouncing down the stairs.]";bottle.warning=.35f;bottle.wobble=4;
+            var round=bottle.GetComponent<BoxCollider>();var size=round.size;var middle=round.center;Object.DestroyImmediate(round);var drum=bottle.gameObject.AddComponent<CapsuleCollider>();drum.center=middle;drum.height=size.y;drum.radius=Mathf.Min(size.x,size.z)*.5f;
+            // H13, floor 2: the chair against the lockers behind whoever reads the newspaper.
+            var chair=Tip("H13",2,Fixture("PlasticChair","Chair behind the reader",new Vector3(38.15f,y2,3.12f),5,roots[2]),CampaignStage.Explore,.9f,-3.6f);chair.onCue=true;chair.warning=.6f;chair.patience=1.8f;chair.caption="[A chair falls over behind you.]";
+            // The small ones: no thunder, only a clatter where they are looking.
+            Vector3 off=new Vector3(.9f,.2f,0),roll=new Vector3(0,.5f,-4);
+            Loose("T01",2,Nearest("Wall clock",new Vector3(-45+w+.08f,y2+2.55f,cz-.2f)),CampaignStage.OfficeKey,"click","clock_fall",.45f,off,roll).far=6;
+            Loose("T02",5,Nearest("Wall clock",new Vector3(-45+4*w+.08f,y5+2.55f,cz-.2f)),CampaignStage.ResearchNotice,"click","clock_fall",.45f,off,roll).far=6;
+            Tip("T03",3,Fixture("TrashBin","Corridor bin",new Vector3(-10.2f,y3,3.3f),0,roots[3]),CampaignStage.FloorThree,.45f,-5,"bin_fall");
+            foreach(var spare in roots[5].GetComponentsInChildren<Transform>().Where(t=>(t.name=="Carton on top"||t.name=="Open carton"||t.name=="Paper on top")&&Vector3.Distance(t.position,new Vector3(-1.2f,y5+2,-21.7f))<.75f).ToArray()) Object.DestroyImmediate(spare.gameObject);
+            var off2=Loose("T04",5,Fixture("Carton","Carton on the shelving",new Vector3(-1.2f,y5+2.005f,-21.62f),84,roots[5]),CampaignStage.Records,"chair_drag","carton_fall",.6f,new Vector3(-1.3f,0,0),Vector3.zero);off2.far=5.5f;off2.shove=.4f;
+            Tip("T05",2,Nearest("Corridor bin",new Vector3(BuildingLayout.ClassroomDoor(-45+4*w)+1,y2,3.32f)),CampaignStage.Escape,.5f,-5,"bin_fall");
         }
         // What the two codes are read from (HiddenCodes): the professor's demonstration resistors on desks of floors 2 and 5, two places for
         // each, and a warning lamp high on the end wall of the corridor on floors 2, 3 and 5.

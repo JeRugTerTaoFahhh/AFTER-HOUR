@@ -26,9 +26,10 @@ namespace AfterHours.Editor
         // Cues the game plays. Anything starting with bed_ loops quietly; anything starting with distant_ plays now and then outside.
         public static readonly string[] KnownCues =
         {
-            "night_ambience", "hum", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "chair_drag", "chair_crash", "door_pound", "pickup", "click",
+            "night_ambience", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "chair_drag", "chair_crash", "door_pound", "pickup", "click",
             "milestone", "sting", "impact", "breath", "chase_tension", "ghost_heavy_breath", "ghost_patrol_breath", "ghost_run", "ghost_distant_step", "ghost_close_step",
-            "ghost_spotted", "ghost_growl", "bone_crack", "body_fall", "phone_drop", "phone_buzz", "heartbeat", "car_arrive", "car_idle"
+            "ghost_spotted", "ghost_growl", "bone_crack", "body_fall", "phone_drop", "phone_buzz", "heartbeat", "car_arrive", "car_idle",
+            "fan_creak", "fan_crash", "carton_fall", "bottle_fall", "bin_fall", "clock_fall", "door_slam"
         };
 
         [MenuItem("AFTER HOURS/Audio/Import Sounds From sounds.csv")]
@@ -77,7 +78,7 @@ namespace AfterHours.Editor
             EditorUtility.SetDirty(library); AssetDatabase.SaveAssets();
             File.WriteAllText(CreditsPath, credits.ToString(), new UTF8Encoding(false)); AssetDatabase.ImportAsset(CreditsPath);
             var covered = new HashSet<string>(entries.Where(e => e.licenseVerified).Select(e => e.cue));
-            report.Insert(0, $"Sound import: {used} used, {skipped} skipped. Still synthesized or silent: {string.Join(", ", KnownCues.Where(c => !covered.Contains(c)))}\n");
+            report.Insert(0, $"Sound import: {used} used, {skipped} skipped. Cues without a recording: {string.Join(", ", KnownCues.Where(c => !covered.Contains(c)))}\n");
             return report.ToString();
         }
 
@@ -91,7 +92,7 @@ namespace AfterHours.Editor
         static void Configure(string path, string cue)
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) return;
-            bool loop = cue.StartsWith("bed_") || cue is "night_ambience" or "hum" or "fan" or "chase_tension" or "car_idle" or "breath" or "ghost_heavy_breath" or "ghost_patrol_breath";
+            bool loop = cue.StartsWith("bed_") || cue is "night_ambience" or "fan" or "chase_tension" or "car_idle" or "breath" or "ghost_heavy_breath" or "ghost_patrol_breath";
             bool spatial = !(cue.StartsWith("bed_") || cue is "night_ambience" or "chase_tension" or "pickup" or "milestone" or "click");
             var settings = importer.defaultSampleSettings;
             settings.compressionFormat = AudioCompressionFormat.Vorbis; settings.quality = .7f;

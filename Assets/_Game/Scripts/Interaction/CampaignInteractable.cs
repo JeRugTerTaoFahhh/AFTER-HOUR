@@ -35,6 +35,10 @@ namespace AfterHours
             Vector3 Swung(float angle) { var p = hinge.position + parent * closed * Quaternion.Euler(0, angle, 0) * leaf - opener; p.y = 0; return p; }
             openAngle = Swung(105).sqrMagnitude > Swung(-105).sqrMagnitude ? 105 : -105;
         }
+        // Opened by somebody who needs no key (the figure in the floor 5 lobby), and thrown shut by nobody at all.
+        public void Swing(bool open, Vector3 from) { if (open) PushFrom(from); IsOpen = open; slamming = false; }
+        public void Slam() { IsOpen = false; slamming = true; }
+        bool slamming;
         void Awake() { if (hinge != null) closed = hinge.localRotation; }
         // The builder assigns hinge after AddComponent, so cache the final rotation at Start.
         NavMeshLinkInstance threshold;
@@ -95,7 +99,11 @@ namespace AfterHours
             if (game != null && OfficeDoor && game.Stage == CampaignStage.SurviveOffice && MayOpen(game) && !IsOpen) { if (game.ghost != null) PushFrom(game.ghost.transform.position); IsOpen = true; }
             if (game != null && !game.InputBlocked && automaticForGhost && MayOpen(game) && game.GhostActive && Mathf.Abs(game.ghost.transform.position.y - transform.position.y) < 2 && !IsOpen && game.ghost.HeadsThrough(centre))
             { PushFrom(game.ghost.transform.position); IsOpen = true; game.audioDirector.PlayDoor(true, transform.position); }
-            hinge.localRotation = Quaternion.RotateTowards(hinge.localRotation, closed * Quaternion.Euler(0, IsOpen ? openAngle : 0, 0), 110 * Time.deltaTime);
+            hinge.localRotation = Quaternion.RotateTowards(hinge.localRotation, closed * Quaternion.Euler(0, IsOpen ? openAngle : 0, 0), (slamming ? 560 : 110) * Time.deltaTime);
+            if (slamming && (IsOpen || Quaternion.Angle(hinge.localRotation, closed) < 1))
+            {
+                slamming = false; if (!IsOpen && game != null) { game.audioDirector.PlayAt("door_slam", transform.position, 1, 34); game.audioDirector.PlayScare("impact", .4f, false); game.Caption("[A door slams.]"); }
+            }
             // Standing open against the front aisle, a carving leaf would cut a classroom in two and he could never reach its far side.
             if (carve != null && carve.enabled == PassageClear) carve.enabled = !PassageClear;
             if (GhostDoor && game != null) UpdateThreshold(game);

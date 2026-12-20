@@ -73,15 +73,31 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | sting | scare_scream_4.wav | rubberduck | CC0 | https://opengameart.org/content/80-cc0-creature-sfx |
 | impact | scare_impact_1.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
 | impact | scare_impact_2.wav | psychhead_ | CC0 | https://opengameart.org/content/horror-hit-soundpack-1 |
-| chair_drag | chair_drag_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| chair_drag | chair_drag_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
-| chair_drag | chair_drag_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| chair_drag | chair_drag_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/chair-s0666.html |
+| chair_drag | chair_drag_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/chair-s0666.html |
+| chair_drag | chair_drag_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/chair-s0666.html |
 | chair_crash | chair_crash_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | chair_crash | chair_crash_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_1.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_4.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| fan_creak | fan_creak_1.wav | DavidGreck | CC0 | https://bigsoundbank.com/small-metal-grinding-1-s0322.html |
+| fan_creak | fan_creak_2.wav | DavidGreck | CC0 | https://bigsoundbank.com/small-metal-grinding-1-s0322.html |
+| fan_crash | fan_crash_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html |
+| fan_crash | fan_crash_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html |
+| carton_fall | carton_fall_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/canvas-bag-on-floor-s0576.html |
+| carton_fall | carton_fall_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/canvas-bag-on-floor-s0576.html |
+| carton_fall | carton_fall_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/canvas-bag-on-floor-s0576.html |
+| bottle_fall | bottle_fall_1.wav | cecilegatina | CC0 | https://bigsoundbank.com/plastic-tube-s0628.html |
+| bottle_fall | bottle_fall_2.wav | cecilegatina | CC0 | https://bigsoundbank.com/plastic-tube-s0628.html |
+| bottle_fall | bottle_fall_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/plastic-cup-falling-s0630.html |
+| bottle_fall | bottle_fall_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/plastic-cup-falling-s0630.html |
+| bin_fall | bin_fall_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/metal-trash-can-s1266.html |
+| bin_fall | bin_fall_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/metal-trash-can-s1266.html |
+| clock_fall | clock_fall_1.wav | cecilegatina | CC0 | https://bigsoundbank.com/plastic-tube-s0628.html |
+| door_slam | door_slam_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/door-slamming-4-s1501.html |
+| door_slam | door_slam_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/door-slamming-3-s1339.html |
 | ghost_spotted | ghost_spotted_1.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
 | ghost_spotted | ghost_spotted_2.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
 | ghost_spotted | ghost_spotted_3.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
@@ -93,8 +109,9 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | phone_drop | phone_drop_1.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
 | heartbeat | heartbeat_loop.wav | bart | CC0 | https://opengameart.org/content/heartbeat-sounds |
 | car_arrive | car_arrive.wav | Yaroslav_Novikov | CC0 | https://opengameart.org/content/car-1-1 |
-| car_idle | car_idle_loop.wav | AFTER HOURS | Original work | synthesized by ArtSource/AudioSource/process_sounds.py |
-| phone_buzz | phone_buzz_1.wav | AFTER HOURS | Original work | synthesized by ArtSource/AudioSource/process_sounds.py |
+| car_idle | car_idle_loop.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/big-diesel-engine-s0967.html |
+| phone_buzz | phone_buzz_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html |
+| phone_buzz | phone_buzz_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html |
 | chase_tension | chase_tension_eerie.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | night_ambience | night_room_tone.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | fan | fan_server_loop.wav | Kresiek The Furry | CC0 | https://opengameart.org/content/sound-effect-large-fan-loop |
