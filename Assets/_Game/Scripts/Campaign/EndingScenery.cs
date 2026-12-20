@@ -13,14 +13,24 @@ namespace AfterHours
         public Renderer[] lampFaces;
         public GameObject[] glares;
         public Material lampsOff, sky;
-        float driving = -1;
+        [Tooltip("Pictures of light scattered round a lamp; they turn to the player as they walk.")] public Transform[] halos;
+        [Tooltip("The corridor some days later, with a new notice on it.")] public GameObject morningSet;
+        public Transform morning, morningEnd;
+        float driving = -1; Camera eyes; Material[] lit;
 
         public void Begin(Camera view)
         {
-            gameObject.SetActive(true); driving = 0; car.position = carFrom;
+            gameObject.SetActive(true); driving = -1; car.position = carFrom; eyes = view; if (lit != null) Lamps(true);
             RenderSettings.skybox = sky; RenderSettings.fogDensity = .006f;
             foreach (var l in FindObjectsByType<Light>()) if (l.type == LightType.Directional) l.enabled = false;   // the moon is behind cloud here; only the lamps light him
             view.clearFlags = CameraClearFlags.Skybox; view.farClipPlane = 260;
+        }
+        public void Arrive() { driving = 0; }
+        void LateUpdate() { if (eyes != null && halos != null) foreach (var h in halos) if (h != null) h.rotation = Quaternion.LookRotation(h.position - eyes.transform.position); }
+        // Daylight, the corridor, a new sheet of paper. The road is put away: nothing of it can be seen from here.
+        public void ShowMorning(Camera view)
+        {
+            gameObject.SetActive(false); morningSet.SetActive(true); RenderSettings.fogDensity = .002f; view.clearFlags = CameraClearFlags.SolidColor; view.backgroundColor = Color.black;
         }
         void Update()
         {
@@ -29,11 +39,13 @@ namespace AfterHours
         }
         // Slows down as it comes to the barrier.
         public void Drive(float t) { t = Mathf.Clamp01(t); car.position = Vector3.Lerp(carFrom, carTo, 1 - (1 - t) * (1 - t)); }
-        public void LampsOut()
+        public void LampsOut() => Lamps(false);
+        public void Lamps(bool on)
         {
-            foreach (var l in headlights) l.enabled = false;
-            foreach (var g in glares) g.SetActive(false);
-            foreach (var r in lampFaces) r.sharedMaterial = lampsOff;
+            if (lit == null) lit = System.Array.ConvertAll(lampFaces, r => r.sharedMaterial);
+            foreach (var l in headlights) l.enabled = on;
+            foreach (var g in glares) g.SetActive(on);
+            for (int i = 0; i < lampFaces.Length; i++) lampFaces[i].sharedMaterial = on ? lit[i] : lampsOff;
         }
     }
 }

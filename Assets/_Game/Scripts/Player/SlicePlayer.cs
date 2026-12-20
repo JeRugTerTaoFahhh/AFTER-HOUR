@@ -27,7 +27,7 @@ namespace AfterHours
             if (CampaignDirector.Instance != null)
             {
                 bool blocked = CampaignDirector.Instance.InputBlocked;
-                Lock(!blocked);
+                Lock(!blocked || CampaignDirector.Instance.Cinematic);
                 if (blocked) { Noise = 0; Prompt = ""; return; }
             }
             else if (k.escapeKey.wasPressedThisFrame) { Paused = !Paused; Lock(!Paused); }
@@ -89,6 +89,8 @@ namespace AfterHours
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
             view.transform.localRotation = Quaternion.identity; controller.enabled = true;
         }
+        // A scene takes the camera over: the body stands still and stops colliding until the next Teleport.
+        public void BeginScripted() { controller.enabled = false; Hidden = false; Noise = 0; Prompt = ""; }
         void OnDisable() { Lock(false); }
     }
 }

@@ -11,7 +11,7 @@ namespace AfterHours
     [DefaultExecutionOrder(-100)]
     public class CampaignDirector : MonoBehaviour
     {
-        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock }
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught }
         public static CampaignDirector Instance { get; private set; }
         public SlicePlayer player;
         public SliceGhost ghost;
@@ -32,7 +32,13 @@ namespace AfterHours
         public bool NetworkOnline { get; private set; }
         public bool ChaseSurvived { get; private set; }
         public bool InputBlocked => CurrentScreen != Screen.Game;
-        public bool WorldFrozen => CurrentScreen != Screen.Game && CurrentScreen != Screen.Ending;
+        // The scenes watched through the player's eyes (StoryScenes): nothing can be pressed, but the world goes on.
+        public bool Cinematic => CurrentScreen == Screen.Ending || CurrentScreen == Screen.Intro || CurrentScreen == Screen.Caught;
+        public bool WorldFrozen => CurrentScreen != Screen.Game && !Cinematic;
+        public StoryScenes Scenes { get; private set; }
+        [Tooltip("Where the head lies on the writing board of the lecture chair when the game begins.")] public Transform introHead;
+        [Tooltip("The phone's lock screen with the last message (Prints/Phone_Message).")] public Texture2D phoneMessage;
+        public void SetFade(float value) => Fade = value;
         public bool GhostActive => ghost != null && ghost.State != SliceGhost.Mode.Dormant;
         public bool ReducedFlashing { get; private set; }
         public bool Subtitles { get; private set; } = true;
@@ -132,6 +138,7 @@ namespace AfterHours
             Subtitles = PlayerPrefs.GetInt("AH_Subtitles",1) != 0;
             Time.timeScale = 0;
             if(GetComponent<FloorRegistry>()==null)gameObject.AddComponent<FloorRegistry>();
+            Scenes = GetComponent<StoryScenes>(); if (Scenes == null) Scenes = gameObject.AddComponent<StoryScenes>();
             if(GetComponent<GhostEncounterDirector>()==null)gameObject.AddComponent<GhostEncounterDirector>();
         }
         void Start()
@@ -142,7 +149,7 @@ namespace AfterHours
             microphone.sensitivity=PlayerPrefs.GetFloat("AH_MicSensitivity",1);
             ghost.EncounterFinished += OnEncounterFinished;
             if (resumeOnLoad) { resumeOnLoad = false; Continue(); }
-            else if (startOnLoad) { startOnLoad = false; StartNew(); }
+            else if (startOnLoad) { startOnLoad = false; BeginNew(); }
             else SetScreen(Screen.Title);
         }
         void Update()
@@ -162,13 +169,13 @@ namespace AfterHours
             if (k.escapeKey.wasPressedThisFrame)
             {
                 if (CurrentScreen == Screen.Game) SetScreen(Screen.Pause);
-                else if (CurrentScreen != Screen.Title && CurrentScreen != Screen.Dead && CurrentScreen != Screen.Ending && CurrentScreen != Screen.Credits) ClosePanel();
+                else if (CurrentScreen != Screen.Title && CurrentScreen != Screen.Dead && !Cinematic && CurrentScreen != Screen.Credits) ClosePanel();
             }
             if (CurrentScreen == Screen.Game)
             {
                 if (k.qKey.wasPressedThisFrame && HasItem("phone")) SetScreen(Screen.Phone);
                 if (k.tabKey.wasPressedThisFrame) SetScreen(Screen.Inventory);
-                if (player.transform.position.y < -8) OnCaught();
+                if (player.transform.position.y < -8) { ghost.Dormant(); audioDirector.PlayScare(); SetScreen(Screen.Dead); }
             }
             if (k.mKey.wasPressedThisFrame && (CurrentScreen == Screen.Game || CurrentScreen == Screen.Pause)) microphone.Toggle();
             if (k.rKey.wasPressedThisFrame && CurrentScreen == Screen.Dead) RestartCheckpoint();
@@ -176,7 +183,7 @@ namespace AfterHours
         public void SetScreen(Screen screen)
         {
             CurrentScreen = screen; Time.timeScale = WorldFrozen ? 0 : 1;
-            Cursor.lockState = InputBlocked ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = InputBlocked;
+            bool pointer = InputBlocked && !Cinematic; Cursor.lockState = pointer ? CursorLockMode.None : CursorLockMode.Locked; Cursor.visible = pointer;
             if (audioDirector != null) audioDirector.SetPaused(WorldFrozen&&screen!=Screen.Puzzle);
             UIChanged?.Invoke();
         }
@@ -197,6 +204,13 @@ namespace AfterHours
                 foreach (var i in interactables) if (i != null && i.action == CampaignInteractable.Action.Door && i.requiredKey == "office_key") return i.transform.position;
                 return keyCabinet.transform.position + Vector3.back * 2.3f;
             }
+        }
+        // A new game from the menu: the player wakes up first. StartNew alone starts in the classroom at once (the automatic checks use it).
+        public void BeginNew() { StartNew(); if (introHead != null) StartCoroutine(WakeUp()); }
+        IEnumerator WakeUp()
+        {
+            SetFade(1); SetScreen(Screen.Intro); yield return Scenes.Intro(introHead, initialSpawn);
+            SetScreen(Screen.Game); Caption("", .01f); Notify("It's after midnight. Everyone is gone.");
         }
         public void StartNew()
         {
@@ -328,7 +342,7 @@ namespace AfterHours
         public void StartFinalChase()
         {
             if (Stage != CampaignStage.SendHelp || !NetworkOnline || ChaseSurvived || GhostActive || CurrentFloor != 3 || Time.time < nextEncounterAttempt) return;
-            nextEncounterAttempt = Time.time + 3;
+            nextEncounterAttempt = Time.time + 3; nextSpotted = Time.time + 3;
             if (!ghost.BeginEncounter(chaseSpawn.position,chaseInspection,chaseDeparture,chasePatrol)) return;
             Events.Add("H10"); finalEncounter=true; Caption("[The professor is in the corridor. Run.]");
 
@@ -352,8 +366,16 @@ namespace AfterHours
         }
         public void OnCaught()
         {
-            if (CurrentScreen == Screen.Dead || Stage == CampaignStage.Ending) return;
-            ghost.Dormant(); Caption("[A hand closes around your throat.]"); audioDirector.PlayScare(); SetScreen(Screen.Dead);
+            if (CurrentScreen == Screen.Dead || Cinematic || Stage == CampaignStage.Ending) return;
+            ghost.Dormant(); StartCoroutine(Killed());
+        }
+        IEnumerator Killed() { SetScreen(Screen.Caught); yield return Scenes.Caught(ghost.transform); SetScreen(Screen.Dead); }
+        // The moment his eyes find the player: a shriek of its own, so that it is never mistaken for an ordinary scare.
+        float nextSpotted;
+        public void OnSpotted()
+        {
+            Caption("[The footsteps stop. He has seen you.]");
+            if (Time.time < nextSpotted) return; nextSpotted = Time.time + 7; audioDirector.PlayScare("ghost_spotted", 1, false);
         }
         public void Travel(int floor,Transform destination)
         {
@@ -397,21 +419,8 @@ namespace AfterHours
         IEnumerator FalseEscape()
         {
             Advance(CampaignStage.Ending); SetScreen(Screen.Ending); ghost.Dormant();
-            player.Teleport(courtyardSpawn.position,courtyardSpawn.eulerAngles.y); if (endingScenery != null) endingScenery.Begin(player.view);
-            Caption("[Night air. Headlights at the gate: someone has come for you.]",5);
-            yield return new WaitForSeconds(5.5f);
-            audioDirector.DuckAmbience = true; if (endingScenery != null) endingScenery.LampsOut();
-            audioDirector.PlayUI("click"); Caption("[The headlights go out. The night falls silent.]",3);
-            yield return new WaitForSeconds(2.2f);
-            Vector3 forward=player.transform.forward; endingGhost.transform.position=player.transform.position+forward*7;
-            endingGhost.transform.LookAt(player.transform.position); endingGhost.SetActive(true);
-            audioDirector.PlayAt("breath",endingGhost.transform.position,1); Caption("[A familiar breath.]");
-            yield return new WaitForSeconds(1.8f);
-            Vector3 start=endingGhost.transform.position;
-            for(float t=0;t<.7f;t+=Time.deltaTime) { endingGhost.transform.position=Vector3.Lerp(start,player.transform.position+forward*.6f,t/.7f); yield return null; }
-            audioDirector.PlayScare();
-            for(float t=0;t<1;t+=Time.deltaTime) { Fade=t; player.view.transform.localRotation=Quaternion.Euler(Mathf.Lerp(0,65,t),0,Mathf.Lerp(0,25,t)); yield return null; }
-            Fade=1; endingGhost.SetActive(false); Caption("You were never safe.",6);
+            SetFade(1); yield return Scenes.Ending();
+            Fade=1; Caption("You were never safe.",6);
             yield return new WaitForSeconds(4); SetScreen(Screen.Credits);
         }
         public void SetAccessibility(bool reduced,bool captions) { ReducedFlashing=reduced; Subtitles=captions; PlayerPrefs.SetInt("AH_ReducedFlashing",reduced?1:0); PlayerPrefs.SetInt("AH_Subtitles",captions?1:0); }

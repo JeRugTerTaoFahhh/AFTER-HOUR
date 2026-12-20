@@ -481,6 +481,84 @@ MonoBehaviour:
     author: rubberduck
     license: CC0
     licenseVerified: 1
+  - cue: ghost_spotted
+    clip: {fileID: 8300000, guid: bf8ebd007683a964eae1bb21cedc6ba1, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_spotted
+    clip: {fileID: 8300000, guid: 549f5cb1f9d8de341885b0a2cf5c5e1f, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_spotted
+    clip: {fileID: 8300000, guid: 479fb2867fd3b6749b1261a45efffab1, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_growl
+    clip: {fileID: 8300000, guid: dbeb8261377d38945bba4a80486b1a33, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: ghost_growl
+    clip: {fileID: 8300000, guid: dccc5954cbca18b4d883520c7be8035b, type: 3}
+    sourceUrl: https://opengameart.org/content/ghost-monster-voice-moaning-growling
+    author: qubodup
+    license: CC0
+    licenseVerified: 1
+  - cue: bone_crack
+    clip: {fileID: 8300000, guid: 14721234dc958204abda5cde68dc0ab0, type: 3}
+    sourceUrl: https://opengameart.org/content/deep-bone-crackbreak-sfx
+    author: Zane Little Music
+    license: CC0
+    licenseVerified: 1
+  - cue: bone_crack
+    clip: {fileID: 8300000, guid: 571fef25c47f1764188b7023c52ff01d, type: 3}
+    sourceUrl: https://opengameart.org/content/deep-bone-crackbreak-sfx
+    author: Zane Little Music
+    license: CC0
+    licenseVerified: 1
+  - cue: body_fall
+    clip: {fileID: 8300000, guid: 767f25fbf58e0764fb4a7c46982e3552, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: phone_drop
+    clip: {fileID: 8300000, guid: eb8d1f307b464cb4a8acdd8f1c1aba89, type: 3}
+    sourceUrl: https://kenney.nl/assets/impact-sounds
+    author: Kenney
+    license: CC0
+    licenseVerified: 1
+  - cue: heartbeat
+    clip: {fileID: 8300000, guid: a1eb147df40bbda408145a0ed591c893, type: 3}
+    sourceUrl: https://opengameart.org/content/heartbeat-sounds
+    author: bart
+    license: CC0
+    licenseVerified: 1
+  - cue: car_arrive
+    clip: {fileID: 8300000, guid: b20cf4776f107e54fb5a13945b8494c2, type: 3}
+    sourceUrl: https://opengameart.org/content/car-1-1
+    author: Yaroslav_Novikov
+    license: CC0
+    licenseVerified: 1
+  - cue: car_idle
+    clip: {fileID: 8300000, guid: 2c0ae4c566e90f642aaf0ec539349d19, type: 3}
+    sourceUrl: synthesized by ArtSource/AudioSource/process_sounds.py
+    author: AFTER HOURS
+    license: Original work
+    licenseVerified: 1
+  - cue: phone_buzz
+    clip: {fileID: 8300000, guid: 4771645cfd4eb214cba1d44712c9fe2e, type: 3}
+    sourceUrl: synthesized by ArtSource/AudioSource/process_sounds.py
+    author: AFTER HOURS
+    license: Original work
+    licenseVerified: 1
   - cue: chase_tension
     clip: {fileID: 8300000, guid: 4a350f1b75be4e641b969856c29a6552, type: 3}
     sourceUrl: https://opengameart.org/content/4-atmospheric-ghostly-loops

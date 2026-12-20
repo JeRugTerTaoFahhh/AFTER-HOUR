@@ -77,6 +77,14 @@ namespace AfterHours
         }
         static float Db(float value)=>value<=.0001f?-80:20*Mathf.Log10(value);
         public void PlayUI(string name) { if(clips.TryGetValue(name,out var clip)) ui.PlayOneShot(clip,.55f*(mixerSfx?1:sfxVolume)); }
+        public float SfxGain => mixerSfx?1:sfxVolume;
+        // A loop belonging to a scene (an engine, a heartbeat). The scene changes and destroys it; at=null plays it in the player's own ears.
+        public AudioSource StartLoop(string cue,float volume,Transform at=null,float reach=60)
+        {
+            var clip=Pick(cue); if(clip==null) return null;
+            var s=Source("Scene loop "+cue,at!=null); if(at!=null) s.transform.SetParent(at,false);
+            if(library!=null) s.outputAudioMixerGroup=library.sfx; s.clip=clip; s.loop=true; s.minDistance=2; s.maxDistance=reach; s.volume=Mathf.Clamp01(volume)*SfxGain; s.Play(); return s;
+        }
         AudioClip Pick(string name)
         {
             if(!clips.TryGetValue(name,out var clip)) return null;
@@ -111,6 +119,7 @@ namespace AfterHours
             foreach(var bed in beds) bed.volume=(duck?.01f:.07f)*(mixerAmbience?1:ambienceVolume);
             tension.volume=(Time.unscaledTime<duckUntil?.03f:.12f)*(mixerGhost?1:ghostVolume);
             serverFan.volume=CampaignDirector.Instance!=null&&CampaignDirector.Instance.CurrentFloor==3?.08f*(mixerAmbience?1:ambienceVolume):0;
+            if(CampaignDirector.Instance!=null&&CampaignDirector.Instance.Cinematic) { breathing.Stop(); tension.Stop(); return; }
             if(paused||CampaignDirector.Instance==null||CampaignDirector.Instance.InputBlocked) return;
             if(distant.Count>0&&player!=null&&(distantTimer-=Time.deltaTime)<=0)
             {

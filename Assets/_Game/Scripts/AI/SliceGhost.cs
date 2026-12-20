@@ -185,7 +185,7 @@ namespace AfterHours
             if(visible)
             {
                 lastKnown=player.Hidden?player.HideEntrance:player.transform.position; lostSight=0;
-                if(State!=Mode.Detection&&State!=Mode.Chase) { Change(Mode.Detection); agent.isStopped=true; CampaignDirector.Instance?.Caption("[The footsteps stop. He has seen you.]"); }
+                if(State!=Mode.Detection&&State!=Mode.Chase) { Change(Mode.Detection); agent.isStopped=true; if(CampaignDirector.Instance!=null) CampaignDirector.Instance.OnSpotted(); }
             }
             else lostSight+=Time.deltaTime;
             if(State==Mode.Detection)

@@ -12,7 +12,10 @@ namespace AfterHours
         CampaignDirector game;
         RectTransform canvasRoot, modal;
         Text objective, prompt, notice, subtitle, mic, body, reticle;
-        Image blackout;
+        Image blackout, lidAbove, lidBelow;
+        RawImage eyeHole, tunnel;
+        Text card, skip;
+        Texture2D holeSoft, tunnelSoft;
         Font font, thai, thaiBold;
         CampaignDirector.Screen shown=(CampaignDirector.Screen)(-1);
         readonly Color ink=new Color(.86f,.88f,.84f), accent=new Color(.9f,.48f,.18f), panel=new Color(.035f,.045f,.05f,.98f);
@@ -49,11 +52,45 @@ namespace AfterHours
             blackout=Image(canvasRoot,"Ending fade",Vector2.zero,new Vector2(1920,1080),Color.clear); blackout.raycastTarget=false;
             blackout.transform.SetParent(root.transform,false);blackout.rectTransform.anchorMin=Vector2.zero;blackout.rectTransform.anchorMax=Vector2.one;blackout.rectTransform.offsetMin=blackout.rectTransform.offsetMax=Vector2.zero;
             blackout.transform.SetAsFirstSibling();
+            BuildSceneLayer(root.transform);
             modal=Image(canvasRoot,"Modal",new Vector2(390,-95),new Vector2(1140,880),panel).rectTransform;
             puzzles=gameObject.AddComponent<PuzzleScreens>();puzzles.Init(game,canvasRoot);
             Rebuild();
         }
         void MarkDirty() { dirty=true; }
+        // After the scenes have moved the camera in this frame, so that a cut never shows one frame of what is behind it.
+        void LateUpdate() { if(game==null||blackout==null) return; blackout.color=new Color(0,0,0,game.Fade); DrawSceneLayer(); }
+        // What StoryScenes lays over the picture: eyelids, the sight closing in, the opening words and how to skip.
+        void BuildSceneLayer(Transform root)
+        {
+            tunnelSoft=Round(d=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,1,d))); holeSoft=Round(d=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.97f,d)));
+            tunnel=Raw(root,"Tunnel sight",Vector2.zero,Vector2.zero,tunnelSoft); Stretch(tunnel.rectTransform,Vector2.zero,Vector2.one);
+            eyeHole=Raw(root,"Eye opening",Vector2.zero,Vector2.zero,holeSoft); eyeHole.color=Color.black; lidAbove=Image(root,"Upper lid",Vector2.zero,Vector2.zero,Color.black); lidBelow=Image(root,"Lower lid",Vector2.zero,Vector2.zero,Color.black);
+            lidAbove.raycastTarget=lidBelow.raycastTarget=false;
+            for(int i=0;i<4;i++) new Component[]{tunnel,eyeHole,lidAbove,lidBelow}[i].transform.SetSiblingIndex(1+i);   // over the blackout, under every word
+            card=Thai(canvasRoot,"Opening words",new Vector2(260,-430),new Vector2(1400,220),40,TextAnchor.MiddleCenter,""); card.lineSpacing=1.25f;
+            skip=Thai(canvasRoot,"Skip",new Vector2(1440,-1005),new Vector2(440,46),24,TextAnchor.MiddleRight,"Space  ข้าม"); skip.color=new Color(.86f,.88f,.84f,.45f);
+        }
+        static Texture2D Round(System.Func<float,float> alpha)
+        {
+            const int n=128; var t=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,name="Soft round"}; var p=new Color32[n*n];
+            for(int y=0;y<n;y++) for(int x=0;x<n;x++) { float d=new Vector2((x+.5f)/n*2-1,(y+.5f)/n*2-1).magnitude; p[y*n+x]=new Color(1,1,1,x==0||y==0||x==n-1||y==n-1?1:alpha(d)); }
+            t.SetPixels32(p); t.Apply(); return t;
+        }
+        static void Stretch(RectTransform r,Vector2 from,Vector2 to) { r.anchorMin=from; r.anchorMax=to; r.offsetMin=r.offsetMax=Vector2.zero; }
+        void DrawSceneLayer()
+        {
+            var scene=game.Scenes; bool on=scene!=null&&game.Cinematic; float lids=on?scene.Lids:0, close=on?scene.Tunnel:0;
+            tunnel.enabled=close>.01f; if(close>.01f) { float s=Mathf.Lerp(.75f,2.7f,close); tunnel.uvRect=new Rect(.5f-s*.5f,.5f-s*.5f,s,s); tunnel.color=new Color(.012f,0,0,Mathf.Clamp01(close*2.2f)); }
+            // The opening between the lids is a wide lens shape; above and below it there is only lid.
+            bool blinking=lids>.01f; eyeHole.enabled=lidAbove.enabled=lidBelow.enabled=blinking;
+            if(blinking)
+            {
+                float half=Mathf.Lerp(.95f,0,Mathf.Clamp01(lids)), mid=.5f-.05f*lids;
+                Stretch(eyeHole.rectTransform,new Vector2(-.45f,mid-half),new Vector2(1.45f,mid+half)); Stretch(lidAbove.rectTransform,new Vector2(0,mid+half),new Vector2(1,Mathf.Max(1,mid+half))); Stretch(lidBelow.rectTransform,new Vector2(0,Mathf.Min(0,mid-half)),new Vector2(1,mid-half));
+            }
+            card.text=on?scene.Card:""; card.color=new Color(ink.r,ink.g,ink.b,on?scene.CardAlpha:0); skip.enabled=on&&scene.CanSkip;
+        }
         void Update()
         {
             if(game==null||canvasRoot==null) return;
@@ -75,7 +112,6 @@ namespace AfterHours
             notice.text=game.Notice;
             subtitle.text=game.Subtitles&&!Inspecting&&!PhoneInHand?game.Subtitle:"";   // never half hidden behind a paper
             mic.text=game.microphone.Status+"  |  Level "+game.microphone.Level.ToString("F3")+"\nWASD  Move    E  Interact    F  Flashlight    Q  Phone    Tab  Inventory    Esc  Pause";
-            blackout.color=new Color(0,0,0,game.Fade);
         }
         void Rebuild()
         {
@@ -86,7 +122,7 @@ namespace AfterHours
             // The lock and the server rack are close-up pictures with their own controls (PuzzleScreens).
             bool closeUp=shown==CampaignDirector.Screen.Lock||shown==CampaignDirector.Screen.Puzzle;
             if(closeUp) puzzles.Open(shown); else puzzles.Close();
-            bool open=!closeUp&&shown!=CampaignDirector.Screen.Game&&shown!=CampaignDirector.Screen.Ending;
+            bool open=!closeUp&&shown!=CampaignDirector.Screen.Game&&!game.Cinematic;
             modal.gameObject.SetActive(open); if(!open) return;
             var modalImage=modal.GetComponent<Image>();
             // Reading a sheet and looking at the phone are pictures, not text boxes: the printed paper itself, the phone in hand.
@@ -105,7 +141,7 @@ namespace AfterHours
             {
                 case CampaignDirector.Screen.Title:
                     Paragraph("00:17. The university should be empty.\nFind a connection. Stay out of sight. Keep quiet.\n\nA fictional story in a building inspired by a Thai university.\nContains sudden sounds and a scripted fatal ending.\nReduced flashing is enabled by default. Microphone is optional.",140,250);
-                    Button("NEW GAME",420,()=>game.StartNew());
+                    Button("NEW GAME",420,()=>game.BeginNew());
                     var c=Button("CONTINUE FROM CHECKPOINT",485,()=>game.Continue()); c.interactable=game.HasCheckpoint;
                     Button("QUIT",550,()=>game.Quit());
                     break;
@@ -321,6 +357,6 @@ namespace AfterHours
             var handle=Image(bg.transform,"Handle",Vector2.zero,new Vector2(24,36),accent); var hr=handle.rectTransform; hr.anchorMin=hr.anchorMax=new Vector2(0,.5f); hr.pivot=new Vector2(.5f,.5f);
             slider.handleRect=hr; slider.targetGraphic=handle; slider.direction=UnityEngine.UI.Slider.Direction.LeftToRight; slider.minValue=min; slider.maxValue=max; slider.value=value; slider.onValueChanged.AddListener(changed);
         }
-        void OnDestroy() { if(game!=null)game.UIChanged-=MarkDirty; }
+        void OnDestroy() { if(game!=null)game.UIChanged-=MarkDirty; Destroy(holeSoft); Destroy(tunnelSoft); }
     }
 }

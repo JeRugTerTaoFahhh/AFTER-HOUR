@@ -1,8 +1,8 @@
 Gameplay doors 39
 Interactions 76
-Lights 97
+Lights 99
 Audio sources 0
 Probes 0
 Volumes 0
 Missing materials 0
-Shared materials 222
+Shared materials 224

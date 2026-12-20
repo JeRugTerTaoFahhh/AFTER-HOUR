@@ -82,6 +82,19 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | door_pound | door_pound_2.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_3.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | door_pound | door_pound_4.wav | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| ghost_spotted | ghost_spotted_1.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| ghost_spotted | ghost_spotted_2.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| ghost_spotted | ghost_spotted_3.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| ghost_growl | ghost_growl_1.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| ghost_growl | ghost_growl_2.wav | qubodup | CC0 | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| bone_crack | bone_crack_1.wav | Zane Little Music | CC0 | https://opengameart.org/content/deep-bone-crackbreak-sfx |
+| bone_crack | bone_crack_2.wav | Zane Little Music | CC0 | https://opengameart.org/content/deep-bone-crackbreak-sfx |
+| body_fall | body_fall_1.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
+| phone_drop | phone_drop_1.wav | Kenney | CC0 | https://kenney.nl/assets/impact-sounds |
+| heartbeat | heartbeat_loop.wav | bart | CC0 | https://opengameart.org/content/heartbeat-sounds |
+| car_arrive | car_arrive.wav | Yaroslav_Novikov | CC0 | https://opengameart.org/content/car-1-1 |
+| car_idle | car_idle_loop.wav | AFTER HOURS | Original work | synthesized by ArtSource/AudioSource/process_sounds.py |
+| phone_buzz | phone_buzz_1.wav | AFTER HOURS | Original work | synthesized by ArtSource/AudioSource/process_sounds.py |
 | chase_tension | chase_tension_eerie.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | night_ambience | night_room_tone.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | fan | fan_server_loop.wav | Kresiek The Furry | CC0 | https://opengameart.org/content/sound-effect-large-fan-loop |

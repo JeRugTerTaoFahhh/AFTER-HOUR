@@ -868,6 +868,39 @@ def missing(w, h):
 make_print('Poster_Missing', .297, .42, WHITE, missing, post=chain(copier(44, .7), paper(.5, 44)))
 
 
+def cctv(seed=51):
+    """The last frame of the corridor camera: the game's own floor 2 corridor, and a student walking away from us. Rows bottom-up."""
+    img = bpy.data.images.load(str(PORTRAITS / 'CCTV_Corridor.png'), check_existing=True); W, H = img.size
+    a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(H, W, 4)[..., :3].copy()
+    a = a.mean(2) * .55 + .02; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); cx, feet, tall = W * .52, H * .1, H * .56
+    u, v = (xx - cx) / tall, (yy - feet) / tall                                              # body units: 0 at the feet, 1 at the crown
+    def soft(d, r=.02): return np.clip(.5 - d / r, 0, 1)
+    def oval(x, y, rx, ry): return soft(np.sqrt(((u - x) / rx) ** 2 + ((v - y) / ry) ** 2) - 1, .25)
+    def limb(x0, y0, x1, y1, r):
+        dx, dy = x1 - x0, y1 - y0; t = np.clip(((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy), 0, 1); return soft(np.hypot(u - x0 - dx * t, v - y0 - dy * t) - r)
+    a *= 1 - .5 * oval(.02, 0, .2, .035)                                                     # shadow at the feet
+    for m, c in ((limb(-.045, .5, -.06, .06, .05), .07), (limb(.045, .5, .07, .1, .048), .06), (limb(-.065, .03, -.075, .02, .035), .03), (limb(.075, .07, .085, .055, .035), .03),
+                 (limb(-.135, .78, -.165, .5, .034), .46), (limb(.135, .78, .16, .52, .034), .5), (limb(-.168, .48, -.17, .45, .024), .3), (limb(.162, .5, .165, .46, .024), .32),
+                 (np.maximum(limb(-.07, .77, -.06, .52, .085), limb(.07, .77, .06, .52, .085)), .56), (limb(-.02, .72, -.02, .56, .085), .14), (limb(0, .86, 0, .82, .035), .3), (oval(0, .93, .058, .075), .05)):
+        a = a * (1 - m) + c * m
+    k = 3; a = a[:H // k * k, :W // k * k].reshape(H // k, k, W // k, k).mean((1, 3))        # a cheap sensor
+    rng = np.random.default_rng(seed); a = a + rng.normal(0, .03, a.shape) + np.where(np.arange(a.shape[0]) % 2, .012, -.012)[:, None]
+    a = np.repeat(np.repeat(a, 4, 0), 4, 1); h2, w2 = a.shape; y2, x2 = np.mgrid[0:h2, 0:w2] / max(h2, w2)
+    a = _blur(a, 2) * (1 - .55 * ((x2 - .5) ** 2 + (y2 - .375) ** 2) * 2.4)
+    out = np.ones((h2, w2, 4), np.float32); out[..., :3] = np.clip(a[..., None] * np.array([.9, 1.02, .94]), 0, 1); return out
+
+
+def missing_new(w, h):
+    """The last picture of the game: the player's own notice, put up beside Phuri's. No name: nobody knows yet who it was."""
+    p_text('ประกาศตามหา', .042, RED, 0, h / 2 - .035, w - .02, font=K); p_text('MISSING', .016, INK, 0, h / 2 - .066, w, font=SB)
+    p_image(0, .055, .2, .15, cctv()); p_box(0, .055, .2, .15, .0012, INK)
+    p_text('CAM 02-03   14-12-2569  23:41:07', .0062, WHITE, -.094, -.012, .12, 'LEFT', font=SB)
+    p_para(['นักศึกษาในภาพ (ยังไม่ทราบชื่อ)', 'ภาพสุดท้ายจากกล้องวงจรปิด ทางเดินชั้น 2', 'คืนวันจันทร์ที่ 14 ธันวาคม 2569', 'พบโทรศัพท์ตกอยู่ที่ประตูทางออกทิศตะวันออก'], .0116, INK, 0, -.042, w - .03, .0185, 'CENTER', font=SB)
+    p_round(0, -.124, w - .04, .03, .008, RED); p_text('หากพบเห็น โปรดแจ้ง รปภ. 2222 ทันที', .0115, WHITE, 0, -.124, w - .05, font=K)
+    tear_strips(w, h, 'แจ้ง รปภ. 2222', 9, RED)
+make_print('Poster_MissingNew', .297, .42, WHITE, missing_new, post=chain(copier(61, .4), paper(.06, 62)))
+
+
 def club(w, h):
     p_grad(0, 0, w, h, (.15, .05, .3), (.6, .2, .55))
     for k in range(9): r = random.Random(k); p_circle(r.uniform(-w / 2, w / 2), r.uniform(-h / 2, h / 2), r.uniform(.01, .05), (.45, .2, .55))
@@ -1146,7 +1179,7 @@ def glass_crack(seed=77, ox=.06, oy=.18):
     return f
 
 
-def phone_lock(w, h):
+def phone_lock(w, h, clock='02:47', notes=None):
     W = 400; p_image(0, 0, w, h, bokeh_photo(W, int(W * h / w), 31))
     p_text('ไม่มีบริการ', .0028, (.9, .9, .92), -w / 2 + .012, h / 2 - .0062, .03, 'LEFT', font=SR)
     p_text('9%', .0028, (.9, .9, .92), w / 2 - .0165, h / 2 - .0062, .01, font=SB)
@@ -1154,8 +1187,8 @@ def phone_lock(w, h):
     p_rect(w / 2 - .0075 - .0024, h / 2 - .0062, .0009, .0021, RED)                          # 9% charge, in red
     p_rect(w / 2 - .0042, h / 2 - .0062, .0004, .0012, (.9, .9, .92))
     p_text('อังคาร 15 ธันวาคม', .0042, (.92, .92, .94), 0, .049, w, font=SB)
-    p_text('02:47', .0205, (.96, .96, .98), 0, .033, w, font=K)
-    for k, (app, who, what, when) in enumerate((('call', 'แม่', 'สายที่ไม่ได้รับ (3)', '1 ชม.'), ('msg', 'แม่', 'ทำไมยังไม่กลับบ้าน ตอบแม่ด้วย', '38 นาที'),
+    p_text(clock, .0205, (.96, .96, .98), 0, .033, w, font=K)
+    for k, (app, who, what, when) in enumerate(notes or (('call', 'แม่', 'สายที่ไม่ได้รับ (3)', '1 ชม.'), ('msg', 'แม่', 'ทำไมยังไม่กลับบ้าน ตอบแม่ด้วย', '38 นาที'),
                                                 ('msg', '+66 8x-xxx-0417', 'ยังอยู่ที่ตึกใช่ไหม', 'ตอนนี้'))):
         y = -.006 - k * .0155
         p_round(0, y, w - .007, .0135, .0032, (.24, .23, .25))
@@ -1171,3 +1204,6 @@ def phone_lock(w, h):
         else: p_round(cx, cy, .0038, .0027, .0006, (.9, .9, .9)); p_circle(cx, cy, .0008, (.16, .16, .18), 12)
     p_round(0, -h / 2 + .0035, .024, .0011, .0005, (.9, .9, .92))
 make_print('Phone_Lock', .068, .146, (0, 0, 0), phone_lock, ppm=12000, rough=.1, emission=1.1, post=glass_crack())
+# The ending: the number that has been writing all night, and the help that answered, are the same.
+make_print('Phone_Message', .068, .146, (0, 0, 0), lambda w, h: phone_lock(w, h, '03:26', (('msg', '+66 8x-xxx-0417', 'เห็นคุณแล้ว ยืนรออยู่ตรงนั้น', 'ตอนนี้'), ('msg', '+66 8x-xxx-0417', 'กำลังไปรับ รอที่ทางออกชั้น 2', '9 นาที'), ('call', 'แม่', 'สายที่ไม่ได้รับ (7)', '41 นาที'))),
+           ppm=12000, rough=.1, emission=1.1, post=glass_crack())

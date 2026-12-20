@@ -527,6 +527,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_Phone_Message
+    second: {fileID: 2100000, guid: 76ae473843bc0e8449f044fa787ba4b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_Plate_2_class_a
     second: {fileID: 2100000, guid: 176f4d8583c0d6d4a9875eb1ff9f6eba, type: 2}
   - first:
@@ -699,6 +704,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AHP_Print_Poster_Missing
     second: {fileID: 2100000, guid: 477bc7df353d89e4db31d712b2fd81b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Poster_MissingNew
+    second: {fileID: 2100000, guid: 664d25eb50bb6f04586fd94c148f0f4c, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

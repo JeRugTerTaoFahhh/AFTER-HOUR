@@ -592,6 +592,11 @@ namespace AfterHours.Editor
             }
             if(f==2&&room.id=="class_a")
             {
+                // The intro: the player has fallen asleep over the notes on this chair, the front one nearest the middle with nothing else on it.
+                int Clutter(GameObject c)=>c.GetComponentsInChildren<Transform>().Count(t=>t.name=="Handout"||t.name=="Water bottle"||t.name=="Backpack");
+                var bed=chairs.Where(c=>Mathf.Abs(c.transform.position.x-(left+3.6f))<.35f).OrderBy(c=>Mathf.Abs(c.transform.position.z-cz)+Clutter(c)*2).First().transform.GetChild(0);
+                UniversityProps.Model("PaperSheets","Handout",bed,new Vector3(-.14f,.714f,-.17f),12);
+                game.introHead=Point("Intro / head on the desk",bed.TransformPoint(new Vector3(-.16f,.80f,-.18f)),group);
                 var phone=Instantiate(phonePrefab,desk.transform.position+new Vector3(.12f,.772f,-.3f),group);phone.transform.rotation=Quaternion.Euler(90,200,0);
                 var grip=phone.AddComponent<BoxCollider>();grip.size=new Vector3(.14f,.22f,.06f);var interact=phone.AddComponent<CampaignInteractable>();interact.action=CampaignInteractable.Action.Phone;interact.id="phone";interact.displayName="Pick up phone";
             }
@@ -804,7 +809,7 @@ namespace AfterHours.Editor
             // A real A4 department notice taped to the wall (paper sheet with curl and tape), not a flat board.
             Readable("research_notice","Read research notice",
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
-            game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneModel=phonePrefab;
+            game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneMessage=PrintTexture("Phone_Message");game.phoneModel=phonePrefab;
             KeyCabinet(y);
             StoryReadables();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
@@ -997,8 +1002,8 @@ namespace AfterHours.Editor
             var o=ProfessorModel.Create(name,position,parent);
             o.AddComponent<ProfessorMotion>();return o;
         }
-        // The ending: out of the east exit onto the campus road at night. The player stands at (0,-39.5) looking along -Z and
-        // cannot move, so this is built for that one view (screen right is -X). Only the slab under their feet is always there;
+        // The ending: out of the east exit onto the campus road at night. The player is walked from (0,-38.3) to about z -47, always
+        // looking along -Z, so this is built for that one view (screen right is -X). Only the slab under their feet is always there;
         // the rest is switched on by EndingScenery.Begin.
         static void Courtyard()
         {
@@ -1048,7 +1053,27 @@ namespace AfterHours.Editor
             scenery.headlights=beams.ToArray();scenery.lampFaces=car.GetComponentsInChildren<Renderer>(true).Where(r=>r.sharedMaterials.Any(m=>m!=null&&m.name=="AHP_HeadLamp")).ToArray();
             if(scenery.lampFaces.Length==0) throw new Exception("The pickup has no lamps to switch off.");
             scenery.glares=glares.ToArray();scenery.lampsOff=UniversityProps.Finish("GlassDark");scenery.sky=NightSky();
+            scenery.halos=set.GetComponentsInChildren<Transform>(true).Where(t=>t.name=="Glare").ToArray();
             game.endingScenery=scenery;set.gameObject.SetActive(false);
+            Morning(root,scenery);
+        }
+        // The last picture: a piece of the floor 2 corridor by day, Phuri's notice and a new one beside it. Far below everything else.
+        static void Morning(Transform root,EndingScenery scenery)
+        {
+            const float y=-60;var set=new GameObject("Morning corridor").transform;set.SetParent(root,false);
+            Box("Corridor backdrop",new Vector3(0,y+1.6f,.06f),new Vector3(8,3.2f,.12f),wall,set);Box("Corridor ground",new Vector3(0,y-.1f,-2.5f),new Vector3(8,.2f,5),floor,set);
+            Dado(Mat("Dado_0",new Color(.55f,.66f,.58f)),Mat("DadoLine",new Color(.24f,.27f,.25f)),set,y,true,-.004f,-4,4,Vector3.back,new float[0]);
+            Fixture("NoticeBoard","Notice board",new Vector3(-1.45f,y+1.5f,0),0,set);
+            Printed("Poster","Missing poster / Phuri","Poster_Missing",new Vector3(-.12f,y+1.56f,0),0,set);
+            Printed("Poster","Missing poster / new","Poster_MissingNew",new Vector3(.3f,y+1.53f,0),0,set);
+            // Low sun through the corridor windows: the glazing bars lie across the wall.
+            for(int k=-3;k<=3;k++) Box("Glazing bar",new Vector3(k*.62f-1.5f,y+2.1f,-3.4f),new Vector3(.05f,2.2f,.05f),metal,set);
+            foreach(float h in new[]{1.35f,2.0f,2.65f}) Box("Glazing bar",new Vector3(-1.5f,y+h,-3.4f),new Vector3(4.4f,.05f,.05f),metal,set);
+            var sun=new GameObject("Morning sun").AddComponent<Light>();sun.transform.SetParent(set,false);sun.transform.position=new Vector3(-3.2f,y+3.4f,-7);sun.transform.LookAt(new Vector3(.1f,y+1.4f,0));
+            sun.type=LightType.Spot;sun.range=16;sun.spotAngle=50;sun.innerSpotAngle=40;sun.intensity=34;sun.color=new Color(1,.93f,.82f);sun.shadows=LightShadows.Soft;
+            var fill=new GameObject("Morning sky light").AddComponent<Light>();fill.transform.SetParent(set,false);fill.transform.position=new Vector3(.8f,y+2.2f,-2.6f);fill.type=LightType.Point;fill.range=8;fill.intensity=1.3f;fill.color=new Color(.82f,.9f,1);
+            scenery.morning=Point("Morning / from",new Vector3(.02f,y+1.56f,-1.75f),set);scenery.morningEnd=Point("Morning / to",new Vector3(.27f,y+1.53f,-.72f),set);
+            scenery.morningSet=set.gameObject;set.gameObject.SetActive(false);
         }
         // Light scattered round a lamp: a picture added to what is behind it, turned to where the player stands.
         static GameObject Glare(Transform lamp,Vector3 local,float size,Color colour)
@@ -1060,14 +1085,14 @@ namespace AfterHours.Editor
             if(m==null){m=new Material(Shader.Find("Universal Render Pipeline/Unlit"));AssetDatabase.CreateAsset(m,path);}
             m.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(picture));m.SetColor("_BaseColor",colour);m.SetFloat("_Surface",1);m.SetFloat("_Blend",2);m.SetFloat("_SrcBlend",(float)UnityEngine.Rendering.BlendMode.One);m.SetFloat("_DstBlend",(float)UnityEngine.Rendering.BlendMode.One);m.SetFloat("_ZWrite",0);m.SetFloat("_Cull",0);
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");m.SetOverrideTag("RenderType","Transparent");m.renderQueue=3000;EditorUtility.SetDirty(m);
-            var o=GameObject.CreatePrimitive(PrimitiveType.Quad);o.name="Glare";Object.DestroyImmediate(o.GetComponent<Collider>());o.transform.SetParent(lamp,false);o.transform.localPosition=local;o.transform.localScale=Vector3.one*size;
+            var o=GameObject.CreatePrimitive(PrimitiveType.Quad);o.name="Glare";GameObjectUtility.SetStaticEditorFlags(o,0);Object.DestroyImmediate(o.GetComponent<Collider>());o.transform.SetParent(lamp,false);o.transform.localPosition=local;o.transform.localScale=Vector3.one*size;
             o.transform.rotation=Quaternion.LookRotation(o.transform.position-(game.courtyardSpawn.position+Vector3.up*1.65f));
             var r=o.GetComponent<Renderer>();r.sharedMaterial=m;r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.receiveShadows=false;return o;
         }
         // For SpotProbe.EndingDraft: the courtyard built again in an open scene that is not saved.
         public static void RebuildCourtyard(CampaignDirector director)
         {
-            game=director;Object.DestroyImmediate(GameObject.Find("Fictional exit courtyard"));UniversityProps.Prepare();Materials();Courtyard();
+            game=director;Object.DestroyImmediate(GameObject.Find("Fictional exit courtyard"));UniversityProps.Prepare();Materials();game.phoneMessage=PrintTexture("Phone_Message");Courtyard();
         }
         static Material NightSky()
         {

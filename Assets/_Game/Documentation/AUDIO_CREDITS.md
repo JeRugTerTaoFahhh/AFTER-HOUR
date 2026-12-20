@@ -37,6 +37,20 @@ The scares (cue `sting`: `scare_scream_1..4`, cue `impact`: `scare_impact_1..2`)
 
 `door_locked_rattle` (cue `door_locked`) is made from `lock_door.mp3`, a file the owner supplied. **Its origin and licence are not known. Confirm them before the game is released.**
 
+## 2026-12-20: being seen, the kill and the ending
+
+Five files downloaded from OpenGameArt with the owner's approval. All are CC0.
+
+| Folder in `ArtSource/AudioSource/Downloads/` | File | Author | Page |
+|---|---|---|---|
+| oga_vinrax | scream_horror1_0.mp3 | Vinrax | https://opengameart.org/content/horror-scream1 |
+| oga_ghostmoans | qubodup-GhostMoans.zip | qubodup | https://opengameart.org/content/ghost-monster-voice-moaning-growling |
+| oga_bones | deep_breaks.zip | Zane Little Music | https://opengameart.org/content/deep-bone-crackbreak-sfx |
+| oga_heartbeat | heartbeat_fast_0.wav | bart | https://opengameart.org/content/heartbeat-sounds |
+| oga_car | car1.wav | Yaroslav_Novikov | https://opengameart.org/content/car-1-1 |
+
+`car_idle` and `phone_buzz` are synthesized by `ArtSource/AudioSource/process_sounds.py`. The sounds were chosen by measurement (length, loudness, spectrum), not by ear.
+
 ## Integration
 
 2026-12-14: the steps below are now automated. List each file in `Assets/_Game/Audio/Imported/sounds.csv` and run

@@ -81,6 +81,9 @@ namespace AfterHours.Editor
             set.LampsOut(); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_3_lamps_out.png");
             game.endingGhost.transform.position = game.player.transform.position + game.player.transform.forward * 7; game.endingGhost.transform.LookAt(game.player.transform.position); game.endingGhost.SetActive(true);
             for (int i = 0; i < 2; i++) AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_4_him.png");
+            game.endingGhost.SetActive(false); game.player.flashlight.enabled = false; set.ShowMorning(cam); cam.fieldOfView = 50;
+            cam.transform.SetPositionAndRotation(set.morning.position, set.morning.rotation); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_5_morning.png"); AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_5_morning.png");
+            cam.transform.position = set.morningEnd.position; AfterHoursCorridorDiagnostics.Capture(cam, "Logs/Ending_6_notice.png");
         }
         // Batch: -executeMethod AfterHours.Editor.SpotProbe.Props -quit → Logs/SpotProps_<name>.png, one daylight shot in front of the
         // first instance of each named prop (in the environment pass, so it can be checked before promotion).

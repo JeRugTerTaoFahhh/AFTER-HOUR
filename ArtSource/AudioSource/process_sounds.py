@@ -31,6 +31,12 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'oga_horrorsfx': ('https://opengameart.org/content/horror-sfx', 'TinyWorlds', 'CC0'),
     'oga_horrorhit': ('https://opengameart.org/content/horror-hit-soundpack-1', 'psychhead_', 'CC0'),
     'oga_creature': ('https://opengameart.org/content/80-cc0-creature-sfx', 'rubberduck', 'CC0'),
+    'oga_vinrax': ('https://opengameart.org/content/horror-scream1', 'Vinrax', 'CC0'),
+    'oga_ghostmoans': ('https://opengameart.org/content/ghost-monster-voice-moaning-growling', 'qubodup', 'CC0'),
+    'oga_bones': ('https://opengameart.org/content/deep-bone-crackbreak-sfx', 'Zane Little Music', 'CC0'),
+    'oga_heartbeat': ('https://opengameart.org/content/heartbeat-sounds', 'bart', 'CC0'),
+    'oga_car': ('https://opengameart.org/content/car-1-1', 'Yaroslav_Novikov', 'CC0'),
+    'synth': ('synthesized by ArtSource/AudioSource/process_sounds.py', 'AFTER HOURS', 'Original work'),
     'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
@@ -151,11 +157,11 @@ def corridor(d, seconds=1.7, wet=.32, seed=5):
     return d + (tail / max(np.abs(tail).max(), 1e-9) * np.abs(d).max() * wet)[:, None].astype(np.float32)
 
 
-def scare(parts, length, drive=2.4, peak=-.5, wet=.32):
+def scare(parts, length, drive=2.4, peak=-.5, wet=.32, seed=5):
     out = np.zeros((int(length * RATE), 1), np.float32)
     for start, d in parts:
         a = int((start + .002) * RATE); n = min(len(d), len(out) - a); out[a:a + n] += d[:n]
-    out = np.tanh(corridor(out, wet=wet) * drive) / np.tanh(drive)
+    out = np.tanh(corridor(out, wet=wet, seed=seed) * drive) / np.tanh(drive)
     return at.fade(at.normalize_peak(out, peak), RATE, fin=.0015, fout=.6)
 
 
@@ -199,6 +205,46 @@ for i, (metal, wood) in enumerate((('metal_falling_01.ogg', 'wood_falling_05.ogg
 for i in range(4):
     parts = [(0, layer('wood_slam_0%d.ogg' % (i + 1), .58 + .04 * i, 1.0)), (0, layer('impactPunch_heavy_00%d.ogg' % i, .5, .9)), (0, layer('impactWood_heavy_00%d.ogg' % i, .45, .8)), (.035, layer('metalLatch.ogg', .85 + .06 * i, .4)), (.05, layer('impactGlass_light_00%d.ogg' % i, .7, .16))]
     emit('door_pound', f'door_pound_{i + 1}', scare(parts, 1.1, drive=2.4, peak=-.5, wet=.26), 'oga_woodmetal', f'wood_slam_0{i + 1}.ogg (rubberduck) with impactPunch, impactWood, impactGlass (Kenney Impact Sounds) and metalLatch.ogg (Kenney RPG Audio); layered, pitched, corridor reverb')
+# He has seen the player. Not the hit of a jumpscare but a throat opening: a moan that is there at once and a shriek swelling over it.
+for i, (moan, at_s, low, high) in enumerate((('qubodup-GhostMoan03.wav', .08, .8, .92), ('qubodup-GhostMoan04.wav', .72, .86, 1.06), ('qubodup-GhostMoan02.wav', 1.1, .74, .8))):
+    parts = [(0, layer(moan, low, 1.0, at_s, 2.6)), (.04, layer('scream_horror1_0.mp3', high, .95, .62, 2.6)), (.1, layer('scream_horror1_0.mp3', high * .56, .5, .9, 2.0)),
+             (0, decay(layer(STRINGS[i % 2][0], 2.1 + .09 * i, .3, STRINGS[i % 2][1], 2.4, hp=300), 1.2, .4))]
+    emit('ghost_spotted', f'ghost_spotted_{i + 1}', scare(parts, 2.9, drive=1.9, peak=-.8, wet=.4, seed=9 + i), 'oga_ghostmoans',
+         f'{moan} (qubodup) with scream_horror1 (Vinrax, opengameart.org/content/horror-scream1) and {STRINGS[i % 2][0]} (TinyWorlds, opengameart.org/content/horror-sfx); layered, pitched, corridor reverb')
+# The kill: his voice at arm's length, the neck, a body and a phone on terrazzo, the heart in the ears.
+for i, (moan, at_s, pitch) in enumerate((('qubodup-GhostMoan01.wav', .55, .66), ('qubodup-GhostMoan03.wav', .05, .58))):
+    emit('ghost_growl', f'ghost_growl_{i + 1}', scare([(0, layer(moan, pitch, 1.0, at_s, 2.4)), (.03, layer('roar_03.ogg', .55, .35))], 3.2, drive=1.6, peak=-1.5, wet=.12), 'oga_ghostmoans', f'{moan} (qubodup) with roar_03.ogg (rubberduck, opengameart.org/content/80-cc0-creature-sfx); pitched down')
+for i, (a, b) in enumerate(((1, 6), (8, 4))):
+    parts = [(0, layer(f'Deep Break {a}.wav', .92, 1.0)), (.035, layer(f'Deep Break {b}.wav', .74, .8)), (0, layer('impactPunch_heavy_002.ogg', .5, .6))]
+    emit('bone_crack', f'bone_crack_{i + 1}', scare(parts, 1.5, drive=1.8, peak=-.5, wet=.1), 'oga_bones', f'Deep Break {a} + {b} (Zane Little Music) with impactPunch_heavy (Kenney Impact Sounds); layered, pitched')
+emit('body_fall', 'body_fall_1', scare([(0, layer('impactPunch_heavy_003.ogg', .5, 1.0)), (.02, layer('impactSoft_heavy_001.ogg', .6, 1.0)), (.16, layer('impactSoft_medium_002.ogg', .7, .6)), (.3, layer('impactSoft_medium_000.ogg', .8, .3))], 1.4, drive=1.5, peak=-2, wet=.18), 'kenney_impact', 'impactPunch_heavy, impactSoft_heavy, impactSoft_medium (layered)')
+emit('phone_drop', 'phone_drop_1', scare([(0, layer('impactGlass_medium_001.ogg', .9, .6)), (0, layer('impactPlank_medium_001.ogg', 1.3, 1.0)), (.13, layer('impactPlank_medium_002.ogg', 1.5, .5)), (.22, layer('impactGlass_light_002.ogg', 1.1, .3))], 1.1, drive=1.3, peak=-4, wet=.16), 'kenney_impact', 'impactPlank_medium, impactGlass (layered)')
+d, r = at.load(src('heartbeat_fast_0.wav')); emit('heartbeat', 'heartbeat_loop', at.fade(at.normalize_peak(at.lowpass_fast(at.mono(at.resample(d, r, RATE)), RATE, 420), -1), RATE, fin=.002, fout=.01), 'oga_heartbeat', 'heartbeat_fast_0.wav (low-passed 420 Hz, loops as recorded)')
+# The car of the ending: the recorded approach, cut where it would pass; then a diesel pickup ticking over, which is synthesized.
+emit('car_arrive', 'car_arrive', at.normalize_peak(at.fade(at.mono(at.resample(*at.load(src('car1.wav')), RATE))[int(2.6 * RATE): int(8.3 * RATE)], RATE, fin=.4, fout=1.1), -2), 'oga_car', 'car1.wav (the approach only)')
+
+
+def diesel(seconds=4.0, hz=27.0, seed=12):
+    n = int(seconds * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE; beats = int(seconds * hz)
+    phase = t * beats / seconds; k = phase.astype(int) % beats; frac = phase % 1
+    knock = np.exp(-frac * 7) * rng.uniform(.75, 1, beats)[k] * np.where(k % 4 == 0, 1.15, 1)              # four cylinders, one a little louder
+    noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / (1 + (np.fft.rfftfreq(n, 1 / RATE) / 900) ** 2), n); noise /= np.abs(noise).max()   # periodic, so it loops
+    rumble = sum(np.sin(2 * np.pi * round(f * seconds) / seconds * t + p) * g for f, g, p in ((27, .9, 0), (54, .7, 1), (81, .35, 2), (13.5, .4, .5)))
+    return at.normalize_peak((noise * knock * 1.3 + rumble * .35)[:, None].astype(np.float32), -3)
+
+
+emit('car_idle', 'car_idle_loop', diesel(), 'synth', 'diesel idle, synthesized')
+
+
+def buzz(seed=3):
+    n = int(1.5 * RATE); rng = np.random.default_rng(seed); t = np.arange(n) / RATE
+    on = sum(np.clip((t - a) / .03, 0, 1) * np.clip((b - t) / .05, 0, 1) for a, b in ((.01, .5), (.72, 1.21)))
+    motor = np.sin(2 * np.pi * 172 * t) + .5 * np.sin(2 * np.pi * 344 * t + .4) + .3 * np.sin(2 * np.pi * 516 * t)
+    rattle = at.lowpass_fast(rng.standard_normal(n)[:, None].astype(np.float32), RATE, 2600)[:, 0] * (np.sin(2 * np.pi * 172 * t) > .55) * 1.6   # the case chattering on a desk top
+    return at.normalize_peak(((motor + rattle) * on)[:, None].astype(np.float32), -4)
+
+
+emit('phone_buzz', 'phone_buzz_1', buzz(), 'synth', 'vibration motor on a desk, synthesized')
 # Loops.
 emit('chase_tension', 'chase_tension_eerie', bed('atmoseerie01.mp3.flac', rms=-20, cross=1.5), 'oga_ghostly', 'atmoseerie01 (looped)')
 emit('night_ambience', 'night_room_tone', bed('atmoseerie04.mp3.flac', rms=-26, cross=1.5), 'oga_ghostly', 'atmoseerie04 (looped)')
@@ -211,6 +257,6 @@ for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
-block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19). Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
+block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill and car set 2026-12-20). Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
 SHEET.write_text('\n'.join(['file,cue,sourceUrl,author,license,checked,origin'] + before + block + [l for l in after if l.strip()]) + '\n', encoding='utf-8')
 print('SOUNDS DONE', len(rows))

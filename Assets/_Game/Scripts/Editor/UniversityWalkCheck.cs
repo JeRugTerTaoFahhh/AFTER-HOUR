@@ -45,7 +45,7 @@ public static class UniversityWalkCheck
             try{
                 var next=stack.Peek();if(!next.MoveNext()){stack.Pop();continue;}
                 value=next.Current;if(value is IEnumerator inner){stack.Push(inner);continue;}
-                if(game.CurrentScreen==CampaignDirector.Screen.Dead)throw new Exception("Caught at "+body.transform.position);
+                if(game.CurrentScreen==CampaignDirector.Screen.Dead||game.CurrentScreen==CampaignDirector.Screen.Caught)throw new Exception("Caught at "+body.transform.position);
                 if(Time.unscaledDeltaTime>0)times.Add(Time.unscaledDeltaTime*1000);
             }catch(Exception e){Note("STOP "+Task+" "+e.Message);failed=true;}
             if(failed)break;yield return value;
@@ -123,7 +123,7 @@ public static class UniversityWalkCheck
         game.SendHelp();game.player.LeaveHide();yield return Path(desk,cz,desk,front,startDoor,front,startDoor,hall,-22.6f,hall,-22.6f,-18,-32.5f,-18);
         yield return Door();yield return Walk(-36.1f,-18);yield return Stairs(3,2);
         yield return Walk(-35.35f,-18);yield return Door();yield return Path(-32.5f,-18,-22.6f,-18,-22.6f,hall,49.6f,hall,49.6f,2.5f);
-        Use(CampaignInteractable.Action.Exit);yield return new WaitForSecondsRealtime(18);
+        Use(CampaignInteractable.Action.Exit);until=Time.realtimeSinceStartup+150;while(game.CurrentScreen!=CampaignDirector.Screen.Credits&&Time.realtimeSinceStartup<until)yield return null;
         if(game.CurrentScreen!=CampaignDirector.Screen.Credits)throw new Exception("Ending not reached");
         Note("CREDITS PASS");
     }

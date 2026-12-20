@@ -10,7 +10,7 @@ using Object=UnityEngine.Object;
 namespace AfterHours.Editor
 {
     // The professor: a MakeHuman-based character built and animated by ArtSource/Blender/build_professor.py.
-    // This sets up its import (generic rig, Idle/Walk/Run clips), URP materials from the painted textures and a Speed blend tree.
+    // This sets up its import (generic rig, Idle/Walk/Run/Grab/Strangle clips), URP materials from the painted textures and a Speed blend tree.
     public static class ProfessorModel
     {
         public const string Folder="Assets/_Game/Art/Characters/Professor";
@@ -57,23 +57,27 @@ namespace AfterHours.Editor
             mi.importAnimation=true;mi.importCameras=false;mi.importLights=false;mi.meshCompression=ModelImporterMeshCompression.Off;
             mi.optimizeGameObjects=false;mi.importBlendShapes=false;
             mi.SaveAndReimport();
-            // One looping clip per take (Idle, Walk, Run), named after the Blender action.
+            // One clip per take, named after the Blender action; all loop but Grab.
             mi=(ModelImporter)AssetImporter.GetAtPath(Fbx);
             mi.clipAnimations=mi.importedTakeInfos.Select(take=>new ModelImporterClipAnimation{
                 name=ClipName(take.name),takeName=take.name,firstFrame=take.startTime*take.sampleRate,lastFrame=take.stopTime*take.sampleRate,
-                loopTime=true,loopPose=true,keepOriginalOrientation=true,keepOriginalPositionY=true,keepOriginalPositionXZ=true}).ToArray();
+                loopTime=ClipName(take.name)!="Grab",loopPose=ClipName(take.name)!="Grab",keepOriginalOrientation=true,keepOriginalPositionY=true,keepOriginalPositionXZ=true}).ToArray();
             mi.SaveAndReimport();
             var clips=AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__preview")).ToDictionary(c=>c.name);
-            foreach(string need in new[]{"Idle","Walk","Run"}) if(!clips.ContainsKey(need)) throw new InvalidOperationException("Professor.fbx has no "+need+" clip; takes: "+string.Join(", ",mi.importedTakeInfos.Select(t=>t.name)));
+            foreach(string need in ClipNames) if(!clips.ContainsKey(need)) throw new InvalidOperationException("Professor.fbx has no "+need+" clip; takes: "+string.Join(", ",mi.importedTakeInfos.Select(t=>t.name)));
             AssetDatabase.DeleteAsset(Controller);
             var controller=AnimatorController.CreateAnimatorControllerAtPath(Controller);
             controller.AddParameter("Speed",AnimatorControllerParameterType.Float);
             controller.CreateBlendTreeInController("Locomotion",out var tree,0);
             tree.blendType=BlendTreeType.Simple1D;tree.blendParameter="Speed";tree.useAutomaticThresholds=false;
             tree.AddChild(clips["Idle"],0);tree.AddChild(clips["Walk"],1.4f);tree.AddChild(clips["Run"],5.5f);
+            // The kill (StoryScenes): he takes hold, then holds on. Entered by name through ProfessorMotion.Act.
+            var machine=controller.layers[0].stateMachine;var grab=machine.AddState("Grab");grab.motion=clips["Grab"];var hold=machine.AddState("Strangle");hold.motion=clips["Strangle"];
+            var on=grab.AddTransition(hold);on.hasExitTime=true;on.exitTime=.97f;on.hasFixedDuration=true;on.duration=.05f;
             AssetDatabase.SaveAssets();prepared=true;
         }
-        static string ClipName(string take){foreach(string n in new[]{"Idle","Walk","Run"}) if(take.Contains(n)) return n; return take;}
+        static readonly string[] ClipNames={"Idle","Walk","Run","Grab","Strangle"};
+        static string ClipName(string take){foreach(string n in ClipNames) if(take.Contains(n)) return n; return take;}
         static Texture2D Tex(string stem,bool required=true)
         {
             var t=AssetDatabase.LoadAssetAtPath<Texture2D>(Textures+"/Professor_"+stem+".png");

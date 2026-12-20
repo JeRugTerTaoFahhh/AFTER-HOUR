@@ -81,7 +81,7 @@ namespace AfterHours.Editor
             visited.Clear(); string last = ""; float next = 0; var seen = game.ghost.State;
             for (float t = 0; t < seconds && !(untilGone && t > 3 && !game.GhostActive); t += Time.deltaTime)
             {
-                if (game.CurrentScreen == CampaignDirector.Screen.Dead) { Must(false, "caught at " + t.ToString("F0") + " s, ghost " + game.ghost.transform.position.ToString("F1")); yield break; }
+                if (game.CurrentScreen == CampaignDirector.Screen.Dead || game.CurrentScreen == CampaignDirector.Screen.Caught) { Must(false, "caught at " + t.ToString("F0") + " s, ghost " + game.ghost.transform.position.ToString("F1")); yield break; }
                 var p = game.ghost.transform.position; var inside = Mathf.Abs(p.y - Y(floor)) < 1 ? RoomSweep.At(floor, p, game) : null; string name = inside != null ? inside.id : "";
                 if (name != last) { last = name; if (name != "" && game.GhostActive) { visited.Add(name); Note($"        {t:F0} s  in {name} at {p:F1}  ({game.ghost.State})"); } }
                 if (game.ghost.State != seen) { seen = game.ghost.State; Note($"        {t:F0} s  {seen} at {p:F1}"); }

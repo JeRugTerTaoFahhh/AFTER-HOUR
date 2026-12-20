@@ -4,7 +4,7 @@ MakeHuman system assets plus the CC0 Skins 02 pack; MPFB itself is a GPL tool us
 Run with the project-local Blender user folder, which holds MPFB and the asset packs (it leaves your own Blender untouched):
   $env:BLENDER_USER_RESOURCES="<project>\\ArtSource\\CharacterSource\\BlenderUser"
   & "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --python ArtSource/Blender/build_professor.py -- [stage]
-Stages: look (build, repaint, render stills), anim (also animate, render motion strips), all (default: everything + FBX export).
+Stages: look (build, repaint, render stills), anim (also animate, render motion strips), kill (the kill only), all (default: everything + FBX export).
 Writes Assets/_Game/Art/Characters/Professor/Professor.fbx and Textures/*.png; previews go to ArtSource/Blender/Professor.
 """
 import sys, math, pathlib, importlib, random
@@ -307,6 +307,10 @@ def body_pose(hang, *, phase=0.0, stride=0.0, knee=0.0, arm_swing=0.0, lean=0.0,
     return p
 
 
+GRIP = {'arm': 108, 'in': 8, 'elbow': 9, 'fore_in': 5, 'wrist': 16, 'hand_in': 10, 'curl': .8}   # degrees
+VICTIM = .66   # metres from his root to the victim's eyes (DeathScene.Reach in Unity)
+
+
 def animate(rig):
     rest, hang = setup_rig(rig)
     bpy.context.scene.render.fps = FPS
@@ -345,6 +349,34 @@ def animate(rig):
         pose = body_pose(hang, phase=ph, stride=stride, knee=knee, arm_swing=38, lean=24, twist=9, head_tilt=10, head_down=-6, elbow=30, stoop=4, wrist=10)
         return pose, (0, 0, -.06 + .05 * abs(math.sin(ph)))
     clip('Run', 14, run)
+
+    # The kill. Both arms come up and close round a neck that is an arm's length ahead at his own chin height; then he holds on.
+    # The victim's eyes are the camera (see victim_view), so the hands stay low and close and the face stays clear above them.
+    def grip(reach, shake=0.0, squeeze=0.0, lean=0.0, tilt=0.0):
+        """reach 0: arms hanging as in Idle; 1: hands round the neck."""
+        p = body_pose(hang, phase=0, stoop=10 - 4 * reach, lean=lean, head_tilt=14 * (1 - reach) + tilt, head_down=8 * (1 - reach) - 4 * reach)
+        for side, sign in (('l', 1), ('r', -1)):
+            up = rz(-sign * GRIP['in'] * reach) @ rx(-(GRIP['arm'] + shake * 1.2 * sign) * reach) @ hang[side]
+            p['upperarm_' + side] = up
+            p['lowerarm_' + side] = rz(-sign * GRIP['fore_in'] * reach) @ rx(-(12 * (1 - reach) + (GRIP['elbow'] + squeeze * 5 + shake) * reach)) @ hang['fore_' + side]
+            p['hand_' + side] = rz(-sign * GRIP['hand_in'] * reach) @ rx(GRIP['wrist'] * reach)
+            p['clavicle_' + side] = ry(sign * (-4 - 5 * reach)) @ rx(3 + 4 * reach)
+            for f, spread in (('index', 5), ('middle', 1), ('ring', -3), ('pinky', -7)):
+                for j, amt in (('01', 30), ('02', 38), ('03', 26)):
+                    p[f'{f}_{j}_{side}'] = rz(-sign * (amt + squeeze * 8) * reach * GRIP['curl']) @ rx(-14 * (1 - reach) + spread * .4 * reach)
+        return p
+
+    def ease(t): t = min(max(t, 0), 1); return t * t * (3 - 2 * t)
+
+    def grab(t):
+        r = ease(t / .42); over = math.sin(min(t / .55, 1) * math.pi) * 8
+        return grip(r, lean=10 * r + over, squeeze=ease((t - .4) / .4), tilt=-5 * ease(t)), (0, -.03 * r, -.01)
+    clip('Grab', 24, grab)
+
+    def strangle(t):
+        ph = t * 2 * math.pi; tremor = 1.3 * math.sin(ph * 9) + .8 * math.sin(ph * 14 + 1)
+        return grip(1, shake=tremor, squeeze=1 + .35 * math.sin(ph * 2), lean=10 + 2.2 * math.sin(ph * 2), tilt=-5 + 9 * math.sin(ph) + .9 * tremor), (0, -.03, -.01)
+    clip('Strangle', 60, strangle)
     rig.animation_data.action = clips['Idle'][0]
     return clips
 
@@ -388,13 +420,22 @@ def motion_strip(rig, clips, scene, cam):
             shoot(scene, cam, f'anim_{name}_{k}', (4.2, -.9, 1.0), (0, 0, .9), 40)
 
 
+def victim_view(rig, clips, scene, cam):
+    """What the player sees while he kills them: the camera level with his eyes, VICTIM metres ahead of him."""
+    for name, frame in (('Grab', 6), ('Grab', 10), ('Grab', 24), ('Strangle', 12), ('Strangle', 40)):
+        rig.animation_data.action = clips[name][0]; scene.frame_set(frame); bpy.context.view_layer.update()
+        eye = (rig.matrix_world @ rig.pose.bones['head'].head).z + .06
+        shoot(scene, cam, f'kill_{name}_{frame}_eye', (0, -VICTIM, eye), (0, 0, eye - .02), 22)
+        shoot(scene, cam, f'kill_{name}_{frame}_side', (2.4, -.45, 1.3), (0, -.3, 1.3), 50)
+
+
 # ---------------------------------------------------------------- export
 def export(rig, clips):
     for o in bpy.data.objects: o.select_set(o == rig or o.parent == rig)
     bpy.context.view_layer.objects.active = rig
     rig.animation_data.action = None
     for pb in rig.pose.bones: pb.rotation_quaternion = Quaternion(); pb.location = Vector()
-    # Every action becomes one FBX take (Idle, Walk, Run).
+    # Every action becomes one FBX take (Idle, Walk, Run, Grab, Strangle).
     bpy.ops.export_scene.fbx(filepath=str(OUT / 'Professor.fbx'), use_selection=True, object_types={'ARMATURE', 'MESH'},
                              axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_ALL', bake_space_transform=False,
                              add_leaf_bones=False, primary_bone_axis='Y', secondary_bone_axis='X', use_armature_deform_only=True,
@@ -412,6 +453,7 @@ if __name__ == '__main__':
     clips = animate(rig)
     rig.animation_data.action = clips['Idle'][0]; bpy.context.scene.frame_set(0)
     scene, cam = stills(rig, 'idle')
-    motion_strip(rig, clips, scene, cam)
-    if STAGE != 'anim': export(rig, clips)
+    if STAGE != 'kill': motion_strip(rig, clips, scene, cam)
+    victim_view(rig, clips, scene, cam)
+    if STAGE not in ('anim', 'kill'): export(rig, clips)
     print('PROFESSOR DONE', STAGE)
