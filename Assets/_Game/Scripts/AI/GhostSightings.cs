@@ -5,9 +5,10 @@ using UnityEngine;
 namespace AfterHours
 {
     // Seeing him without being hunted. He never touches the player here; the hunting is SliceGhost's.
-    //   Crossing (H15): on floor 5 the player comes to the corner where the lobby opens into the side corridor, and he walks out from behind it,
-    //   across the lobby to the right, into the locked department office. He does not look round, and the door falls shut behind him. Once in
-    //   a game, and the first time he is ever seen. He brings no light of his own (the owner's wish): the torch finds him or it does not.
+    //   Crossing (H15): on floor 5 the player comes to the corner where the lobby opens into the side corridor. Far off, where it meets the main
+    //   corridor, he walks across from left to right and is gone behind the corner, on into a locked classroom. Once in a game, and the first
+    //   time he is ever seen. No light falls on him (the owner's wish), and the torch does not reach that far: an old tube round the corner
+    //   comes on, the wall behind him is a little paler for it, and he is a black shape against that. It dies when he has gone by.
     //   Glass: a face behind the pane of a locked room that draws back and slips away when it is looked at. Seldom, and nowhere in particular.
     // The torch is never touched and he never blinks out of sight: he always leaves through something.
     public class GhostSightings : MonoBehaviour
@@ -18,7 +19,7 @@ namespace AfterHours
         public bool Active => Now != Kind.None;
         public float minimumPause = 80, maximumPause = 160;
         float wait = 60;
-        CampaignDirector game; CampaignInteractable office; bool searched;
+        CampaignDirector game; CampaignInteractable room; Light tube;
         void Start() { game = GetComponent<CampaignDirector>(); if (Figure != null && Figure.GetComponent<ProfessorGaze>() == null) Figure.AddComponent<ProfessorGaze>(); }
         GameObject Figure => game.sightingFigure;
         // The last of the moon on a face behind glass. Off again the moment he is gone.
@@ -28,7 +29,7 @@ namespace AfterHours
             if (lamp == null) { lamp = new GameObject("Sighting light").AddComponent<Light>(); lamp.transform.SetParent(transform, false); lamp.type = LightType.Point; lamp.color = new Color(.80f, .93f, 1); lamp.shadows = LightShadows.None; }
             lamp.transform.position = at; lamp.intensity = power; lamp.range = range; lamp.enabled = true;
         }
-        void OnDisable() { if (lamp != null) lamp.enabled = false; }
+        void OnDisable() { if (lamp != null) lamp.enabled = false; if (tube != null) tube.enabled = false; }
 
         void Update()
         {
@@ -43,48 +44,61 @@ namespace AfterHours
         void End() { Figure.SetActive(false); if (lamp != null) lamp.enabled = false; Now = Kind.None; wait = Random.Range(minimumPause, maximumPause) * (game.Stage < CampaignStage.OfficeKey ? 1.2f : 1); }
         void Place(Vector3 at, Vector3 towards) { var to = towards - at; to.y = 0; Figure.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to)); Figure.GetComponent<ProfessorGaze>()?.Forget(); Figure.SetActive(true); }
 
-        // ---- across the lobby of floor 5
-        static readonly Vector2 hidden = new Vector2(-27.2f, -12.4f), mouth = new Vector2(-26.0f, -15.6f), lobby = new Vector2(-22.6f, -18.5f), before = new Vector2(-15.9f, -20.2f), inside = new Vector2(-12.2f, -20.2f);
-        static Vector3 On5(Vector2 p) => new Vector3(p.x, BuildingLayout.Y(5), p.y);
-        public static Vector3[] Way => new[] { On5(hidden), On5(mouth), On5(lobby), On5(before), On5(inside) };
-        void FindDoors()
+        // ---- across the far end of the side corridor of floor 5
+        const float Line = 1.8f, Corner = -17.5f, DoorX = -9.8f;   // where he walks (z), the corner he goes behind, and the locked classroom past it
+        static Vector3 On5(float x, float z) => new Vector3(x, BuildingLayout.Y(5), z);
+        static Vector3[] From(float x) => new[] { On5(x, Line), On5(Corner, Line), On5(DoorX - .7f, 2.1f), On5(DoorX, 3.1f), On5(DoorX, 5.2f) };
+        public static Vector3[] Way => From(-29);
+        public CampaignInteractable Door
         {
-            searched = true; foreach (var d in FindObjectsByType<CampaignInteractable>()) if (d.action == CampaignInteractable.Action.Door && d.requiredKey == "office_key" && Mathf.Abs(d.transform.position.z - BuildingLayout.OfficeDoorZ) < 1) office = d;
+            get { if (room == null) foreach (var d in game.LockedClassrooms()) if (Mathf.Abs(d.transform.position.x - DoorX) < 1 && Mathf.Abs(d.transform.position.y - 1.095f - BuildingLayout.Y(5)) < .6f) room = d; return room; }
         }
-        // The side corridor has just come into view: the player looks past the corner, sees where he will step out, and not yet where he waits.
+        // The far end has just come into view, and they are looking that way.
         bool AtCorner()
         {
-            if (!searched) FindDoors(); if (office == null || office.IsOpen || game.HasItem("office_key")) return false;
-            var eye = game.player.view.transform; var to = On5(mouth) + Vector3.up * 1.2f - eye.position; var flat = to; flat.y = 0; var ahead = eye.forward; ahead.y = 0;
-            return flat.magnitude > 2.8f && flat.magnitude < 7.5f && Vector3.Angle(ahead, flat) < 55 && !Physics.Linecast(eye.position, eye.position + to, ~0, QueryTriggerInteraction.Ignore) && GhostEncounterDirector.HiddenFromPlayer(game.player.view, On5(hidden));
+            var eye = game.player.view.transform; if (eye.position.z > -9 || Door == null) return false;
+            foreach (float x in new[] { -21f, -18.6f })
+            {
+                var to = On5(x, Line) + Vector3.up * 1.3f - eye.position; var flat = to; flat.y = 0; var ahead = eye.forward; ahead.y = 0;
+                if (Vector3.Angle(ahead, flat) > 42 || Physics.Linecast(eye.position, eye.position + to, ~0, QueryTriggerInteraction.Ignore)) return false;
+            }
+            return true;
+        }
+        void Tube(float power)
+        {
+            if (tube == null) { tube = new GameObject("Old tube round the corner").AddComponent<Light>(); tube.transform.SetParent(transform, false); tube.transform.position = On5(-12.2f, 1.2f) + Vector3.up * 2.6f; tube.type = LightType.Point; tube.color = new Color(.80f, .93f, 1); tube.range = 20; tube.shadows = LightShadows.Soft; }
+            tube.enabled = power > 0; tube.intensity = power;
         }
         IEnumerator Crossing()
         {
-            Begin(Kind.Crossing); var audio = game.audioDirector; audio.DuckAmbience = true; var path = Way; GameObject bar = null; var who = Figure.transform; Place(path[0], path[1]);
-            bool seen = false, opened = false; float foot = 0; int leg = 1; audio.PlayAt("ghost_close_step", path[0], .8f, 24);
+            const float glow = 4.5f; Begin(Kind.Crossing); var audio = game.audioDirector; audio.DuckAmbience = true; var at = On5(-12.2f, 1.2f) + Vector3.up * 2.6f;
+            // The starter clicks, the tube catches: something to look at. Then he comes.
+            audio.PlayAt("click", at, .8f, 45); foreach (float p in new[] { .5f, .1f, .8f, .45f }) { Tube(glow * p); yield return new WaitForSeconds(.09f); }
+            Tube(glow); yield return new WaitForSeconds(.5f);
+            float x = -20; while (x > -30 && !GhostEncounterDirector.HiddenFromPlayer(game.player.view, On5(x, Line))) x -= .3f;
+            var path = From(x - .5f); GameObject bar = null; var who = Figure.transform; Place(path[0], path[1]); bool seen = false, opened = false; float foot = 0; int leg = 1;
             while (leg < path.Length)
             {
                 yield return null; if (game.WorldFrozen) continue;
                 var gap = who.position - game.player.transform.position; gap.y = 0;
                 // Run after him and he is through the door first.
-                float speed = Mathf.Lerp(3.6f, 1.3f, Mathf.InverseLerp(1.6f, 2.6f, gap.magnitude)), step = speed * Time.deltaTime; foot += step;
+                float speed = Mathf.Lerp(3.6f, 1.25f, Mathf.InverseLerp(3, 8, gap.magnitude)), step = speed * Time.deltaTime; foot += step;
+                if (tube.enabled && who.position.x > Corner + 1.6f && GhostEncounterDirector.HiddenFromPlayer(game.player.view, who.position)) { Tube(0); audio.PlayAt("click", at, .7f, 45); }
                 var to = path[leg] - who.position; if (to.magnitude <= step) { who.position = path[leg++]; continue; }
                 who.position += to.normalized * step; who.rotation = Quaternion.Slerp(who.rotation, Quaternion.LookRotation(to), 1 - Mathf.Exp(-7 * Time.deltaTime));
-                // Somebody in his way: he goes round them.
-                if (leg < path.Length - 1 && gap.magnitude < 1.25f && gap.magnitude > .01f) who.position += gap.normalized * (1.25f - gap.magnitude);
-                if (foot > .58f) { foot = 0; audio.PlayAt("ghost_close_step", who.position, .8f, 24); }
+                if (foot > .58f) { foot = 0; audio.PlayAt("ghost_close_step", who.position, .9f, 45); }
                 if (!opened && leg >= 3 && (who.position - path[3]).magnitude < 1.7f)
                 {
-                    // Nobody slips in behind him: the office is locked, and stays a puzzle.
-                    opened = true; bar = new GameObject("Doorway bar"); bar.transform.position = office.transform.position; bar.AddComponent<BoxCollider>().size = new Vector3(.5f, 2.4f, 1.6f); bar.layer = 2; 
-                    office.Swing(true, who.position); audio.PlayDoor(true, office.transform.position);
+                    // Nobody slips in behind him: the room is locked.
+                    opened = true; bar = new GameObject("Doorway bar"); bar.transform.position = Door.transform.position; bar.AddComponent<BoxCollider>().size = new Vector3(1.6f, 2.4f, .5f); bar.layer = 2;
+                    Door.Swing(true, who.position); audio.PlayDoor(true, Door.transform.position);
                 }
-                if (!seen && !GhostEncounterDirector.HiddenFromPlayer(game.player.view, who.position)) { seen = true; audio.PlayScare("impact", .45f, false); game.Caption("[Someone is crossing the lobby.]"); }
+                if (!seen && !GhostEncounterDirector.HiddenFromPlayer(game.player.view, who.position)) { seen = true; audio.PlayScare("impact", .45f, false); game.Caption("[Someone is walking past the end of the corridor.]"); }
             }
             // He walks on into the dark of the room until the leaf has closed.
-            office.Slam(); for (float t = 0; t < .6f; t += Time.deltaTime) { who.position += Vector3.right * (1.3f * Time.deltaTime); yield return null; }
+            Tube(0); Door.Slam(); for (float t = 0; t < .6f; t += Time.deltaTime) { who.position += Vector3.forward * (1.25f * Time.deltaTime); yield return null; }
             Figure.SetActive(false); if (bar != null) Destroy(bar);
-            yield return new WaitForSeconds(.8f); audio.PlayLockedDoor(office.transform.position); game.Caption("[The lock turns.]"); audio.DuckAmbience = false; End();
+            yield return new WaitForSeconds(.8f); audio.PlayLockedDoor(Door.transform.position); audio.DuckAmbience = false; End();
         }
 
         // ---- behind the glass of a locked room: he draws back when he is looked at
