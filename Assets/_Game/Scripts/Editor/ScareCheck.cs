@@ -81,7 +81,7 @@ namespace AfterHours.Editor
                     if (id == "H02")
                     {
                         // Looks back only after the chair has come to rest behind them.
-                        if (moved.position.x > before.x + 1.2f && moved.up.y > .9f) dragged = true; if (dragged && moved.position.y > before.y + .5f) flying = true;
+                        if (Mathf.Abs(moved.position.x - before.x) > 1.2f && moved.up.y > .9f) dragged = true; if (dragged && moved.position.y > before.y + .5f) flying = true;
                         if (flying && moved.up.y < .2f) game.player.transform.rotation = Quaternion.RotateTowards(game.player.transform.rotation, Quaternion.Euler(0, yaw + 180, 0), 400 * Time.deltaTime);
                     }
                     if (id == "H03") shake = Mathf.Max(shake, Vector3.Distance(moved.position, before));
@@ -106,6 +106,18 @@ namespace AfterHours.Editor
                     game.player.Teleport(new Vector3(moved.position.x + 2, before.y, 1.8f), Quaternion.LookRotation(moved.position - new Vector3(moved.position.x + 2, 0, 1.8f)).eulerAngles.y); eye.transform.localRotation = Quaternion.Euler(22, 0, 0); for (int i = 0; i < 30; i++) yield return null; Shoot(eye, "Scare_H02_chair");
                 }
                 if (id == "H03") { bool ok3 = shake > .01f && Vector3.Distance(moved.position, before) < .001f; failed |= !ok3; Note((ok3 ? "ok   " : "FAIL ") + $" H03 door: shook {shake * 100:F1} cm and settled back in its frame"); }
+            }
+            // When, not how: what has moved to the middle of the game must stay quiet at the start, and come once it is due.
+            void Set(string p, object v) => typeof(CampaignDirector).GetProperty(p).SetValue(game, v);
+            var chairZone = Array.Find(Object.FindObjectsByType<HorrorZone>(), z => z.eventId == "H02").transform.position; var knockZone = Array.Find(Object.FindObjectsByType<HorrorZone>(), z => z.eventId == "H03").transform.position;
+            foreach (var (id, stage, spot, yaw, floor, due) in new[] {
+                ("H03", CampaignStage.Explore, knockZone + new Vector3(-.7f, 0, -1.8f), 20f, 2, false), ("H03", CampaignStage.OfficeKey, knockZone + new Vector3(-.7f, 0, -1.8f), 20f, 2, true),
+                ("H02", CampaignStage.ResearchNotice, chairZone, 90f, 5, false), ("H02", CampaignStage.OfficeKey, chairZone, 90f, 5, false), ("H02", CampaignStage.OfficeKey, chairZone, 270f, 5, true) })
+            {
+                game.Events.Remove(id); Set("CurrentFloor", floor); game.player.Teleport(spot, yaw); Set("Stage", stage);
+                for (int i = 0; i < 60; i++) yield return null;
+                bool came = game.Events.Contains(id); failed |= came != due; Note($"{(came == due ? "ok   " : "FAIL ")} {id} at {stage}, facing {yaw:F0}: {(came ? "comes" : "stays quiet")}");
+                Set("Stage", CampaignStage.FindPhone); while (game.horror.IsEventRunning) yield return null;
             }
         }
 

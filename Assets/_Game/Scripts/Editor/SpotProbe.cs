@@ -16,6 +16,7 @@ namespace AfterHours.Editor
             ("F2_newspaper", new Vector3(38.35f, 1.65f, 1.55f), new Vector3(0, -.95f, -1.05f)),
             ("F5_door_glass", new Vector3(ClassE, 1.65f, 2.3f) + F5, new Vector3(0, -.02f, 1)),
             ("F5_shadow", new Vector3(ClassE + .5f, 1.65f, 2.0f) + F5, new Vector3(-.2f, -.02f, 1)),
+            ("F5_lone_chair", new Vector3(11f, 1.65f, 1.9f) + F5, new Vector3(-1, -.35f, -.3f)),
             ("F5_stair_guard", new Vector3(-36.2f, 1.65f, -17.6f) + F5, new Vector3(-.75f, -.45f, -1)),
             ("F5_stair_guard_below", new Vector3(-40.6f, 1.65f - 1.5f, -22.6f) + F5, new Vector3(.45f, .25f, 1)),
             ("F4_offering", new Vector3(-35.6f, 1.6f, -17.9f) + Vector3.up * BuildingLayout.Y(4), new Vector3(.85f, -1.35f, 1.15f)),

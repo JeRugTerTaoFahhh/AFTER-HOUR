@@ -20,7 +20,7 @@ namespace AfterHours
         public void Restore(HashSet<string> completed)
         {
             if(completed.Contains("H01")&&byId.TryGetValue("H01",out var first)&&first.lights!=null) foreach(var light in first.lights)SwitchOff(light);
-            if(completed.Contains("H02")&&byId.TryGetValue("H02",out var second)&&second.movingObject!=null)LieDown(second.movingObject,ChairRestX,0);
+            if(completed.Contains("H02")&&byId.TryGetValue("H02",out var second)&&second.movingObject!=null)LieDown(second.movingObject,ChairRestX,BuildingLayout.Y(ChairFloor));
             if(byId.TryGetValue("H08",out var monitor)&&monitor.screen!=null)monitor.screen.sharedMaterial=monitor.screenOff;
         }
         public void Play(string id,Vector3 position)
@@ -101,7 +101,10 @@ namespace AfterHours
         {
             var view=CampaignDirector.Instance.player.view.transform; return Vector3.Angle(view.forward,at-view.position)<within;
         }
-        public const float ChairStartX=-31.3f, ChairRestX=-28.4f, ChairRestZ=.78f;
+        // Floor 5, on the way back from the research notice: the player walks west, so the chair comes after them towards -X.
+        public const int ChairFloor=5;
+        public const float ChairStartX=8f, ChairStartZ=.95f, ChairRestX=5.1f, ChairRestZ=.78f;
+        static readonly float ChairWay=Mathf.Sign(ChairRestX-ChairStartX);
         // The chair on its back against the window side, clear of the walking line. The lowest point of the model ends on the floor.
         static void LieDown(Transform chair,float x,float ground)
         {
@@ -125,19 +128,19 @@ namespace AfterHours
                 {
                     // Steel feet on terrazzo catch and let go: it judders forwards instead of gliding.
                     float p=Mathf.Clamp01(t/.46f), step=p+.035f*Mathf.Sin(p*44)*(1-p);
-                    chair.SetPositionAndRotation(from+Vector3.right*(pulls[i]*step),Quaternion.Euler(0,yaw+(i%2==0?9:-9)*Mathf.Sin(p*Mathf.PI)+Mathf.Sin(t*75)*1.6f,0)); yield return null;
+                    chair.SetPositionAndRotation(from+Vector3.right*(ChairWay*pulls[i]*step),Quaternion.Euler(0,yaw+(i%2==0?9:-9)*Mathf.Sin(p*Mathf.PI)+Mathf.Sin(t*75)*1.6f,0)); yield return null;
                 }
-                chair.SetPositionAndRotation(from+Vector3.right*pulls[i],Quaternion.Euler(0,yaw,0));
+                chair.SetPositionAndRotation(from+Vector3.right*(ChairWay*pulls[i]),Quaternion.Euler(0,yaw,0));
                 if(rests[i]>0) yield return new WaitForSeconds(rests[i]);
             }
             for(float t=0;t<1.7f;t+=Time.deltaTime) { if(Looking(chair.position+Vector3.up*.5f,38)) { yield return new WaitForSeconds(.28f); break; } yield return null; }
             // The throw.
             if(hit!=null) hit.enabled=false;
-            var player=game.player.transform; float x=ChairRestX; if(Mathf.Abs(player.position.x-x)<1&&player.position.z<1.7f) x-=1.1f;
+            var player=game.player.transform; float x=ChairRestX; if(Mathf.Abs(player.position.x-x)<1&&player.position.z<1.7f) x-=1.1f*ChairWay;
             var start=chair.position; var turned=chair.rotation; LieDown(chair,x,ground); var end=chair.position; var lying=chair.rotation;
             for(float t=0;t<.34f;t+=Time.deltaTime)
             {
-                float p=t/.34f; chair.SetPositionAndRotation(Vector3.Lerp(start,end,p)+Vector3.up*(Mathf.Sin(p*Mathf.PI)*.95f),Quaternion.Euler(0,0,-380*(1-p))*Quaternion.Slerp(turned,lying,p)); yield return null;
+                float p=t/.34f; chair.SetPositionAndRotation(Vector3.Lerp(start,end,p)+Vector3.up*(Mathf.Sin(p*Mathf.PI)*.95f),Quaternion.Euler(0,0,-380*ChairWay*(1-p))*Quaternion.Slerp(turned,lying,p)); yield return null;
             }
             chair.SetPositionAndRotation(end,lying); if(hit!=null) hit.enabled=true;
             audio.PlayAt("chair_crash",end,1,40); audio.PlayScare("impact",.75f,false); game.Caption("[The chair is thrown at you.]");

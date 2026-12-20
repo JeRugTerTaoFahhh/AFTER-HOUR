@@ -110,7 +110,7 @@ Never promote after a failed or stale walk.
 
 **The ending**: `AfterHours.Editor.SpotProbe.Ending` (`-quit`) → `Logs/Ending_*.png`, through the player's own camera. The road outside is `FullGameBuilder.Courtyard`, switched on by `EndingScenery`; it is built for that one view.
 
-**Jump scares**: `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
+**Jump scares**: (pacing the owner asked for: the start on floor 2 is light. The thrown chair H02 is on floor 5 on the way back from the notice, and the knocking door H03 on floor 2 only answers from stage `OfficeKey`.) `AfterHours.Editor.ScareCheck.Batch` (**without** `-quit`) plays every apparition, measures how near he comes and how long he is seen → `Logs/ScareCheck.txt`, `Logs/Scare_*.png`. Run it after touching `HorrorEventManager`, `ProfessorGaze`, `HandheldBeam` or a scare zone.
 
 Look at the PNGs with the Read tool before claiming something looks right.
 

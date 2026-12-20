@@ -823,19 +823,21 @@ namespace AfterHours.Editor
             game.chasePatrol=new[]{Point("Search lab entrance",new Vector3(labDoor,c,2.6f),roots[3])};
             float startDoor=BuildingLayout.ClassroomDoor(-45);
             Bind("H01",roomLights["2_class_a"].ToArray());Zone("H01",2,new Vector3(startDoor,0,BuildingLayout.CorridorNorth+.8f),CampaignStage.Explore,1.8f);
-            // H02: a lecture chair left by the window wall. Once the player has walked past it, it is dragged after them, then thrown.
+            // H02: a lecture chair left by the window wall on floor 5. They pass it on the way to the research notice and nothing happens;
+            // on the way back (so only when they face west) it is dragged after them, then thrown. The middle of the game, not the start.
             // It moves at run time, so nothing in it may be static (a statically batched mesh stays where it was built).
-            var chair=Instantiate(chairPrefab,new Vector3(HorrorEventManager.ChairStartX,0,.72f),roots[2],200);
+            var chair=Instantiate(chairPrefab,new Vector3(HorrorEventManager.ChairStartX,y,HorrorEventManager.ChairStartZ),roots[HorrorEventManager.ChairFloor],160);
             foreach(var part in chair.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
-            Bind("H02",new[]{NearestLight(roots[2],new Vector3(-29,2.8f,mid))},Professor("H02 chair figure",new Vector3(-30,0,mid),roots[2]),chair.transform);
-            Zone("H02",2,new Vector3(-26.2f,0,mid),CampaignStage.Explore,1.8f);
+            Bind("H02",new[]{NearestLight(roots[5],new Vector3(5,y+2.8f,mid))},Professor("H02 chair figure",new Vector3(6.5f,y,mid),roots[5]),chair.transform);
+            Zone("H02",5,new Vector3(2.9f,y,mid),CampaignStage.OfficeKey,1.8f).lookTarget=Point("H02 way back",new Vector3(-15,y,mid),roots[5]);
             // H03: the locked classroom on the way to the east exit. Slow knocking draws the player in; close to the door something
-            // throws itself against it, and a face hits the glass when they look.
+            // throws itself against it, and a face hits the glass when they look. At the start of the game it only knocks: the answer comes
+            // when they are back on floor 2 for the newspaper, or at the latest on the way out.
             float knockDoor=BuildingLayout.ClassroomDoor(-45+3*BuildingLayout.ClassroomWidth);var knockAt=new Vector3(knockDoor,0,BuildingLayout.CorridorNorth);
             var knockLeaf=roots[2].GetComponentsInChildren<CampaignInteractable>().Where(i=>i.action==CampaignInteractable.Action.Door).OrderBy(i=>Vector3.Distance(i.transform.position,knockAt+Vector3.up*1.1f)).First();
             if(!knockLeaf.permanentlyLocked||Vector3.Distance(knockLeaf.transform.position,knockAt+Vector3.up*1.1f)>.5f) throw new Exception("H03 needs a locked classroom door at "+knockAt);
             Bind("H03",new[]{NearestLight(roots[2],new Vector3(knockDoor,2.8f,mid))},Professor("H03 face at the glass",new Vector3(knockDoor,0,4.0f),roots[2]),knockLeaf.transform);
-            Zone("H03",2,knockAt,CampaignStage.Explore,2.7f,true);
+            Zone("H03",2,knockAt,CampaignStage.Explore,2.7f,true).answerStage=CampaignStage.OfficeKey;
             var shadow=Professor("H04 shadow",new Vector3(30,y,mid+.6f),roots[5]);Bind("H04",new[]{NearestLight(roots[5],new Vector3(30,y,mid))},shadow);Zone("H04",5,new Vector3(27,y,mid),CampaignStage.ResearchNotice,1.9f).lookTarget=shadow.transform;
             Bind("H05",new[]{NearestLight(roots[5],new Vector3(42,y,mid))});
             float classE=BuildingLayout.ClassroomDoor(-45+4*BuildingLayout.ClassroomWidth);
