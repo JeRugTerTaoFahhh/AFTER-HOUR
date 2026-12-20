@@ -149,6 +149,36 @@ namespace AfterHours.Editor
             log.AppendLine("clips "+string.Join(", ",AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__")).Select(c=>$"{c.name} {c.length:F2}s loop {c.isLooping}")));
             File.WriteAllText("Logs/ProfessorCheck.txt",log.ToString());
         }
+        // Do his hands tremble? How far (mm) each hand and fingertip strays from its own path smoothed over a fifth of a second, for every
+        // clip and for the blend at the speeds he really moves at. -executeMethod AfterHours.Editor.ProfessorModel.Tremor -quit → Logs/ProfessorTremor.txt
+        public static void Tremor()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var log=new System.Text.StringBuilder();var root=Create("Tremor",Vector3.zero,null);var model=root.transform.GetChild(0).gameObject;var animator=model.GetComponent<Animator>();
+            animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;var all=model.GetComponentsInChildren<Transform>();var bones=new[]{"hand_l","hand_r","middle_03_l","middle_03_r","head"}.Select(n=>all.First(t=>t.name==n)).ToArray();
+            const float dt=1/60f;bool bad=false;
+            void Measure(string what,bool still,Action<int> step)
+            {
+                const int n=420,w=6;var path=new Vector3[bones.Length][];for(int b=0;b<path.Length;b++)path[b]=new Vector3[n];
+                for(int i=0;i<n;i++){step(i);for(int b=0;b<path.Length;b++)path[b][i]=model.transform.InverseTransformPoint(bones[b].position);}
+                var line=what.PadRight(16);bool shakes=false;
+                for(int b=0;b<path.Length;b++)
+                {
+                    float sum=0;int turns=0;Vector3 last=Vector3.zero;
+                    for(int i=w;i<n-w;i++){var mean=Vector3.zero;for(int k=-w;k<=w;k++)mean+=path[b][i+k];var off=path[b][i]-mean/(2*w+1);sum+=off.sqrMagnitude;var v=path[b][i]-path[b][i-1];if(Vector3.Dot(v,last)<0&&v.magnitude>.0004f)turns++;last=v;}
+                    float rms=Mathf.Sqrt(sum/(n-2*w))*1000*model.transform.lossyScale.x;shakes|=b<4&&rms>4&&turns/(n*dt)>6;line+=$"  {bones[b].name} {rms:F1} mm, {turns/(n*dt):F1} turns/s";
+                }
+                bool ok=!still||!shakes;bad|=!ok;log.AppendLine((ok?"ok    ":"FAIL  ")+line);
+            }
+            foreach(var c in AssetDatabase.LoadAllAssetsAtPath(Fbx).OfType<AnimationClip>().Where(c=>!c.name.StartsWith("__")))
+                Measure(c.name,c.name!="Write"&&c.name!="Crawl",i=>c.SampleAnimation(model,Loops(c.name)?i*dt%c.length:Mathf.Min(i*dt,c.length)));
+            foreach(float speed in new[]{0,.3f,.8f,1.5f,1.9f,2.7f,4.6f,5.6f})
+            {
+                animator.Rebind();animator.SetFloat("Speed",speed);animator.speed=speed>.2f&&speed<3.2f?Mathf.Clamp(speed/1.4f,.6f,1.6f):1;
+                Measure($"moving {speed:F1} m/s",true,i=>animator.Update(dt));
+            }
+            log.AppendLine(bad?"TREMOR FAIL":"TREMOR PASS");File.WriteAllText("Logs/ProfessorTremor.txt",log.ToString());
+        }
         // Blender's front (-Y) must end up on Unity's +Z: measure where the toes point and turn the model if needed.
         static float FacingYaw(GameObject model)
         {

@@ -43,7 +43,11 @@ namespace AfterHours
         readonly System.Collections.Generic.List<CampaignInteractable> suspects=new System.Collections.Generic.List<CampaignInteractable>();
         // Places the player has used before: he learns where this one likes to hide.
         readonly System.Collections.Generic.Dictionary<CampaignInteractable,int> habits=new System.Collections.Generic.Dictionary<CampaignInteractable,int>();
-        SliceInteractable lastHide; bool trick; ProfessorMotion motion;
+        SliceInteractable lastHide; ProfessorMotion motion;
+        // Seconds without a sign of the player. A patrol that has found nothing for dynamicDuration is over: he is gone as soon as nobody
+        // can see it happen, and GhostEncounterDirector lets him come back somewhere else.
+        public float Unnoticed { get; private set; }
+        public bool KnowsTheDesk => sawHide;
         public CampaignInteractable Checking => checking;
         void Awake() { agent=GetComponent<NavMeshAgent>(); visuals=GetComponentsInChildren<Renderer>(); State=Mode.Dormant; }
         void Start() { if(CampaignDirector.Instance!=null) Dormant(); }
@@ -58,7 +62,7 @@ namespace AfterHours
             stops.Clear(); foreach(var p in patrolPoints) if(p!=null) stops.Add(p.position);
             once=false; lastStops=null; pause=0; looks=0;
             DynamicPatrol=false;activeTime=0; encounterSpawn=hit.position; blockedChecks=0;
-            sawHide=enteredOffice=false; patrol=0; lostSight=hearingCooldown=0; Awareness=0; hotUntil=-1; trick=UnityEngine.Random.value<.45f; StopChecking();
+            sawHide=enteredOffice=false; patrol=0; lostSight=hearingCooldown=0; Awareness=Unnoticed=0; hotUntil=-1; StopChecking();
             foreach(var r in visuals) r.enabled=true;
             Change(Mode.Patrol); Destination(officePoint.position); return true;
         }
@@ -67,6 +71,21 @@ namespace AfterHours
             Change(Mode.Dormant); StopChecking(); Awareness=0; hotUntil=-1;
             if(agent!=null&&agent.isOnNavMesh) { agent.isStopped=true; agent.ResetPath(); }
             if(CampaignDirector.Instance!=null&&visuals!=null) foreach(var r in visuals) r.enabled=false;
+        }
+        // Not there any more. Only where the player cannot see it.
+        public void Vanish()
+        {
+            if(SliceSession.Instance!=null) SliceSession.Instance.EncounterComplete=true;
+            Dormant(); EncounterFinished?.Invoke();
+        }
+        // Called by a shout from somewhere on this floor: he does not wander, he goes there.
+        public void Summon(Vector3 at) { if(player.Hidden) Betrayed(); else Investigate(at); }
+        // The player's voice came from under a desk. He goes straight to it, fast, and pulls them out; only leaving the desk helps now.
+        void Betrayed()
+        {
+            sawHide=true; hotUntil=Time.time+25; lastKnown=player.HideEntrance;
+            if(State==Mode.Detection||State==Mode.Chase||(State==Mode.Search&&requested==lastKnown)) return;
+            StopChecking(); stare=0; Change(Mode.Search); Destination(lastKnown); agent.speed=3.4f; if(CampaignDirector.Instance!=null) CampaignDirector.Instance.OnHeard(transform.position);
         }
         bool Frozen=>player==null||player.ControlsBlocked||(SliceSession.Instance!=null&&SliceSession.Instance.Finished);
         public bool SeesPlayer()
@@ -81,13 +100,14 @@ namespace AfterHours
             return true;
         }
         public void ObserveHiding() { if(State!=Mode.Dormant) sawHide=SeesPlayer()&&(State==Mode.Chase||State==Mode.Detection||Awareness>.35f); }
-        // A noise somewhere in the building. Walls halve how far it carries, and he only knows roughly where it came from.
-        public bool Hear(Vector3 at,float range)
+        // A noise somewhere in the building. Walls halve how far it carries (a voice gets through better), and he only knows roughly where
+        // it came from.
+        public bool Hear(Vector3 at,float range,float throughWalls=.5f)
         {
             if(State==Mode.Dormant||State==Mode.Detection||player==null||Mathf.Abs(at.y-transform.position.y)>2.4f) return false;
             float d=Vector3.Distance(transform.position,at); if(d>range) return false;
             bool walls=Physics.Linecast(transform.position+Vector3.up*1.5f,at+Vector3.up*.6f,out var hit,~0,QueryTriggerInteraction.Ignore)&&Vector3.Distance(hit.point,at)>1.6f;
-            if(walls&&d>range*.5f) return false;
+            if(walls&&d>range*throughWalls) return false;
             if(State==Mode.Chase) { if(lostSight>0) lastKnown=at; return true; }
             if(hearingCooldown>0) return true; hearingCooldown=.6f;
             var off=UnityEngine.Random.insideUnitSphere*(walls?Mathf.Min(2.2f,d*.16f):0); off.y=0; lastKnown=at+off; StopChecking(); Change(Mode.Search); Destination(lastKnown); return true;
@@ -176,7 +196,7 @@ namespace AfterHours
         void NextStop()
         {
             if(once&&patrol>=stops.Count&&lastStops!=null) { stops.AddRange(lastStops()); lastStops=null; }
-            if(stops.Count==0||(once?patrol>=stops.Count:DynamicPatrol&&activeTime>=dynamicDuration)) { Change(Mode.Depart); Destination(departurePoint.position); return; }
+            if(stops.Count==0||(once?patrol>=stops.Count:DynamicPatrol&&Unnoticed>=dynamicDuration)) { Change(Mode.Depart); Destination(departurePoint.position); return; }
             // Never wanders at the far end of the floor for long: something always draws him back towards the player, though not to them.
             if(DynamicPatrol&&!once&&activeTime>12&&player!=null&&Vector3.Distance(transform.position,player.transform.position)>20&&UnityEngine.Random.value<.6f)
             {
@@ -242,17 +262,18 @@ namespace AfterHours
             }
             if(Frozen) { agent.isStopped=true; return; }
             agent.isStopped=State==Mode.Detection||DoorStillShut(); timer+=Time.deltaTime; hearingCooldown-=Time.deltaTime;
-            activeTime+=Time.deltaTime;
+            activeTime+=Time.deltaTime; Unnoticed+=Time.deltaTime;
             RetryBlockedRoute();
             if(!player.Hidden) { sawHide=false; lastHide=null; }
             else if(player.HidingIn!=lastHide) { lastHide=player.HidingIn; if(lastHide is CampaignInteractable used) habits[used]=habits.TryGetValue(used,out int n)?n+1:1; }
             float distance=Vector3.Distance(transform.position,player.transform.position);
             bool visible=(!player.Hidden||sawHide)&&SeesPlayer();
             // What he hears. Footsteps carry a few metres, running carries across half a floor, and a voice as far as it is loud.
-            var ear=SliceSession.Instance.microphone; bool voice=ear!=null&&ear.Loud; float carry=player.Noise>.8f?13:player.Noise>.1f?4.5f:0; if(voice) carry=Mathf.Max(carry,Mathf.Lerp(7,20,ear.Strength));
-            bool heard=carry>0&&(State==Mode.Detection||Hear(player.Hidden?player.HideEntrance:player.transform.position,carry));
-            // Somebody who speaks from under a desk a few steps away tells him which desk.
-            if(heard&&voice&&player.Hidden&&distance<5) sawHide=true;
+            var ear=SliceSession.Instance.microphone; bool voice=ear!=null&&ear.Loud; float carry=player.Noise>.8f?13:player.Noise>.1f?4.5f:0; if(voice) carry=Mathf.Max(carry,Mathf.Lerp(8,60,ear.Strength));
+            bool heard=carry>0&&(State==Mode.Detection||Hear(player.Hidden?player.HideEntrance:player.transform.position,carry,voice?.7f:.5f));
+            if(heard) Unnoticed=Mathf.Min(Unnoticed,dynamicDuration*.5f);
+            // Somebody who speaks under a desk near him, or shouts there from anywhere he can hear it, tells him which desk.
+            if(heard&&voice&&player.Hidden&&(distance<9||ear.Strength>=.5f)) Betrayed();
             if(visible)
             {
                 lastKnown=player.Hidden?player.HideEntrance:player.transform.position; lostSight=0;
@@ -271,6 +292,15 @@ namespace AfterHours
             else { lostSight+=Time.deltaTime; Awareness=Mathf.Max(0,Awareness-Time.deltaTime*.3f); }
             if(stare>0&&State!=Mode.Detection&&State!=Mode.Chase) { stare-=Time.deltaTime; if(stare>0) { agent.isStopped=true; return; } Investigate(lastKnown); return; }
             stare=0;
+            if(State==Mode.Detection||State==Mode.Chase) Unnoticed=0;
+            else if(DynamicPatrol&&Unnoticed>=dynamicDuration&&!sawHide&&bending<0)
+            {
+                // The time is up and he has found nobody.
+                if(distance>10&&GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position)) { Vanish(); return; }
+                if(State!=Mode.Depart) { Change(Mode.Depart); Destination(departurePoint.position); }
+            }
+            // From the far end of the floor he comes at a longer stride.
+            if(State==Mode.Patrol&&DynamicPatrol) agent.speed=distance>20?2.2f:patrolSpeed;
             if(State==Mode.Detection)
             {
                 if(visible)
@@ -294,13 +324,13 @@ namespace AfterHours
                 if(!visible&&lostSight>1.6f&&(Arrived||lostSight>6||blockedChecks>=3))
                 {
                     // The trail ends here. He looks under the desks nearest to it, one after another.
-                    hotUntil=Time.time+26; Change(Mode.Search); Destination(lastKnown); Suspect(lastKnown,3,7.5f);
+                    hotUntil=Time.time+26; Unnoticed=dynamicDuration*.45f; Change(Mode.Search); Destination(lastKnown); Suspect(lastKnown,3,7.5f);
                 }
                 return;
             }
             if(State==Mode.Search)
             {
-                if(sawHide&&player.Hidden&&Vector3.Distance(transform.position,player.HideEntrance)<1.7f) { Capture(); return; }
+                if(sawHide&&player.Hidden&&Vector3.Distance(transform.position,player.HideEntrance)<(Arrived?2.9f:1.7f)) { Capture(); return; }
                 if((checking!=null||suspects.Count>0)&&(checking!=null||Arrived||blockedChecks>=3)&&LookUnder()) return;
                 // Only standing still counts as searching: the walk to the place does not use the time up.
                 if(Arrived || blockedChecks >= 3) searchWait+=Time.deltaTime;
@@ -308,7 +338,7 @@ namespace AfterHours
                 else if(searchWait>=searchDuration*.4f)
                 {
                     bool resumeOffice = OfficeEncounter && !enteredOffice;
-                    bool resumeRoaming = DynamicPatrol && activeTime < dynamicDuration && stops.Count > 0;
+                    bool resumeRoaming = DynamicPatrol && Unnoticed < dynamicDuration && stops.Count > 0;
                     if(resumeOffice) { Change(Mode.Patrol); Destination(officePoint.position); }
                     else if(resumeRoaming || once) { Change(Mode.Patrol); NextStop(); }
                     else { Change(Mode.Depart); Destination(departurePoint.position); }
@@ -327,20 +357,14 @@ namespace AfterHours
                     if(DynamicPatrol) foreach(var h in habits) if(h.Value>=3&&h.Key!=null&&Vector3.Distance(h.Key.transform.position,transform.position)<6) suspects.Add(h.Key);
                     pause=0;
                     if(once) NextStop();
-                    else if(DynamicPatrol?activeTime>=dynamicDuration:timer>=8) { Change(Mode.Depart); Destination(departurePoint.position); }
+                    else if(DynamicPatrol?Unnoticed>=dynamicDuration:timer>=8) { Change(Mode.Depart); Destination(departurePoint.position); }
                     else if(stops.Count>0) NextStop();
                 }
             }
-            else if(State==Mode.Depart && trick && DynamicPatrol && timer>5 && player.Hidden && distance<26 && distance>6)
-            {
-                // Walks away, and comes back.
-                trick=false; Investigate(lastKnown==Vector3.zero?player.HideEntrance:lastKnown);
-            }
             else if(State==Mode.Depart && (Arrived || (!OfficeEncounter&&timer>5&&distance>15&&GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position))))
             {
-                if(DynamicPatrol&&stops.Count>0&&!GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position)) { Change(Mode.Patrol); NextStop(); return; }
-                if(SliceSession.Instance!=null) SliceSession.Instance.EncounterComplete=true;
-                Dormant(); EncounterFinished?.Invoke();
+                if(DynamicPatrol&&stops.Count>0&&!GhostEncounterDirector.HiddenFromPlayer(player.view,transform.position)) { Unnoticed=dynamicDuration*.7f; Change(Mode.Patrol); NextStop(); return; }   // being watched: another few steps first
+                Vanish();
             }
         }
     }

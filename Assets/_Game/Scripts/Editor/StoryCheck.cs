@@ -107,30 +107,21 @@ namespace AfterHours.Editor
             game.Inventory.Add("phone"); float y = BuildingLayout.Y(3); var torch = game.player.flashlight; var beam = torch.GetComponent<HandheldBeam>();
             game.player.Teleport(new Vector3(0, y + .05f, 1.8f), 90); Set("Stage", CampaignStage.Network); for (int i = 0; i < 20; i++) yield return null;
             torch.enabled = true; Must(game.ghost.BeginEncounter(new Vector3(10.5f, y, 1.8f), game.chaseInspection, game.chaseDeparture, game.chasePatrol), "he is in the corridor");
-            int outs = 0; bool dark = false, spotted = false, off = false; float lit = -1, black = -1, hunted = 0, darkest = 1, darkFor = 0, longest = 0;
+            bool spotted = false; float hunted = 0, unlit = 0; bool shot = false;
             for (float t = 0; t < 25 && game.CurrentScreen == CampaignDirector.Screen.Game; t += Time.deltaTime)
             {
                 yield return null; bool hunt = game.ghost.State == SliceGhost.Mode.Detection || game.ghost.State == SliceGhost.Mode.Chase; if (!hunt) continue;
                 if (!spotted) { spotted = true; Must(Playing("Jumpscare"), "the shriek sounds the moment he sees the player"); }
-                hunted += Time.deltaTime; darkest = Mathf.Min(darkest, beam.Power); off |= !torch.enabled; bool now = beam.Power < .5f;
-                if (now && !dark) outs++;
-                // Fully lit and fully out, looking the same way: the cut must show in the picture, not only in the number.
-                if (lit < 0 && outs == 0 && beam.Power > .99f && torch.intensity > 0) lit = Shoot("Story_hunt_lit"); if (black < 0 && beam.Power < .01f) { Note($"      torch intensity {torch.intensity:F2} when out"); black = Shoot("Story_hunt_dark"); }
-                darkFor = now ? darkFor + Time.deltaTime : 0; longest = Mathf.Max(longest, darkFor); dark = now;
+                // The owner does not want the torch to fail when he comes: it stays on from the first glance to the last step.
+                hunted += Time.deltaTime; if (!torch.enabled || torch.intensity <= 0) unlit += Time.deltaTime; if (!shot && hunted > 1) { shot = true; Shoot("Story_hunt_lit"); }
             }
-            Must(spotted && outs >= 1 && darkest < .1f && longest < .6f && !off, $"the torch fails {outs} times in {hunted:F1} s of the hunt, dark for {longest:F2} s at most, and its switch is left alone (reduced flashing {game.ReducedFlashing})");
-            Must(lit > black * 1.25f && black >= 0, $"the middle of the picture: {lit:F1} with the torch, {black:F1} without");
+            Must(spotted && hunted > 1 && unlit <= 0, $"the torch stays on all {hunted:F1} s of the hunt (out for {unlit:F2} s)");
             Must(game.CurrentScreen == CampaignDirector.Screen.Caught, "he catches the player and the kill begins");
             float seen = 0, nearest = 9, unseen = 0; var skin_ = game.ghost.GetComponentsInChildren<SkinnedMeshRenderer>(); var skull = Array.Find(game.ghost.GetComponentsInChildren<Transform>(), x => x.name == "head");
             yield return Film("kill", CampaignDirector.Screen.Caught, 30, .5f, t => { if (t > .5f && t < 3 && !Array.TrueForAll(skin_, s => s.isVisible)) unseen += Time.deltaTime; if (t > .4f && t < 3) nearest = Mathf.Min(nearest, Vector3.Distance(skull.position, game.player.view.transform.position)); if (t > .3f && t < 3.3f && OnScreen(game.ghost.gameObject)) seen += Time.deltaTime; });
             Note($"      the kill lasts {length:F1} s"); Must(seen > 2.5f, $"his face is in view for {seen:F1} s of it"); Must(nearest > .33f && nearest < .55f, $"face to face, not inside his head: {nearest:F2} m"); Must(unseen < .1f, $"every part of him is drawn while he holds the player (missing for {unseen:F1} s)");
             Must(game.CurrentScreen == CampaignDirector.Screen.Dead && torch.transform.parent == game.player.view.transform, "then the death screen; the phone is back in the hand"); yield return null; Shoot("Story_kill_end");
 
-            // The torch without reduced flashing.
-            game.SetFade(0); game.SetScreen(CampaignDirector.Screen.Game); game.player.Teleport(new Vector3(0, y + .05f, 1.8f), 90); bool captions = game.Subtitles, calm = game.ReducedFlashing; game.SetAccessibility(false, captions); outs = 0; dark = false;
-            var mode = typeof(SliceGhost).GetProperty("State"); mode.SetValue(game.ghost, SliceGhost.Mode.Detection); game.ghost.enabled = false; game.ghost.transform.position = new Vector3(6, y, 1.8f); torch.enabled = true;
-            for (float t = 0; t < 6; t += Time.deltaTime) { yield return null; bool now = beam.Power < .5f; if (now && !dark) outs++; dark = now; }
-            Must(outs >= 5, $"with full flashing it stutters {outs} times in 6 s"); game.SetAccessibility(calm, captions);
         }
 
         static IEnumerator Second()

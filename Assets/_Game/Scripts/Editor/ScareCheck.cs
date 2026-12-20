@@ -138,7 +138,7 @@ namespace AfterHours.Editor
             if (desk == null) desk = CampaignInteractable.HidingPlaces[0];
             game.player.Teleport(desk.transform.position + desk.transform.forward * 1.1f, 0); Set("CurrentFloor", 3); desk.Use(game.player); yield return null; Must(game.player.Hidden, "hides under " + desk.name);
             var b = Array.Find(game.horror.bindings, x => x.id == "H18"); game.horror.Play("H18", game.player.HideEntrance); float seen = 0, best = 99; int frame = 0;
-            for (float t = 0; t < 24 && (t < 1 || game.horror.IsEventRunning); t += Time.deltaTime)
+            for (float t = 0; t < 34 && (t < 1 || game.horror.IsEventRunning); t += Time.deltaTime)
             {
                 yield return null; if (!b.shadow.activeInHierarchy) continue; var to = b.shadow.transform.position - game.player.transform.position; to.y = 0; best = Mathf.Min(best, to.magnitude);
                 game.player.transform.rotation = Quaternion.RotateTowards(game.player.transform.rotation, Quaternion.LookRotation(to), 120 * Time.deltaTime); seen += Time.deltaTime; if (seen > frame * 1.5f && frame < 7) { frame++; Shoot(eye, "Scare_H18_" + frame); }

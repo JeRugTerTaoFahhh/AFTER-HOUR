@@ -501,11 +501,12 @@ def animate(rig):
         return size * ease((t - at) / quick) * (1 - ease((t - at - hold) / (quick * 5)))
 
     # Idle: he stands too still, the head fallen to one side, the burnt arm drawn up. Then something jerks it, and it sinks back.
+    # The claw never trembles: 'claw' bends the whole arm, so even a little of it shakes the hand by centimetres, for ever (it looked like a bug).
     def idle(t):
         ph = t * 2 * math.pi; shiver = (math.sin(ph * 37) + math.sin(ph * 53 + 1)) * .5
         tic = snap(t, .22, .05, 1) + snap(t, .31, .10, 1) + snap(t, .74, .04, 1)
         pose = body_pose(hang, phase=0, head_tilt=24 + 3 * math.sin(ph) - snap(t, .22, .05, 21) - snap(t, .31, .10, 40) + snap(t, .74, .04, 13), head_down=10 + 3 * math.sin(ph * 2) - snap(t, .31, .10, 16),
-                         head_turn=snap(t, .31, .10, 24) - snap(t, .74, .04, 17) + .8 * shiver * tic, breath=2.6 * math.sin(ph * 2) + snap(t, .74, .04, 5), claw=1 + .06 * shiver, stoop=13, roll=3 + snap(t, .22, .05, 4))
+                         head_turn=snap(t, .31, .10, 24) - snap(t, .74, .04, 17) + .8 * shiver * tic, breath=2.6 * math.sin(ph * 2) + snap(t, .74, .04, 5), claw=1 + .012 * math.sin(ph), stoop=13, roll=3 + snap(t, .22, .05, 4))
         return pose, (.012 * math.sin(ph), 0, -.012 + .004 * math.sin(ph * 2))
     clip('Idle', 150, idle)
 
@@ -590,7 +591,7 @@ def animate(rig):
     clip('Grab', 24, grab)
 
     def strangle(t):
-        ph = t * 2 * math.pi; tremor = 1.3 * math.sin(ph * 9) + .8 * math.sin(ph * 14 + 1)
+        ph = t * 2 * math.pi; tremor = .45 * math.sin(ph * 3) + .25 * math.sin(ph * 5 + 1)   # strain, not shaking
         return grip(1, shake=tremor, squeeze=1 + .35 * math.sin(ph * 2), lean=10 + 2.2 * math.sin(ph * 2), tilt=-5 + 9 * math.sin(ph) + .9 * tremor), (0, -.03, -.01)
     clip('Strangle', 60, strangle)
     rig.animation_data.action = clips['Idle'][0]

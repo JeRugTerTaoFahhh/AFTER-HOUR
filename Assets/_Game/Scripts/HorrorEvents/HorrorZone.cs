@@ -25,20 +25,20 @@ namespace AfterHours
                 // Afterwards the knocking is rare, so it never turns into wallpaper.
                 cooldown-=Time.deltaTime; retry-=Time.deltaTime; bool ready=game.Stage>=answerStage, done=game.Events.Contains(eventId);
                 if(!ready&&distance<3.6f) visited=true;   // they have been up to the door: from now on it only knocks now and then
-                if(ready&&!done&&!game.GhostActive&&retry<=0&&distance<radius)
+                if(ready&&!done&&game.ScareAllowed&&retry<=0&&distance<radius)
                 {
                     var to=transform.position-game.player.transform.position; to.y=0; var ahead=game.player.view.transform.forward; ahead.y=0;
                     if(Vector3.Angle(ahead,to)<75) { game.Events.Add(eventId); game.horror.Play(eventId,transform.position); retry=15; cooldown=50; return; }
                 }
                 bool rare=done||(visited&&!ready);
-                if(cooldown<=0&&distance>3.6f&&distance<(rare?10:15)) { game.horror.Play(eventId+"K",transform.position); cooldown=rare?Random.Range(50f,90f):Random.Range(7f,11f); }
+                if(cooldown<=0&&!game.GhostActive&&distance>3.6f&&distance<(rare?10:15)) { game.horror.Play(eventId+"K",transform.position); cooldown=rare?Random.Range(50f,90f):Random.Range(7f,11f); }
                 return;
             }
             if(distance>radius||game.Events.Contains(eventId)) return;
             if(requireFlashlight&&!game.player.flashlight.enabled) return;
             if(lookTarget!=null&&Vector3.Angle(game.player.view.transform.forward,lookTarget.position+Vector3.up*lookHeight-game.player.view.transform.position)>45) return;
             if(eventId=="H10") { game.StartFinalChase(); return; }
-            if(game.horror.IsEventRunning||game.GhostActive||(game.Sightings!=null&&game.Sightings.Active)) return;   // one scare at a time, and never two of him
+            if(game.horror.IsEventRunning||!game.ScareAllowed) return;   // one scare at a time, and never two of him
             game.Events.Add(eventId); game.horror.Play(eventId,transform.position);
         }
     }

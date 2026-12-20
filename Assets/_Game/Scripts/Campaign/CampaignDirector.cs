@@ -44,6 +44,13 @@ namespace AfterHours
         [Tooltip("The phone's lock screen with the last message (Prints/Phone_Message).")] public Texture2D phoneMessage;
         public void SetFade(float value) => Fade = value;
         public bool GhostActive => ghost != null && ghost.State != SliceGhost.Mode.Dormant;
+        // There is only one of him. The hunter (SliceGhost), the figure of a scare and the figure of a sighting never share a moment, and
+        // some time has to pass before he can be somewhere else.
+        public bool HeIsShown => horror.ShowsHim || (Sightings != null && Sightings.Active);
+        bool ChasePending => Stage == CampaignStage.SurviveOffice || (Stage == CampaignStage.SendHelp && NetworkOnline && !ChaseSurvived);
+        float huntedAt = -99, shownAt = -99;
+        public float SinceShown => Time.time - shownAt;
+        public bool ScareAllowed => !GhostActive && !HeIsShown && !ChasePending && Time.time - huntedAt > 15;
         public bool ReducedFlashing { get; private set; }
         public bool Subtitles { get; private set; } = true;
         public float MasterVolume { get; private set; } = .7f;
@@ -161,6 +168,7 @@ namespace AfterHours
         {
             if (Time.unscaledTime > noticeUntil && !string.IsNullOrEmpty(Notice)) { Notice = ""; UIChanged?.Invoke(); }
             if (Time.unscaledTime > subtitleUntil && !string.IsNullOrEmpty(Subtitle)) { Subtitle = ""; UIChanged?.Invoke(); }
+            if (GhostActive) huntedAt = Time.time; if (HeIsShown) shownAt = Time.time;
             if (CurrentScreen == Screen.Game && Stage == CampaignStage.SendHelp && NetworkOnline && !ChaseSurvived &&
                 CurrentFloor == 3 && !GhostActive && Time.time >= nextEncounterAttempt)
             {
@@ -198,7 +206,7 @@ namespace AfterHours
             SetScreen(Screen.Game);
             if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }
             // Folding the newspaper away is when he is standing right behind you.
-            if (fromNote && lastNote == "newspaper_fire" && !GhostActive && Events.Add("H13")) horror.Play("H13", player.transform.position);
+            if (fromNote && lastNote == "newspaper_fire" && ScareAllowed && Events.Add("H13")) horror.Play("H13", player.transform.position);
             lastNote = null;
         }
         string lastNote;
@@ -335,7 +343,8 @@ namespace AfterHours
             yield return new WaitForSeconds(2);
             if (Stage != CampaignStage.SurviveOffice) yield break;
             Events.Add("H07"); Caption("[A key turns outside. Heavy footsteps approach.]");
-            finalEncounter=false;
+            finalEncounter=false; while (HeIsShown) yield return null;
+            if (Stage != CampaignStage.SurviveOffice) yield break;
             while (!ghost.BeginEncounter(officeGhostSpawn.position,officeInspection,officeDeparture,officePatrol))
             {
                 Debug.LogWarning("H07 could not bind the ghost to the office approach. Retrying.", this);
@@ -346,7 +355,7 @@ namespace AfterHours
         }
         public void StartFinalChase()
         {
-            if (Stage != CampaignStage.SendHelp || !NetworkOnline || ChaseSurvived || GhostActive || CurrentFloor != 3 || Time.time < nextEncounterAttempt) return;
+            if (Stage != CampaignStage.SendHelp || !NetworkOnline || ChaseSurvived || GhostActive || HeIsShown || CurrentFloor != 3 || Time.time < nextEncounterAttempt) return;
             nextEncounterAttempt = Time.time + 3; nextSpotted = Time.time + 3;
             if (!ghost.BeginEncounter(chaseSpawn.position,chaseInspection,chaseDeparture,chasePatrol)) return;
             Events.Add("H10"); finalEncounter=true; Caption("[The professor is in the corridor. Run.]");
@@ -366,7 +375,7 @@ namespace AfterHours
             if(ghost.DynamicPatrol)
             {
                 SaveCheckpoint();
-                if(player.Hidden && Stage >= CampaignStage.OfficeKey && Events.Add("H18")) horror.Play("H18",player.HideEntrance);
+                if(player.Hidden && Stage >= CampaignStage.OfficeKey && Mathf.Abs(ghost.transform.position.y-player.HideEntrance.y)<2 && Events.Add("H18")) horror.Play("H18",player.HideEntrance);
                 return;
             }
             GetComponent<GhostEncounterDirector>()?.ResetQuiet(Stage == CampaignStage.SurviveOffice);
@@ -386,6 +395,12 @@ namespace AfterHours
         {
             Caption("[The footsteps stop. He has seen you.]");
             if (Time.time < nextSpotted) return; nextSpotted = Time.time + 7; audioDirector.PlayScare("ghost_spotted", 1, false);
+        }
+        // A voice from under a desk: he knows which one, and he is coming.
+        float nextHeard;
+        public void OnHeard(Vector3 from)
+        {
+            if (Time.time < nextHeard) return; nextHeard = Time.time + 8; Caption("[He heard you. Get out of there.]"); audioDirector.PlayAt("ghost_growl", from + Vector3.up * 1.6f, 1, 60);
         }
         public void Travel(int floor,Transform destination)
         {

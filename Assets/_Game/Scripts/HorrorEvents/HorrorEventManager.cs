@@ -12,6 +12,8 @@ namespace AfterHours
         readonly HashSet<string> running=new HashSet<string>();
         readonly HashSet<Light> permanentlyOff=new HashSet<Light>();
         public bool IsEventRunning => running.Count != 0;
+        // A scare with his figure in it is being played, whether he can be seen at this moment or not.
+        public bool ShowsHim { get { foreach(var id in running) if(byId.TryGetValue(id,out var b)&&b.shadow!=null) return true; return false; } }
         public Light[] LightsOf(string id) { foreach(var b in bindings) if(b.id==id) return b.lights; return null; }
         public bool IsPermanentlyOff(Light light) => permanentlyOff.Contains(light);
         void SwitchOff(Light light) { if(light!=null) { permanentlyOff.Add(light); light.enabled=false; } }
@@ -150,7 +152,7 @@ namespace AfterHours
         // H18. The patrol has gone by and it is quiet. Then a pair of shoes stops in front of the desk, and he bends down.
         IEnumerator FeetAtTheDesk(EventBinding b,Vector3 entrance)
         {
-            var game=CampaignDirector.Instance; if(b?.shadow==null) yield break; yield return new WaitForSeconds(3.5f);
+            var game=CampaignDirector.Instance; if(b?.shadow==null) yield break; for(float t=0;t<9&&game.player.Hidden&&!game.GhostActive;t+=Time.deltaTime) yield return null;
             if(!game.player.Hidden||game.GhostActive) { game.Events.Remove("H18"); yield break; }
             var audio=game.audioDirector; var who=b.shadow.transform; var under=game.player.transform.position; var out_=entrance-under; out_.y=0; if(out_.sqrMagnitude<.1f) out_=Vector3.forward; out_.Normalize();
             float y=BuildingLayout.Y(game.CurrentFloor); Vector3 stand=new Vector3(under.x,y,under.z)+out_*1.25f, from=stand+Vector3.Cross(Vector3.up,out_)*2.4f; var gaze=who.GetComponent<ProfessorGaze>(); gaze.Forget();

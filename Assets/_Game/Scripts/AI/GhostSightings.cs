@@ -41,11 +41,11 @@ namespace AfterHours
 
         void Update()
         {
-            if (game == null || Figure == null || game.InputBlocked || Active || game.GhostActive || game.Stage < CampaignStage.Explore || game.Stage >= CampaignStage.Ending || game.Stage == CampaignStage.SurviveOffice || game.horror.IsEventRunning || game.player.Hidden) return;
+            if (game == null || Figure == null || game.InputBlocked || Active || !game.ScareAllowed || game.Stage < CampaignStage.Explore || game.Stage >= CampaignStage.Ending || game.Stage == CampaignStage.SurviveOffice || game.horror.IsEventRunning || game.player.Hidden) return;
             var registry = GetComponent<FloorRegistry>(); if (registry != null && registry.OnStairs || game.CurrentFloor == 4) return;
             // The first time they walk up the side corridor of floor 5.
             if (game.CurrentFloor == 5 && !game.Events.Contains("H15") && game.player.transform.position.z > -14.5f && game.player.transform.position.z < -8.5f && Round(0)) { game.Events.Add("H15"); return; }
-            wait -= Time.deltaTime; if (wait > 0) return;
+            wait -= Time.deltaTime; if (wait > 0 || game.SinceShown < 12) return;
             // Three things it can do; the one seen last comes only if nothing else fits here.
             var order = new List<Kind> { Kind.Corner, Kind.FarFigure, Kind.Glass }; for (int i = 0; i < 3; i++) { int j = Random.Range(i, 3); (order[i], order[j]) = (order[j], order[i]); }
             if (order.Remove(last)) order.Add(last);
