@@ -135,7 +135,8 @@ namespace AfterHours.Editor
 
             // The way out.
             game.SetFade(0); game.SetScreen(CampaignDirector.Screen.Game); game.player.Teleport(new Vector3(49.6f, .05f, 2.5f), 90); Set("Stage", CampaignStage.Escape); for (int i = 0; i < 5; i++) yield return null;
-            game.AttemptExit(); Must(game.CurrentScreen == CampaignDirector.Screen.Ending, "the exit leads into the ending");
+            Must(game.ghost.BeginEncounter(new Vector3(18, 0, 2.5f), game.chaseInspection, game.chaseDeparture, game.chasePatrol) && game.GhostActive, "he is about on floor 2");
+            game.AttemptExit(); Must(game.CurrentScreen == CampaignDirector.Screen.Ending && !game.GhostActive, "the exit leads into the ending, though he is about");
             float music = -1; yield return Film("ending", CampaignDirector.Screen.Ending, 120, 1, t => { if (music < 0 && game.audioDirector.Music == "music_ending") music = t; });
             Note($"      the ending lasts {length:F1} s"); Must(game.CurrentScreen == CampaignDirector.Screen.Credits, "and on to the credits");
             for (int i = 0; i < 20; i++) yield return null; Must(music > length - 20 && music < length - 4 && game.audioDirector.Music == "music_ending" && game.audioDirector.MusicSounding, $"the music of the ending begins after the killing ({music:F1} s) and plays on over the credits");

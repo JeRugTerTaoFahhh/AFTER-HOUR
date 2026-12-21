@@ -11,7 +11,7 @@ namespace AfterHours.Editor
     // Raise Version for each release. Company is part of the path of the saves: never change it after the game is out.
     public static class ReleaseBuild
     {
-        const string Company = "Chatchawal Labkim", Product = "AFTER HOURS", Version = "1.0.0";
+        const string Company = "Chatchawal Labkim", Product = "AFTER HOURS", Version = "1.0.1";
         const string Scene = "Assets/_Game/Scenes/Campaign/AfterHours_FullGame.unity", Icon = "Assets/_Game/Art/UI/Icon.png";
 
         // Run with -quit after changing anything above.

@@ -75,7 +75,7 @@ namespace AfterHours.Editor
         }
         static IEnumerator Run()
         {
-            var game = CampaignDirector.Instance; var hud = game.hud; Keys.Reset(); game.SetLanguage(false); yield return Wait(1);
+            var game = CampaignDirector.Instance; CampaignDirector.KeepSave = true; var hud = game.hud; Keys.Reset(); game.SetLanguage(false); yield return Wait(1);
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var board = InputSystem.AddDevice<Keyboard>(); board.MakeCurrent();
             var title = hud.GetComponent<TitleScreen>(); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title != null && title.IsOpen, "the game opens on the title"); var sound = game.audioDirector; yield return Wait(1); Must(sound.Music == "music_title" && sound.MusicSounding, "the title has its music");

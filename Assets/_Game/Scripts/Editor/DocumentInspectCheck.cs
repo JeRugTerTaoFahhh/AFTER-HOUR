@@ -60,7 +60,7 @@ namespace AfterHours.Editor
 
         static IEnumerator Run()
         {
-            var game = CampaignDirector.Instance; var hud = game.hud;
+            var game = CampaignDirector.Instance; CampaignDirector.KeepSave = true; var hud = game.hud;
             yield return Frames(5);
             CampaignInteractable paper = null;
             foreach (var i in Object.FindObjectsByType<CampaignInteractable>()) if (i.id == "newspaper_fire") paper = i;

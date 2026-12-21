@@ -260,9 +260,10 @@ namespace AfterHours
             try { if (!File.Exists(SavePath) || new FileInfo(SavePath).Length > 65536) return false; save = JsonUtility.FromJson<CampaignSave>(File.ReadAllText(SavePath)); return CampaignRules.SaveValid(save); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException) { return false; }
         }
+        public static bool KeepSave;   // the checks that jump about in the story: the player's save is not theirs to write
         public void SaveCheckpoint()
         {
-            if (GhostActive || Stage == CampaignStage.SurviveOffice || Stage == CampaignStage.Ending) return;
+            if (KeepSave || GhostActive || Stage == CampaignStage.SurviveOffice || Stage == CampaignStage.Ending) return;
             Vector3 pos = player.Hidden ? player.HideEntrance : player.transform.position;
             var save = new CampaignSave { stage=(int)Stage, floor=CurrentFloor,x=pos.x,y=pos.y,z=pos.z,yaw=player.transform.eulerAngles.y, items=Copy(Inventory),collected=Copy(Collected),events=Copy(Events),network=NetworkOnline,chaseSurvived=ChaseSurvived };
             if (!CampaignRules.SaveValid(save))
@@ -431,7 +432,8 @@ namespace AfterHours
         }
         public void AttemptExit()
         {
-            if (Stage != CampaignStage.Escape || GhostActive) { audioDirector.PlayLockedDoor(player.view.transform.position + player.view.transform.forward); return; }
+            // Once the message is sent the door opens, wherever he is: a door that stays shut without a word looks broken.
+            if (Stage != CampaignStage.Escape) { audioDirector.PlayLockedDoor(player.view.transform.position + player.view.transform.forward); return; }
             StartCoroutine(FalseEscape());
         }
         IEnumerator FalseEscape()

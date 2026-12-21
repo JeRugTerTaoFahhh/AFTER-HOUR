@@ -56,7 +56,7 @@ namespace AfterHours.Editor
         static IEnumerator Run()
         {
             for (int i = 0; i < 5; i++) yield return null;
-            var game = CampaignDirector.Instance; Time.captureDeltaTime = 1 / 60f; game.Inventory.Add("phone"); game.SetScreen(CampaignDirector.Screen.Game);   // no phone, no torch
+            var game = CampaignDirector.Instance; CampaignDirector.KeepSave = true; Time.captureDeltaTime = 1 / 60f; game.Inventory.Add("phone"); game.SetScreen(CampaignDirector.Screen.Game);   // no phone, no torch
             foreach (var old in Directory.GetFiles("Logs", "Scare_*.png")) File.Delete(old);
             game.horror.restlessDoors = false; foreach (var thing in Object.FindObjectsByType<FallingThing>()) thing.enabled = false; Shoot(game.player.view, "Scare_start"); yield return null;
             // id, nearest allowed distance to still count as "close" (m), player speed forwards while it plays. He is in H06, H08 and H16 only;

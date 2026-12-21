@@ -60,7 +60,7 @@ namespace AfterHours
             InputSystem.QueueStateEvent(board, new KeyboardState(Key.Enter)); yield return Wait(.2f); InputSystem.QueueStateEvent(board, new KeyboardState()); yield return Wait(2.5f);
             Must(game.CurrentScreen == CampaignDirector.Screen.Intro, "Enter starts a new game and the waking up plays (" + game.CurrentScreen + ")"); yield return Shoot("1_intro");
             InputSystem.QueueStateEvent(board, new KeyboardState(Key.Space)); yield return Wait(.2f); InputSystem.QueueStateEvent(board, new KeyboardState()); yield return Wait(1);
-            Must(game.CurrentScreen == CampaignDirector.Screen.Game, "Space skips it"); yield return Shoot("2_start"); InputSystem.RemoveDevice(board);
+            Must(game.CurrentScreen == CampaignDirector.Screen.Game, "Space skips it"); var saved = new FileInfo(Path.Combine(Application.persistentDataPath, "afterhours-checkpoint-v1.json")); Must(saved.Exists && (DateTime.UtcNow - saved.LastWriteTimeUtc).TotalSeconds < 30, "the new game is saved"); yield return Shoot("2_start"); InputSystem.RemoveDevice(board);
 
             // Every paper, every screen.
             foreach (var d in game.documents) { game.Collected.Add(d.id); game.OpenJournal(d); yield return Wait(.15f); Must(game.CurrentScreen == CampaignDirector.Screen.Note && game.hud.Inspector != null && game.hud.Inspector.IsOpen && game.NoteBody.Length > 0, "paper " + d.id); if (d.id == "newspaper_fire") { yield return Wait(.6f); yield return Shoot("3_paper"); } game.ClosePanel(); yield return null; }
@@ -86,7 +86,14 @@ namespace AfterHours
 
             // Killed, and the ending up to the credits.
             hunts.enabled = false; if (game.CurrentScreen == CampaignDirector.Screen.Game) game.OnCaught(); yield return Wait(4); yield return Shoot("5_caught"); for (float t = 0; t < 25 && game.CurrentScreen != CampaignDirector.Screen.Dead; t += Time.unscaledDeltaTime) yield return null; Must(game.CurrentScreen == CampaignDirector.Screen.Dead, "killed (" + game.CurrentScreen + ")");
-            game.ghost.Dormant(); game.SetFade(0); game.SetScreen(CampaignDirector.Screen.Game); game.player.Teleport(new Vector3(49.6f, .05f, 2.5f), 90); Set("CurrentFloor", 2); Set("Stage", CampaignStage.Escape); yield return null; game.AttemptExit(); yield return Wait(9); yield return Shoot("6_ending"); Time.timeScale = 3;
+
+            // The message is sent on floor 3, he kills the player, the player goes on from the checkpoint and leaves while he is about again.
+            game.ghost.Dormant(); game.SetFade(0); foreach (var id in new[] { "phone", "office_key", "floor3_key" }) game.Inventory.Add(id); game.player.Teleport(new Vector3(0, BuildingLayout.Y(3) + .05f, 1.8f), 90); Set("CurrentFloor", 3); Set("NetworkOnline", true); Set("ChaseSurvived", true); Set("Stage", CampaignStage.SendHelp);
+            game.SetScreen(CampaignDirector.Screen.Game); yield return Wait(.5f); game.SendHelp(); Must(game.Stage == CampaignStage.Escape, "the message is sent"); yield return Wait(.5f); game.OnCaught();
+            for (float t = 0; t < 25 && game.CurrentScreen != CampaignDirector.Screen.Dead; t += Time.unscaledDeltaTime) yield return null; game.RestartCheckpoint(); yield return Wait(4); game = CampaignDirector.Instance;
+            Must(game.CurrentScreen == CampaignDirector.Screen.Game && game.Stage == CampaignStage.Escape && game.CurrentFloor == 3, $"killed after that, the checkpoint still knows it ({game.Stage}, floor {game.CurrentFloor})");
+            game.player.Teleport(new Vector3(47.8f, .05f, 2.5f), 90); hunts = game.GetComponent<GhostEncounterDirector>(); hunts.minimumQuiet = 1; hunts.ResetQuiet(true); Time.timeScale = 3; for (float t = 0; t < 25 && !game.GhostActive; t += Time.unscaledDeltaTime) yield return null; Time.timeScale = 1; Must(game.GhostActive && game.CurrentFloor == 2, "he is about on floor 2 (" + hunts.Status + ")");
+            CampaignInteractable door = null; foreach (var i in FindObjectsByType<CampaignInteractable>()) if (i.action == CampaignInteractable.Action.Exit && !i.permanentlyLocked) door = i; bool reach = door.CanInteract(game.player); door.Use(game.player); Must(reach && game.CurrentScreen == CampaignDirector.Screen.Ending, "the exit door opens all the same (" + game.CurrentScreen + ")"); yield return Wait(9); yield return Shoot("6_ending"); Time.timeScale = 3;
             for (float t = 0; t < 40 && game.CurrentScreen != CampaignDirector.Screen.Credits; t += Time.unscaledDeltaTime) yield return null; Time.timeScale = 1; Must(game.CurrentScreen == CampaignDirector.Screen.Credits, "the ending leads to the credits (" + game.CurrentScreen + ")"); yield return Shoot("7_credits");
         }
     }
