@@ -97,6 +97,12 @@ The steps, in order:
 
 Never promote after a failed or stale walk.
 
+**The build for players**: `AfterHours.Editor.ReleaseBuild.Batch` (**without** `-quit`; also the menu AFTER HOURS > Build Windows Release) → `Builds/AfterHours_<version>` (not in git; about ten minutes). One scene, no development tools, packed. Raise `Version` there for each release; company, icon (`Tools/MakeIcon.ps1`) and scene list are set there too, never by hand. The company name is part of the path of the saves: never change it after the game is out. A build rewrites a few files in `Assets/Settings` and `ProjectSettings`; `UnityConnectSettings.asset` must not be committed switched on.
+
+**The built game is not the Editor**: things load in another order there (the ghost before the floors he walks on: `SliceGhost.Stand`). Before a release run `Tools\CheckBuild.ps1`: it builds a development copy with `BuildCheck` in it, which plays itself in a small window (new game by the Enter key, papers, screens, scares, the hunt, the killing, the ending) → `Logs/Build/BuildCheck.txt` and pictures. About four minutes; it puts the save and the settings back.
+
+**Prints are stored as powers of two** (`UniversityProps`, `ToLarger`): Unity leaves other sizes with mipmaps uncompressed. So never take the shape of a print from its texture; `Phone_*` are the exception.
+
 **Visual checks** (Unity closed, `-quit`):
 - `AfterHours.Editor.SpotProbe.Props`: in-game close-ups of key props → `Logs/SpotProps_<name>.png`.
 - `AfterHours.Editor.SpotProbe.Batch`: renders the box set in `SpotProbe` Views/Min/Max → `Logs/SpotProbe_*.png`, plus a renderer/collider list in `Logs/SpotProbe.txt`. Use it for holes or bugs the owner reports.
@@ -139,7 +145,7 @@ Look at the PNGs with the Read tool before claiming something looks right.
 
 **Nothing is told in words while playing** (the owner's wish): no subtitles, no objective, no list of controls, no "locked" or "picked up". What happens is told by sound and picture. Left are the dot, the ring on a thing that can be used, the name of the key beside it for the first three uses (and once under a desk), the bar of the microphone, and `CampaignDirector.Warn` for real faults such as a save that cannot be written. The Tab page says what to do in the vaguest words (`CampaignDirector.Task`: "หาทางออก", "ซ่อมเครื่อง server"), never where or how.
 
-**Keys** (`Keys`, `Act`): chosen on the page Controls in the settings, kept in the player's preferences; a key in use changes places. Ask `Keys.Pressed(Act.…)`, never the keyboard, and show `Keys.Name`. Fixed: Esc, Enter, Space (skip), arrows, digits of the locks, R on the caught screen.
+**Keys** (`Keys`, `Act`): chosen on the page Controls in the settings (beside it the page Display: window, resolution, frame rate, `ScreenSettings`, which does nothing in the Editor), kept in the player's preferences; a key in use changes places. Ask `Keys.Pressed(Act.…)`, never the keyboard, and show `Keys.Name`. Fixed: Esc, Enter, Space (skip), arrows, digits of the locks, R on the caught screen.
 
 **Menus** (`MenuScreen`; the title is `TitleScreen`): paused, settings, controls, the Tab page, caught and the credits share one look: a big word, plain lines, no boxes, no yellow or orange. The settings open from the title and from the pause menu and lead back to where they came from (`CampaignDirector.OpenSettings`, `SettingsFrom`).
 

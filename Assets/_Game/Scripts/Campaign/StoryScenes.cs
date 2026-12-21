@@ -31,15 +31,17 @@ namespace AfterHours
         {
             var k = Keyboard.current; return k != null && (k.spaceKey.wasPressedThisFrame || k.escapeKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame);
         }
+        static bool SkipHeld() { var k = Keyboard.current; return k != null && (k.spaceKey.isPressed || k.escapeKey.isPressed || k.enterKey.isPressed); }
         // Runs a scene until it ends or the player skips it; nested coroutines are stepped by hand so that a skip stops them all.
         IEnumerator Skippable(IEnumerator scene)
         {
-            var stack = new Stack<IEnumerator>(); stack.Push(scene); CanSkip = true;
-            while (stack.Count > 0 && !SkipPressed())
+            // The Enter that chose NEW GAME, or the press that skipped the scene before, must be let go first.
+            var stack = new Stack<IEnumerator>(); stack.Push(scene); CanSkip = true; bool free = false;
+            while (stack.Count > 0 && !(free && SkipPressed()))
             {
                 if (!stack.Peek().MoveNext()) { stack.Pop(); continue; }
                 if (stack.Peek().Current is IEnumerator inner) { stack.Push(inner); continue; }
-                yield return null;
+                yield return null; free |= !SkipHeld();
             }
             CanSkip = false;
         }

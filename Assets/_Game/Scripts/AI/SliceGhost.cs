@@ -50,7 +50,9 @@ namespace AfterHours
         public bool KnowsTheDesk => sawHide;
         public CampaignInteractable Checking => checking;
         void Awake() { agent=GetComponent<NavMeshAgent>(); visuals=GetComponentsInChildren<Renderer>(); State=Mode.Dormant; }
-        void Start() { if(CampaignDirector.Instance!=null) Dormant(); }
+        void Start() { Stand(); if(CampaignDirector.Instance!=null) Dormant(); }
+        // In the built game he is loaded before the floors he walks on, and then has no legs until he is switched off and on. In the Editor this never happens.
+        void Stand() { if(agent==null||agent.isOnNavMesh) return; agent.enabled=false; agent.enabled=true; }
         public void Begin() { if(SliceSession.Instance!=null) BeginEncounter(transform.position,officePoint,departurePoint,patrolPoints); }
         public bool BeginEncounter(Vector3 spawn,Transform inspection,Transform departure,Transform[] route)
         {
@@ -58,6 +60,7 @@ namespace AfterHours
             if(player==null||inspection==null||departure==null) return false;
             officePoint=inspection; departurePoint=departure; patrolPoints=route??Array.Empty<Transform>();
             if(!NavMesh.SamplePosition(spawn,out var hit,1.5f,agent.areaMask)) { Debug.LogWarning("Ghost spawn has no navigation surface. Rebuild the scene NavMesh.", this); return false; }
+            if(!agent.isOnNavMesh) { transform.position=hit.position; Stand(); }
             if (!agent.Warp(hit.position) || !agent.isOnNavMesh) return false; agent.isStopped=false; agent.speed=patrolSpeed;
             stops.Clear(); foreach(var p in patrolPoints) if(p!=null) stops.Add(p.position);
             once=false; lastStops=null; pause=0; looks=0;

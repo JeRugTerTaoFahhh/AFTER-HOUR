@@ -89,9 +89,9 @@ namespace AfterHours.Editor
             title.Skip(20); yield return Wait(.3f); Must(title.Presence == 0, "and gone again");
             // The settings, opened from the title: the photograph stays, the microphone is switched there, a slider follows the pointer.
             Click(hud, new Vector2(300, 641)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && title.IsOpen && !title.MenuShown, "the settings open over the photograph"); Must(sound.Music == "music_title" && sound.MusicSounding, "the music plays on behind them"); Fits(hud, "settings");
-            bool wanted = game.microphone.Wanted; int kept = PlayerPrefs.GetInt("AH_Mic", 0); Click(hud, Line(2)); yield return Wait(.3f); Must(game.microphone.Wanted != wanted, "the microphone is switched in the settings"); Shoot(hud, "Title_3_settings");
-            Click(hud, Line(2)); yield return Wait(.2f); Must(game.microphone.Wanted == wanted, "and back"); PlayerPrefs.SetInt("AH_Mic", kept);
-            float loud = game.MasterVolume; Press(hud, new Vector2(112 + 560 + 105, Line(4).y)); yield return Wait(.2f); Must(Mathf.Abs(game.MasterVolume - .25f) < .02f, "the volume slider follows the pointer (" + game.MasterVolume.ToString("F2") + ")"); game.SetVolume(loud);
+            bool wanted = game.microphone.Wanted; int kept = PlayerPrefs.GetInt("AH_Mic", 0); Click(hud, Line(3)); yield return Wait(.3f); Must(game.microphone.Wanted != wanted, "the microphone is switched in the settings"); Shoot(hud, "Title_3_settings");
+            Click(hud, Line(3)); yield return Wait(.2f); Must(game.microphone.Wanted == wanted, "and back"); PlayerPrefs.SetInt("AH_Mic", kept);
+            float loud = game.MasterVolume; Press(hud, new Vector2(112 + 560 + 105, Line(5).y)); yield return Wait(.2f); Must(Mathf.Abs(game.MasterVolume - .25f) < .02f, "the volume slider follows the pointer (" + game.MasterVolume.ToString("F2") + ")"); game.SetVolume(loud);
             // The keys: one is changed by pressing it, a key in use changes places, Esc leaves things as they were, reset brings the old ones back.
             Click(hud, Line(1)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Controls && title.IsOpen && !title.MenuShown && sound.Music == "music_title", "the keys have a page of their own"); Fits(hud, "controls"); Shoot(hud, "Title_10_controls");
             Click(hud, KeyLine(Act.Interact)); yield return Wait(.2f); Must(Keys.Listening, "a key is waited for"); Shoot(hud, "Title_11_waiting"); yield return Tap(board, Key.G); Must(!Keys.Listening && Keys.Of(Act.Interact) == Key.G, "the key pressed is taken");
@@ -105,7 +105,13 @@ namespace AfterHours.Editor
             Click(hud, Line(1)); yield return Wait(.6f); English(hud, "controls"); Fits(hud, "controls in English"); Shoot(hud, "Title_13_controls_en"); game.ClosePanel(); yield return Wait(.3f); game.ClosePanel(); yield return Wait(.6f); English(hud, "title"); Shoot(hud, "Title_14_title_en");
             foreach (var t in hud.GetComponentsInChildren<Text>()) if (t.transform.IsChildOf(Root(hud))) Must(t.preferredWidth <= t.rectTransform.rect.width, $"\"{t.name}\" fits in English ({t.preferredWidth:F0} of {t.rectTransform.rect.width:F0})");
             game.OpenSettings(); yield return Wait(.3f); Click(hud, Line(0)); yield return Wait(.4f); Must(!Lang.English, "and back to Thai");
-            Click(hud, Line(10)); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title.MenuShown, "back leads to the title");
+            // The screen: both ways through the frame rates and back, window and full screen (nothing is applied in the Editor).
+            int rate = PlayerPrefs.GetInt("AH_Frames", 0), window = PlayerPrefs.GetInt("AH_Window", 0); PlayerPrefs.SetInt("AH_Frames", 0); PlayerPrefs.SetInt("AH_Window", 0);
+            Click(hud, Line(2)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Display, "the screen has a page of its own"); Fits(hud, "display"); Shoot(hud, "Title_19_display");
+            foreach (int want in new[] { 30, 60, 120, -1, 0 }) { Click(hud, DisplayLine(2)); yield return null; Must(PlayerPrefs.GetInt("AH_Frames", 0) == want, "frame rate " + want + " (" + ScreenSettings.FrameWords + ")"); }
+            Click(hud, DisplayLine(0)); yield return Wait(.2f); Must(PlayerPrefs.GetInt("AH_Window", 0) == 1, "a window"); Click(hud, DisplayLine(1)); yield return Wait(.2f); game.SetLanguage(true); yield return Wait(.4f); English(hud, "display"); Fits(hud, "display in English"); Shoot(hud, "Title_20_display_en"); game.SetLanguage(false); yield return Wait(.3f);
+            Click(hud, DisplayLine(0)); yield return Wait(.2f); PlayerPrefs.SetInt("AH_Frames", rate); PlayerPrefs.SetInt("AH_Window", window); Click(hud, DisplayLine(3)); yield return Wait(.4f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings, "back leads to the settings");
+            Click(hud, Line(11)); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title.MenuShown, "back leads to the title");
             // The same from the pause menu.
             game.SetScreen(CampaignDirector.Screen.Pause); yield return Wait(.6f); Must(sound.Music == "", "no music in the game"); Must(!title.IsOpen && Under(hud, new Vector2(300, 563)).name == "SETTINGS", "the pause menu has the settings"); Fits(hud, "pause"); Shoot(hud, "Title_4_pause");
             Click(hud, new Vector2(300, 563)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && !title.IsOpen, "they open from there"); Must(sound.Music == "", "nor in the settings opened from it"); Shoot(hud, "Title_5_settings_in_game");
@@ -130,7 +136,8 @@ namespace AfterHours.Editor
             foreach (var t in hud.GetComponentsInChildren<Text>()) if (t.enabled && t.color.a > 0 && !(t.transform.parent != null && t.transform.parent.name == "LANGUAGE")) foreach (char c in t.text) if (c >= '\u0e00' && c <= '\u0e7f') Must(false, where + ": \"" + t.text + "\" is not in English");
             Note("ok    " + where + " is all in English");
         }
-        static Vector2 Line(int i) => new Vector2(300, 262 + 28 + i * 64);
+        static Vector2 Line(int i) => new Vector2(300, 262 + 26 + i * 60);
+        static Vector2 DisplayLine(int i) => new Vector2(300, 262 + 28 + i * 64);
         static void Fits(CampaignHUD hud, string where)
         {
             var all = Root(hud, "Menu screen").GetComponentsInChildren<Text>(); Must(all.Length > 2, where + " has words"); var frame = (RectTransform)Root(hud, "Menu screen");

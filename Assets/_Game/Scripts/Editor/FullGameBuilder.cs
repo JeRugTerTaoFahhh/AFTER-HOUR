@@ -78,8 +78,7 @@ namespace AfterHours.Editor
             RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.075f,.085f,.105f);RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogColor=new Color(.045f,.055f,.075f);RenderSettings.fogDensity=.012f;
             var sun=new GameObject("Moonlight").AddComponent<Light>();sun.type=LightType.Directional;sun.intensity=.13f;sun.color=new Color(.4f,.53f,.7f);sun.transform.rotation=Quaternion.Euler(40,-25,0);sun.shadows=LightShadows.None;
             string path=assetFolder+"/AfterHours_FullGame.unity";EditorSceneManager.SaveScene(scene,path);
-            var buildScenes=new List<EditorBuildSettingsScene>{new EditorBuildSettingsScene(path,true)};
-            foreach(var s in EditorBuildSettings.scenes) if(s.path!=path) buildScenes.Add(s);EditorBuildSettings.scenes=buildScenes.ToArray();
+            EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(path,true)};   // the only scene of the game (ReleaseBuild)
             AssetDatabase.SaveAssets();Selection.activeGameObject=manager;
             if(!quiet) EditorUtility.DisplayDialog("AFTER HOURS","Full campaign scene created. Press Play, then NEW GAME.\n\n2 -> 5 -> 3 -> 2 -> ending\nQ phone / Tab inventory / Esc pause\n\nFloor transitions are marked at the stairs. Layout scale is estimated; red marks are door locations only.\n\nUse AFTER HOURS > Validate Open Campaign before a Windows build.","OK");
             return path;
@@ -1328,15 +1327,6 @@ namespace AfterHours.Editor
         {
             var path=new NavMeshPath();
             if(!NavMesh.SamplePosition(from,out var start,1.5f,NavMesh.AllAreas)||!NavMesh.SamplePosition(to,out var end,1.5f,NavMesh.AllAreas)||!NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path)||path.status!=NavMeshPathStatus.PathComplete) issues.Add("Navigation route incomplete (check door carving): "+label);
-        }
-        [MenuItem("AFTER HOURS/Build Windows Prototype",false,3)]
-        public static void BuildWindows()
-        {
-            var director=Object.FindAnyObjectByType<CampaignDirector>();if(director==null){EditorUtility.DisplayDialog("Windows build","Open the generated full campaign scene first.","OK");return;}if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            string scene=director.gameObject.scene.path;if(string.IsNullOrEmpty(scene))return;
-            string folder="Builds/AfterHours_"+DateTime.Now.ToString("yyyyMMdd_HHmmss");Directory.CreateDirectory(folder);
-            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{scene},locationPathName=folder+"/AfterHours.exe",target=BuildTarget.StandaloneWindows64,options=BuildOptions.Development});
-            EditorUtility.DisplayDialog("Windows prototype",report.summary.result==BuildResult.Succeeded?"Build created: "+Path.GetFullPath(folder):"Build failed. Read the Console and Build Report.","OK");
         }
     }
 }

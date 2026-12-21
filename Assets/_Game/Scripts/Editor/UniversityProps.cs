@@ -44,7 +44,9 @@ namespace AfterHours.Editor
                 {
                     var ti=(TextureImporter)AssetImporter.GetAtPath(raw.Replace('\\','/'));
                     ti.textureType=TextureImporterType.Default;ti.sRGBTexture=true;ti.alphaSource=TextureImporterAlphaSource.FromInput;ti.alphaIsTransparency=true;
-                    ti.wrapMode=folder==DecalFolder?TextureWrapMode.Repeat:TextureWrapMode.Clamp;ti.anisoLevel=8;ti.mipmapEnabled=true;ti.npotScale=TextureImporterNPOTScale.None;
+                    ti.wrapMode=folder==DecalFolder?TextureWrapMode.Repeat:TextureWrapMode.Clamp;ti.anisoLevel=8;ti.mipmapEnabled=true;
+                    // With mipmaps only sizes that are powers of two are compressed: larger, never smaller. The phone's pictures are measured by the HUD and keep their shape.
+                    ti.npotScale=raw.Contains("Phone_")?TextureImporterNPOTScale.None:TextureImporterNPOTScale.ToLarger;
                     ti.mipMapsPreserveCoverage=raw.Contains("Cut_");ti.alphaTestReferenceValue=.35f;ti.maxTextureSize=2048;ti.textureCompression=TextureImporterCompression.CompressedHQ;ti.SaveAndReimport();
                 }
             foreach(var f in finishes)

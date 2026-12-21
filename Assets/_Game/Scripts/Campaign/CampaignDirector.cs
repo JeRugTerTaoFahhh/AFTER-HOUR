@@ -11,7 +11,7 @@ namespace AfterHours
     [DefaultExecutionOrder(-100)]
     public class CampaignDirector : MonoBehaviour
     {
-        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught, Settings, Controls }
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught, Settings, Controls, Display }
         public static CampaignDirector Instance { get; private set; }
         public SlicePlayer player;
         public SliceGhost ghost;
@@ -189,14 +189,15 @@ namespace AfterHours
         void TakeUp(CampaignDocument d) { NoteIsPaper = d == null || (d.id != "office_key" && !d.id.StartsWith("resistor_")); if (NoteIsPaper) audioDirector.PlayUI("paper"); }
         // The settings open from the title and from the pause menu, and go back to where they were opened.
         public Screen SettingsFrom { get; private set; } = Screen.Title;
-        public bool InSettings => CurrentScreen == Screen.Settings || CurrentScreen == Screen.Controls;
+        public bool InSettings => CurrentScreen == Screen.Settings || CurrentScreen == Screen.Controls || CurrentScreen == Screen.Display;
         public void OpenControls() => SetScreen(Screen.Controls);
+        public void OpenDisplay() => SetScreen(Screen.Display);
         public void SetLanguage(bool english) { Lang.English = english; UIChanged?.Invoke(); }
         public void OpenSettings() { if (!InSettings) SettingsFrom = CurrentScreen == Screen.Title ? Screen.Title : Screen.Pause; SetScreen(Screen.Settings); }
         public void ClosePanel()
         {
             bool fromNote = CurrentScreen == Screen.Note; audioDirector.PlayUI(fromNote && NoteIsPaper ? "paper" : CurrentScreen == Screen.Phone ? "key_press" : "ui_back");
-            if (CurrentScreen == Screen.Controls) { PlayerPrefs.Save(); SetScreen(Screen.Settings); return; }
+            if (CurrentScreen == Screen.Controls || CurrentScreen == Screen.Display) { PlayerPrefs.Save(); SetScreen(Screen.Settings); return; }
             if (CurrentScreen == Screen.Settings) { PlayerPrefs.Save(); SetScreen(SettingsFrom); return; }
             SetScreen(Screen.Game);
             if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }

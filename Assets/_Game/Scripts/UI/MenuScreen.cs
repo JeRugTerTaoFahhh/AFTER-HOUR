@@ -25,7 +25,7 @@ namespace AfterHours
         CampaignDirector game; RectTransform frame, root; Image rule, voice, limit; ThaiText ear; bool english; Act? asked; int askedAt; int chosen; float step, size; Screen shown;
 
         public bool IsOpen => root != null;
-        public static bool Handles(Screen s) => s == Screen.Pause || s == Screen.Settings || s == Screen.Controls || s == Screen.Dead || s == Screen.Credits || s == Screen.Inventory;
+        public static bool Handles(Screen s) => s == Screen.Pause || s == Screen.Settings || s == Screen.Controls || s == Screen.Display || s == Screen.Dead || s == Screen.Credits || s == Screen.Inventory;
         public void Init(CampaignDirector director, RectTransform canvasFrame) { game = director; frame = canvasFrame; }
         void OnDestroy() => Close();
         public void Close() { StopAsking(); if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = true; if (root != null) { root.gameObject.SetActive(false); Destroy(root.gameObject); } root = null; shown = Screen.Game; rows.Clear(); rule = voice = limit = null; ear = null; }
@@ -34,7 +34,7 @@ namespace AfterHours
         {
             if (IsOpen && shown == screen && english == Lang.English) { Refresh(); return; }
             // Back from the settings or the keys: on the line that opened them. In another language: on the same line.
-            int start = IsOpen && shown == screen ? chosen : (shown == Screen.Settings && screen == Screen.Pause) || (shown == Screen.Controls && screen == Screen.Settings) ? 1 : 0; english = Lang.English;
+            int start = IsOpen && shown == screen ? chosen : (shown == Screen.Settings && screen == Screen.Pause) || (shown == Screen.Controls && screen == Screen.Settings) ? 1 : shown == Screen.Display && screen == Screen.Settings ? 2 : 0; english = Lang.English;
             Close(); shown = screen; root = TitleScreen.Box(frame, "Menu screen", new Rect(0, 0, 1920, 1080));
             float dark = screen == Screen.Credits ? 1 : screen == Screen.Dead ? .93f : game.InSettings && game.SettingsFrom == Screen.Title ? .74f : .84f;
             TitleScreen.Solid(root, "Backdrop", new Rect(-2000, -1000, 5920, 3080), new Color(.006f, .009f, .009f, dark)).raycastTarget = true;
@@ -64,11 +64,18 @@ namespace AfterHours
                     { var a = act; Choice(act.ToString(), words, "ui_press", () => asked == a ? Lang.T("กดปุ่มที่ต้องการ", "Press a key") : Keys.Name(a), () => Ask(a)); }
                     Line("RESET", Lang.T("คืนค่าเดิมทั้งหมด", "Reset all"), "ui_toggle", () => Keys.Reset()); Line("BACK", Lang.T("กลับ", "Back"), null, () => game.ClosePanel());
                     Small(Lang.T("ปุ่มที่ใช้อยู่แล้วจะสลับที่กัน      Esc ยกเลิก", "A key already in use changes places      Esc cancels"), 1012); break;
+                case Screen.Display:
+                    Heading(Lang.T("จอภาพ", "Display")); Rows(262, 64, 32);
+                    Step("WINDOW", Lang.T("แบบจอ", "Window"), () => ScreenSettings.WindowWords, by => ScreenSettings.FlipWindow());
+                    Step("RESOLUTION", Lang.T("ความละเอียด", "Resolution"), () => ScreenSettings.SizeWords, ScreenSettings.StepSize);
+                    Step("FRAME RATE", Lang.T("เฟรมเรต", "Frame rate"), () => ScreenSettings.FrameWords, ScreenSettings.StepFrames);
+                    Line("BACK", Lang.T("กลับ", "Back"), null, () => game.ClosePanel()); break;
                 case Screen.Settings:
-                    Heading(Lang.T("ตั้งค่า", "Settings")); Rows(262, 64, 32);
+                    Heading(Lang.T("ตั้งค่า", "Settings")); Rows(262, 60, 32);
                     Choice("LANGUAGE", "ภาษา / Language", "ui_toggle", () => Lang.T("ไทย", "English"), () => game.SetLanguage(!Lang.English));
                     Line("CONTROLS", Lang.T("ปุ่มควบคุม", "Controls"), "ui_press", () => game.OpenControls());
-                    Switch("MICROPHONE", Lang.T("ไมโครโฟน", "Microphone"), () => game.microphone.Wanted, () => game.microphone.Toggle()); Ear(rows[2].y);
+                    Line("DISPLAY", Lang.T("จอภาพ", "Display"), "ui_press", () => game.OpenDisplay());
+                    Switch("MICROPHONE", Lang.T("ไมโครโฟน", "Microphone"), () => game.microphone.Wanted, () => game.microphone.Toggle()); Ear(rows[3].y);
                     Slide("MIC SENSITIVITY", Lang.T("ความไวไมโครโฟน", "Microphone sensitivity"), .25f, 4, () => game.microphone.sensitivity, v => game.SetMicSensitivity(v));
                     Slide("MASTER VOLUME", Lang.T("เสียงทั้งหมด", "Master volume"), 0, 1, () => game.MasterVolume, v => game.SetVolume(v));
                     Slide("SFX", Lang.T("เสียงเอฟเฟกต์", "Effects"), 0, 1, () => audio.sfxVolume, v => audio.SetBusVolumes(v, audio.ambienceVolume, audio.ghostVolume));
@@ -104,13 +111,18 @@ namespace AfterHours
         Button Line(string name, string words, string cue, Action act) { var r = Add(name, words); r.cue = cue; r.press = act; return r.button; }
         void Switch(string name, string words, Func<bool> on, Action flip)
         {
-            var r = Choice(name, words, "ui_toggle", () => on() ? Lang.T("เปิด", "On") : Lang.T("ปิด", "Off"), flip);
-            On(r.button.gameObject, EventTriggerType.Move, e => { var d = ((AxisEventData)e).moveDir; if (d == MoveDirection.Left || d == MoveDirection.Right) r.button.onClick.Invoke(); });
+            Step(name, words, () => on() ? Lang.T("เปิด", "On") : Lang.T("ปิด", "Off"), by => flip());
+        }
+        // One of a few values: a press or right goes to the next, left to the one before.
+        void Step(string name, string words, Func<string> says, Action<int> go)
+        {
+            var r = Choice(name, words, "ui_toggle", says, () => go(1));
+            On(r.button.gameObject, EventTriggerType.Move, e => { var d = ((AxisEventData)e).moveDir; if (d == MoveDirection.Right) r.button.onClick.Invoke(); else if (d == MoveDirection.Left) { game.audioDirector.PlayUI(r.cue); go(-1); Refresh(); } });
         }
         Row Choice(string name, string words, string cue, Func<string> says, Action press)
         {
             var r = Add(name, words); r.cue = cue; r.press = press; r.says = says;
-            r.value = TitleScreen.Words(r.button.transform, "Value", new Rect(ValueX, 0, 200, step - 8), (int)size, Quiet, "", UiFonts.Heavy); return r;
+            r.value = TitleScreen.Words(r.button.transform, "Value", new Rect(ValueX, 0, 290, step - 8), (int)size, Quiet, "", UiFonts.Heavy); return r;
         }
         // A key is waited for: the next one pressed is taken, Esc or a click leaves things as they were. Meanwhile keys must not move the menu.
         void Ask(Act a) { asked = a; askedAt = Time.frameCount; Keys.Listening = true; if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false; }
