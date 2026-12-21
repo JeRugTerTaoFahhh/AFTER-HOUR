@@ -335,7 +335,7 @@ namespace AfterHours
             if (Stage == CampaignStage.Records)
             {
                 Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;
-                NoteBody += "\n\nมีกุญแจชั้น 3 หนีบติดมากับแฟ้ม ตอนนี้อยู่ในมือคุณแล้ว และมีเสียงฝีเท้ากำลังเดินมาทางนี้";
+                NoteBody += "\n\nมีกุญแจชั้น 3 หนีบไว้กับแฟ้ม";
             }
             SetScreen(Screen.Note);
         }

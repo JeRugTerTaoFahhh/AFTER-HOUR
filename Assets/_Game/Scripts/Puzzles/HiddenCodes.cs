@@ -70,7 +70,7 @@ namespace AfterHours
                 if (changed) r.sharedMaterials = all;
             }
         }
-        // The description names the colour too, for players who cannot tell some of them apart.
+        // The description names the colour too (not its place or number), for players who cannot tell some of them apart.
         public string Fill(string id, string body) => id != null && id.StartsWith("resistor_") ? body.Replace("{สี}", Names[Key[id[9] - '1'] - '0']) : body;
         public static int Found(HashSet<string> collected) { int n = 0; for (int i = 1; i <= 3; i++) if (collected.Contains("resistor_" + i)) n++; return n; }
     }

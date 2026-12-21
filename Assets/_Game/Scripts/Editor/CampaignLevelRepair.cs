@@ -201,7 +201,7 @@ namespace AfterHours.Editor
             if (note == null || !note.body.Contains(KeyClue)) throw new InvalidOperationException("Research notice does not point to the key cabinet.");
             current.changes.Add("Office key hangs in the wall key cabinet outside the F5 office, behind a 3-digit lock (code from three resistors, HiddenCodes); pickup needs the cabinet open and the research notice read.");
         }
-        public const string KeyClue = "กุญแจสำรองของห้องภาควิชาฯ อยู่ในตู้กุญแจสีเทาข้างประตูห้อง งานอาคารสถานที่เปลี่ยนรหัสตู้แล้ว ให้ดูรายละเอียดที่ทะเบียนยืมคืนกุญแจ|ซึ่งแขวนไว้ข้างตู้";
+        public const string KeyClue = "กุญแจสำรองของห้องภาควิชาฯ อยู่ในตู้กุญแจสีเทาข้างประตูห้อง งานอาคารฯ เปลี่ยนรหัสตู้แล้ว รายละเอียดดูที่ทะเบียนยืม-คืนกุญแจ";
         static bool Structural(Transform t)
         {
             string n = t.name.ToLowerInvariant();
