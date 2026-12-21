@@ -17,7 +17,7 @@ namespace AfterHours
         [Tooltip("Never by itself: HorrorEventManager or another thing starts it.")] public bool onCue;
         public float warning = .5f, wobble = 1.3f;
         [Tooltip("Heard behind the player: after the first sound it waits up to this long for them to turn round.")] public float patience;
-        public string creak = "chair", hit = "body_fall", caption;
+        public string creak = "chair", hit = "body_fall";
         public float loud = .7f;   // of the crash that goes through the player; 0 for the small things
         public Vector3 push, spin;
         [Tooltip("Stands on the ground and is tipped over its edge by 'spin', instead of thrown.")] public bool topple;
@@ -101,7 +101,6 @@ namespace AfterHours
             float speed = c.relativeVelocity.magnitude; if (silent || !Falling || speed < .7f || Time.time - struck < .07f) return;
             var audio = CampaignDirector.Instance.audioDirector;
             if (struck < 0 && loud > 0) audio.PlayScare("impact", loud, false);
-            if (struck < 0 && !string.IsNullOrEmpty(caption)) CampaignDirector.Instance.Caption(caption);
             struck = Time.time; audio.PlayAt(hit, c.GetContact(0).point, Mathf.Clamp01(.25f + speed / 5), 32);
         }
     }

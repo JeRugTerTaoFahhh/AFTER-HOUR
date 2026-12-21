@@ -74,11 +74,11 @@ namespace AfterHours
             var k = Keyboard.current;
             if (k != null)
             {
-                var keys = new Vector2((k.rightArrowKey.isPressed || k.dKey.isPressed ? 1 : 0) - (k.leftArrowKey.isPressed || k.aKey.isPressed ? 1 : 0),
-                                       (k.upArrowKey.isPressed || k.wKey.isPressed ? 1 : 0) - (k.downArrowKey.isPressed || k.sKey.isPressed ? 1 : 0));
+                var keys = new Vector2((k.rightArrowKey.isPressed || Keys.Held(Act.Right) ? 1 : 0) - (k.leftArrowKey.isPressed || Keys.Held(Act.Left) ? 1 : 0),
+                                       (k.upArrowKey.isPressed || Keys.Held(Act.Forward) ? 1 : 0) - (k.downArrowKey.isPressed || Keys.Held(Act.Back) ? 1 : 0));
                 if (keys != Vector2.zero) Turn(keys * (300 * dt));
-                if (k.fKey.wasPressedThisFrame) Flip();
-                if (k.rKey.wasPressedThisFrame) ResetView();
+                if (Keys.Pressed(Act.Torch)) Flip();
+                if (k.rKey.wasPressedThisFrame && !Keys.Taken(Key.R)) ResetView();   // unless the player gave R something else to do
             }
             float blend = 1 - Mathf.Exp(-14 * dt);
             shown = Quaternion.Slerp(shown, target, blend); shownDistance = Mathf.Lerp(shownDistance, distance, blend);

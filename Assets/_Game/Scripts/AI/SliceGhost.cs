@@ -57,7 +57,7 @@ namespace AfterHours
             player=SliceSession.Instance!=null?SliceSession.Instance.player:null;
             if(player==null||inspection==null||departure==null) return false;
             officePoint=inspection; departurePoint=departure; patrolPoints=route??Array.Empty<Transform>();
-            if(!NavMesh.SamplePosition(spawn,out var hit,1.5f,agent.areaMask)) { CampaignDirector.Instance?.Notify("Ghost spawn has no navigation surface. Rebuild the scene NavMesh."); return false; }
+            if(!NavMesh.SamplePosition(spawn,out var hit,1.5f,agent.areaMask)) { Debug.LogWarning("Ghost spawn has no navigation surface. Rebuild the scene NavMesh.", this); return false; }
             if (!agent.Warp(hit.position) || !agent.isOnNavMesh) return false; agent.isStopped=false; agent.speed=patrolSpeed;
             stops.Clear(); foreach(var p in patrolPoints) if(p!=null) stops.Add(p.position);
             once=false; lastStops=null; pause=0; looks=0;
@@ -187,7 +187,7 @@ namespace AfterHours
             else if ((DynamicPatrol || once) && State == Mode.Patrol && blockedChecks >= 3) { blockedChecks = 0; NextStop(); }
             else Destination(requested);
             if (blockedChecks == 10 && OfficeEncounter)
-                CampaignDirector.Instance.Notify("The professor's route is obstructed. Pause, return to the title and continue from the checkpoint.", 8);
+                CampaignDirector.Instance.Warn(Lang.T("เกมติดขัด กด Esc กลับหน้าแรก แล้วเล่นต่อจากจุดบันทึก", "Something is stuck. Press Esc, go back to the title and continue from the checkpoint."), 8);
         }
         public void Investigate(Vector3 position) { if(State==Mode.Dormant) return; StopChecking(); lastKnown=position; Change(Mode.Search); Destination(position); }
         public void Route(System.Collections.Generic.IEnumerable<Vector3> points) { stops.Clear(); stops.AddRange(points); patrol=0; }

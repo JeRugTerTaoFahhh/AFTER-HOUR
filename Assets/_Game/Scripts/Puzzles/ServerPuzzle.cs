@@ -7,7 +7,7 @@ namespace AfterHours
     // The server repair: the building runs on a UPS that gives ten amps. Shut off what nobody needs, so that the four breakers on
     // the technician's note can be on together, then press the green button. One of the things to shut off is the light in the room.
     // With power, the network cabinet asks for its administrator's code: three digits, one blinked on each floor (HiddenCodes).
-    // PuzzleScreens draws it. Feedback is read on screen in Thai; keep line breaks by hand (ThaiText does not wrap).
+    // PuzzleScreens draws it. Keep the line breaks of its feedback by hand (ThaiText does not wrap; about 38 letters).
     public class ServerPuzzle : MonoBehaviour
     {
         public const float BootTime = 2.6f;
@@ -24,8 +24,10 @@ namespace AfterHours
         public string Typed { get; private set; } = "";
         public bool Refused { get; private set; }
         public event Action ProgressChanged;
-        public string Feedback { get; private set; } = Start0;
-        const string Start0 = "เน็ตล่มเพราะอุปกรณ์เครือข่ายไม่มีไฟ\nเปิด 4 ตัวตามกระดาษโน้ตให้ครบ", Done = "เครือข่ายกลับมาแล้ว";
+        public string Feedback => Lang.T(said);
+        (string, string) said = Start0;
+        static readonly (string, string) Start0 = ("เน็ตล่มเพราะอุปกรณ์เครือข่ายไม่มีไฟ\nเปิด 4 ตัวตามกระดาษโน้ตให้ครบ", "The network equipment has no power.\nSwitch on the four on the note: fibre,\nrouter, rack fan and main switch."),
+            Done = ("เครือข่ายกลับมาแล้ว", "The network is back"), Ready = ("ครบทั้ง 4 ตัวแล้ว\nกดปุ่มเขียวเพื่อเริ่มระบบ", "All four are on.\nPress the green button to start.");
         float boot = -1;
         readonly System.Collections.Generic.List<Light> dark = new System.Collections.Generic.List<Light>();
 
@@ -33,37 +35,37 @@ namespace AfterHours
         public void Toggle(int i)
         {
             if (Solved || Booting || i < 0 || i >= RecoveryRules.Count) return;
-            string name = RecoveryRules.Names[i]; int amps = RecoveryRules.Amps[i]; bool needed = RecoveryRules.On(RecoveryRules.Needed, i); Tripped = -1;
+            string name = RecoveryRules.Names[i], en = RecoveryRules.English[i]; int amps = RecoveryRules.Amps[i]; bool needed = RecoveryRules.On(RecoveryRules.Needed, i); Tripped = -1;
             if (On(i))
             {
                 Data.breakers &= ~(1 << i); Sound("click"); if (needed) { Asking = false; Typed = ""; }
-                Feedback = needed ? "ปิด" + name + "แล้ว\nแต่ตัวนี้อยู่ในกระดาษโน้ต ต้องเปิดไว้" : "ปิด" + name + "แล้ว\nตอนนี้เหลือไฟให้ใช้อีก " + (RecoveryRules.Capacity - Load) + " แอมป์";
+                said = needed ? ("ปิด" + name + "แล้ว\nแต่ตัวนี้อยู่ในกระดาษโน้ต ต้องเปิดไว้", en + ": off.\nBut it is on the note and must stay on.") : ("ปิด" + name + "แล้ว\nตอนนี้เหลือไฟให้ใช้อีก " + (RecoveryRules.Capacity - Load) + " แอมป์", en + ": off.\n" + (RecoveryRules.Capacity - Load) + " amps left to use.");
                 if (i == RecoveryRules.RoomLight) { ShowRoomLight(); StartCoroutine(InTheDark()); }
             }
             else if (Load + amps > RecoveryRules.Capacity)
             {
                 // It will not hold: the lever jumps up, the needle hits the red and everything snaps back.
                 int left = RecoveryRules.Capacity - Load; Tripped = i; TrippedAt = Time.unscaledTime; Data.trips++; Sound("knock");
-                Feedback = "ไฟเกิน! " + name + "ใช้ " + amps + " แอมป์ " + (left > 0 ? "แต่เหลือแค่ " + left : "แต่ไม่เหลือไฟแล้ว") + "\nต้องปิดตัวที่ไม่อยู่ในโน้ตก่อน";
+                said = ("ไฟเกิน! " + name + "ใช้ " + amps + " แอมป์ " + (left > 0 ? "แต่เหลือแค่ " + left : "แต่ไม่เหลือไฟแล้ว") + "\nต้องปิดตัวที่ไม่อยู่ในโน้ตก่อน", "Overload! " + en + " needs " + amps + " A\n" + (left > 0 ? "and only " + left + " A are left." : "and nothing is left.") + "\nSwitch off what is not on the note.");
             }
             else
             {
                 Data.breakers |= 1 << i; Sound("click"); if (i == RecoveryRules.RoomLight) ShowRoomLight();
-                Feedback = Complete ? "ครบทั้ง 4 ตัวแล้ว\nกดปุ่มเขียวเพื่อเริ่มระบบ" : needed ? name + "ติดแล้ว\nยังขาด " + Missing() : name + "ติดแล้ว\nแต่ตัวนี้ไม่อยู่ในกระดาษโน้ต เปลืองไฟเปล่า";
+                said = Complete ? Ready : needed ? (name + "ติดแล้ว\nยังขาด " + Missing(RecoveryRules.Names), en + ": on. Still missing:\n" + Missing(RecoveryRules.English)) : (name + "ติดแล้ว\nแต่ตัวนี้ไม่อยู่ในกระดาษโน้ต เปลืองไฟเปล่า", en + ": on.\nIt is not on the note: wasted power.");
             }
             Changed();
         }
-        string Missing()
+        string Missing(string[] names)
         {
-            string s = ""; for (int i = 0; i < RecoveryRules.Count; i++) if (RecoveryRules.On(RecoveryRules.Needed, i) && !On(i)) s += (s == "" ? "" : "  ") + RecoveryRules.Names[i]; return s;
+            string s = ""; for (int i = 0; i < RecoveryRules.Count; i++) if (RecoveryRules.On(RecoveryRules.Needed, i) && !On(i)) s += (s == "" ? "" : "  ") + names[i]; return s;
         }
         // The green button.
         public bool Press()
         {
             if (Solved || Booting) return true;
             Sound("panel_start"); Tripped = -1;
-            if (!Complete) { Feedback = "เริ่มระบบไม่ได้\nยังขาด " + Missing(); Changed(); return false; }
-            if (!Asking) { Asking = true; Typed = ""; Refused = false; CampaignDirector.Instance.Collected.Add("pin_asked"); Feedback = "ไฟมาแล้ว แต่ตู้ขอรหัสผู้ดูแล 3 หลัก"; Changed(); }
+            if (!Complete) { said = ("เริ่มระบบไม่ได้\nยังขาด " + Missing(RecoveryRules.Names), "Cannot start. Still missing:\n" + Missing(RecoveryRules.English)); Changed(); return false; }
+            if (!Asking) { Asking = true; Typed = ""; Refused = false; CampaignDirector.Instance.Collected.Add("pin_asked"); said = ("ไฟมาแล้ว แต่ตู้ขอรหัสผู้ดูแล 3 หลัก", "Power is on. The cabinet wants a code."); Changed(); }
             return false;
         }
         public void Type(int digit)
@@ -72,14 +74,14 @@ namespace AfterHours
             Refused = false; Typed += digit; Sound("key_press");
             if (Typed.Length < 3) { ProgressChanged?.Invoke(); return; }
             var game = CampaignDirector.Instance;
-            if (Typed == game.codes.Pin) { Asking = false; boot = 0; Feedback = "กำลังเริ่มระบบ"; Sound("fan"); ProgressChanged?.Invoke(); return; }
+            if (Typed == game.codes.Pin) { Asking = false; boot = 0; said = ("กำลังเริ่มระบบ", "Starting"); Sound("fan"); ProgressChanged?.Invoke(); return; }
             // A wrong code beeps, and somebody hears it.
-            Typed = ""; Refused = true; Sound("knock"); Feedback = "รหัสผิด"; game.GetComponent<GhostEncounterDirector>()?.Attract(20); ProgressChanged?.Invoke();
+            Typed = ""; Refused = true; Sound("knock"); said = ("รหัสผิด", "Wrong code"); game.GetComponent<GhostEncounterDirector>()?.Attract(20); ProgressChanged?.Invoke();
         }
         public void Erase() { if (Asking && Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); Sound("key_press"); ProgressChanged?.Invoke(); } }
         void Finish()
         {
-            boot = -1; Data.stage = RecoveryRules.Solved; Feedback = Done; CampaignDirector.Instance.NetworkRestored(); Changed();
+            boot = -1; Data.stage = RecoveryRules.Solved; said = Done; CampaignDirector.Instance.NetworkRestored(); Changed();
         }
         IEnumerator InTheDark()
         {
@@ -102,7 +104,7 @@ namespace AfterHours
             Data = RecoveryRules.Valid(saved) ? new RecoverySnapshot { stage = saved.stage, breakers = saved.breakers, trips = saved.trips } : new RecoverySnapshot();
             if (!solved && Data.stage != RecoveryRules.Solved) Data.stage = 0;
             else { Data.stage = RecoveryRules.Solved; Data.breakers = RecoveryRules.Needed; }
-            boot = -1; Tripped = -1; Asking = Refused = false; Typed = ""; Feedback = Solved ? Done : Complete ? "ครบทั้ง 4 ตัวแล้ว\nกดปุ่มเขียวเพื่อเริ่มระบบ" : Start0;
+            boot = -1; Tripped = -1; Asking = Refused = false; Typed = ""; said = Solved ? Done : Complete ? Ready : Start0;
             ShowRoomLight(); ProgressChanged?.Invoke();
         }
         void Changed() { ProgressChanged?.Invoke(); CampaignDirector.Instance?.SaveCheckpoint(); }

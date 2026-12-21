@@ -165,7 +165,7 @@ namespace AfterHours
             if(game!=null)
             {
                 var screen=game.CurrentScreen;
-                if(screen==CampaignDirector.Screen.Title||(screen==CampaignDirector.Screen.Settings&&game.SettingsFrom==CampaignDirector.Screen.Title)) want="music_title";
+                if(screen==CampaignDirector.Screen.Title||(game.InSettings&&game.SettingsFrom==CampaignDirector.Screen.Title)) want="music_title";
                 else if(screen==CampaignDirector.Screen.Credits||(screen==CampaignDirector.Screen.Ending&&game.Scenes.Afterwards)) want="music_ending";
             }
             if(Music!=want)

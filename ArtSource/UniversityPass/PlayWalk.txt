@@ -12,4 +12,4 @@ Physical landing F3
 Network Recovery
 Physical landing F2
 CREDITS PASS
-Editor frame ms median=0.4522038 p95=0.6421981 draws=0
+Editor frame ms median=0.7741001 p95=1.3339 draws=0

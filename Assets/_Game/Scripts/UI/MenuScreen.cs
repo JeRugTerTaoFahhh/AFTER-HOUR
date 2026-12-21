@@ -2,12 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using Screen = AfterHours.CampaignDirector.Screen;
 
 namespace AfterHours
 {
-    // Paused, settings, the inventory, caught and the credits: the same menu as on the title, a big word and plain lines over the darkened picture, no
+    // Paused, settings, the keys, the page behind Tab (what to do, what is carried, papers), caught and the credits: the same menu as on the title, a big word and plain lines over the darkened picture, no
     // boxes. The pointer and the keyboard move one choice (up/down, Enter; left/right moves a slider). The microphone is switched here
     // and nowhere else. Runs on unscaled time.
     public sealed class MenuScreen : MonoBehaviour
@@ -21,58 +22,67 @@ namespace AfterHours
             public Func<float> get; public Action<float> set; public float min, max; public RectTransform knob, fill;
         }
         readonly List<Row> rows = new List<Row>();
-        CampaignDirector game; RectTransform frame, root; Image rule, voice, limit; ThaiText ear; int chosen; float step, size; Screen shown;
+        CampaignDirector game; RectTransform frame, root; Image rule, voice, limit; ThaiText ear; bool english; Act? asked; int askedAt; int chosen; float step, size; Screen shown;
 
         public bool IsOpen => root != null;
-        public static bool Handles(Screen s) => s == Screen.Pause || s == Screen.Settings || s == Screen.Dead || s == Screen.Credits || s == Screen.Inventory;
+        public static bool Handles(Screen s) => s == Screen.Pause || s == Screen.Settings || s == Screen.Controls || s == Screen.Dead || s == Screen.Credits || s == Screen.Inventory;
         public void Init(CampaignDirector director, RectTransform canvasFrame) { game = director; frame = canvasFrame; }
         void OnDestroy() => Close();
-        public void Close() { if (root != null) { root.gameObject.SetActive(false); Destroy(root.gameObject); } root = null; shown = Screen.Game; rows.Clear(); rule = voice = limit = null; ear = null; }
+        public void Close() { StopAsking(); if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = true; if (root != null) { root.gameObject.SetActive(false); Destroy(root.gameObject); } root = null; shown = Screen.Game; rows.Clear(); rule = voice = limit = null; ear = null; }
 
         public void Open(Screen screen)
         {
-            if (IsOpen && shown == screen) { Refresh(); return; }
-            int start = shown == Screen.Settings && screen == Screen.Pause ? 1 : 0;   // back from the settings: on the line that opened them
+            if (IsOpen && shown == screen && english == Lang.English) { Refresh(); return; }
+            // Back from the settings or the keys: on the line that opened them. In another language: on the same line.
+            int start = IsOpen && shown == screen ? chosen : (shown == Screen.Settings && screen == Screen.Pause) || (shown == Screen.Controls && screen == Screen.Settings) ? 1 : 0; english = Lang.English;
             Close(); shown = screen; root = TitleScreen.Box(frame, "Menu screen", new Rect(0, 0, 1920, 1080));
-            float dark = screen == Screen.Credits ? 1 : screen == Screen.Dead ? .93f : screen == Screen.Settings && game.SettingsFrom == Screen.Title ? .74f : .84f;
+            float dark = screen == Screen.Credits ? 1 : screen == Screen.Dead ? .93f : game.InSettings && game.SettingsFrom == Screen.Title ? .74f : .84f;
             TitleScreen.Solid(root, "Backdrop", new Rect(-2000, -1000, 5920, 3080), new Color(.006f, .009f, .009f, dark)).raycastTarget = true;
             rule = TitleScreen.Solid(root, "Chosen", new Rect(Left, 0, 30, 3), Ink);
             var audio = game.audioDirector;
             switch (screen)
             {
                 case Screen.Pause:
-                    Heading("หยุดเกม"); Rows(452, 78, 36);
-                    Line("RESUME", "เล่นต่อ", null, () => game.ClosePanel()); Line("SETTINGS", "ตั้งค่า", "ui_press", () => game.OpenSettings()); Line("TITLE", "กลับหน้าแรก", "ui_press", () => game.ToTitle());
-                    Small("ความคืบหน้าหลังจุดบันทึกล่าสุดจะหายไปเมื่อกลับหน้าแรก", 962); break;
+                    Heading(Lang.T("หยุดเกม", "Paused")); Rows(452, 78, 36);
+                    Line("RESUME", Lang.T("เล่นต่อ", "Resume"), null, () => game.ClosePanel()); Line("SETTINGS", Lang.T("ตั้งค่า", "Settings"), "ui_press", () => game.OpenSettings()); Line("TITLE", Lang.T("กลับหน้าแรก", "Back to title"), "ui_press", () => game.ToTitle());
+                    Small(Lang.T("ความคืบหน้าหลังจุดบันทึกล่าสุดจะหายไปเมื่อกลับหน้าแรก", "Anything after the last checkpoint is lost when you go back to the title"), 962); break;
                 case Screen.Dead:
-                    Heading("เขาหาคุณเจอ"); Rows(452, 78, 36);
-                    Line("RETRY", "เล่นต่อจากจุดบันทึก  [R]", "ui_press", () => game.RestartCheckpoint()).interactable = game.HasCheckpoint;
-                    Line("NEW GAME", "เริ่มเกมใหม่", "ui_start", () => game.NewRun()); Line("TITLE", "กลับหน้าแรก", "ui_press", () => game.ToTitle()); if (!game.HasCheckpoint) start = 1; break;
+                    Heading(Lang.T("เขาหาคุณเจอ", "He found you")); Rows(452, 78, 36);
+                    Line("RETRY", Lang.T("เล่นต่อจากจุดบันทึก", "Continue from checkpoint") + "  [R]", "ui_press", () => game.RestartCheckpoint()).interactable = game.HasCheckpoint;
+                    Line("NEW GAME", Lang.T("เริ่มเกมใหม่", "New game"), "ui_start", () => game.NewRun()); Line("TITLE", Lang.T("กลับหน้าแรก", "Back to title"), "ui_press", () => game.ToTitle()); if (!game.HasCheckpoint) start = 1; break;
                 case Screen.Inventory:
-                    Heading("ของที่มี"); var things = new List<string>(); foreach (var id in game.Inventory) things.Add(id == "phone" ? "โทรศัพท์" : id == "office_key" ? "กุญแจห้องภาควิชา" : id == "floor3_key" ? "กุญแจชั้น 3" : id);
-                    Small(things.Count == 0 ? "ยังไม่มีอะไรติดตัว" : string.Join("      ", things), 214);
+                    Heading(Lang.T("ภารกิจ", "Task")); TitleScreen.Words(root, "Task", new Rect(Left + 6, 220, 1600, 70), 46, Ink, game.Task, UiFonts.Heavy); var things = new List<string>(); foreach (var id in game.Inventory) things.Add(id == "phone" ? Lang.T("โทรศัพท์", "Phone") : id == "office_key" ? Lang.T("กุญแจห้องภาควิชา", "Department office key") : id == "floor3_key" ? Lang.T("กุญแจชั้น 3", "Floor 3 key") : id);
+                    Small(things.Count == 0 ? Lang.T("ยังไม่มีอะไรติดตัว", "Nothing carried yet") : Lang.T("ของที่มี", "Carrying") + "      " + string.Join("      ", things), 312);
                     var papers = new List<CampaignDocument>(); if (game.documents != null) foreach (var d in game.documents) if (d != null && game.Collected.Contains(d.id)) papers.Add(d);
-                    float apart = Mathf.Clamp(720f / (papers.Count + 1), 38, 60); Rows(290, apart, apart > 50 ? 30 : 24);
-                    foreach (var d in papers) { var paper = d; Line(paper.id, paper.title, null, () => game.OpenJournal(paper)); }
-                    Line("BACK", "กลับ", null, () => game.ClosePanel()); break;
+                    float apart = Mathf.Clamp(650f / (papers.Count + 1), 38, 60); Rows(384, apart, apart > 50 ? 30 : 24);
+                    foreach (var d in papers) { var paper = d; Line(paper.id, paper.Title, null, () => game.OpenJournal(paper)); }
+                    Line("BACK", Lang.T("กลับ", "Back"), null, () => game.ClosePanel()); break;
+                case Screen.Controls:
+                    Heading(Lang.T("ปุ่มควบคุม", "Controls")); Rows(246, 57, 30);
+                    foreach (var (act, words) in new[] { (Act.Forward, Lang.T("เดินหน้า", "Forward")), (Act.Back, Lang.T("ถอยหลัง", "Back")), (Act.Left, Lang.T("เดินซ้าย", "Left")), (Act.Right, Lang.T("เดินขวา", "Right")), (Act.Run, Lang.T("วิ่ง", "Run")), (Act.Crouch, Lang.T("ย่อตัว", "Crouch")),
+                        (Act.Interact, Lang.T("ใช้ หยิบ อ่าน", "Use, take, read")), (Act.Torch, Lang.T("ไฟฉาย", "Torch")), (Act.Phone, Lang.T("โทรศัพท์", "Phone")), (Act.Tasks, Lang.T("ภารกิจและของที่มี", "Task and things")), (Act.Noise, Lang.T("ส่งเสียง", "Make a noise")) })
+                    { var a = act; Choice(act.ToString(), words, "ui_press", () => asked == a ? Lang.T("กดปุ่มที่ต้องการ", "Press a key") : Keys.Name(a), () => Ask(a)); }
+                    Line("RESET", Lang.T("คืนค่าเดิมทั้งหมด", "Reset all"), "ui_toggle", () => Keys.Reset()); Line("BACK", Lang.T("กลับ", "Back"), null, () => game.ClosePanel());
+                    Small(Lang.T("ปุ่มที่ใช้อยู่แล้วจะสลับที่กัน      Esc ยกเลิก", "A key already in use changes places      Esc cancels"), 1012); break;
                 case Screen.Settings:
-                    Heading("ตั้งค่า"); Rows(262, 64, 32);
-                    Switch("MICROPHONE", "ไมโครโฟน", () => game.microphone.Wanted, () => game.microphone.Toggle()); Ear(rows[0].y);
-                    Slide("MIC SENSITIVITY", "ความไวไมโครโฟน", .25f, 4, () => game.microphone.sensitivity, v => game.SetMicSensitivity(v));
-                    Slide("MASTER VOLUME", "เสียงทั้งหมด", 0, 1, () => game.MasterVolume, v => game.SetVolume(v));
-                    Slide("SFX", "เสียงเอฟเฟกต์", 0, 1, () => audio.sfxVolume, v => audio.SetBusVolumes(v, audio.ambienceVolume, audio.ghostVolume));
-                    Slide("AMBIENCE", "เสียงบรรยากาศ", 0, 1, () => audio.ambienceVolume, v => audio.SetBusVolumes(audio.sfxVolume, v, audio.ghostVolume));
-                    Slide("GHOST", "เสียงผี", 0, 1, () => audio.ghostVolume, v => audio.SetBusVolumes(audio.sfxVolume, audio.ambienceVolume, v));
-                    Slide("MOUSE SENSITIVITY", "ความไวเมาส์", .03f, .3f, () => game.player.sensitivity, v => game.SetMouseSensitivity(v));
-                    Switch("REDUCED FLASHING", "ลดแสงกะพริบ", () => game.ReducedFlashing, () => game.SetAccessibility(!game.ReducedFlashing, game.Subtitles));
-                    Switch("SUBTITLES", "คำบรรยายเสียง", () => game.Subtitles, () => game.SetAccessibility(game.ReducedFlashing, !game.Subtitles));
-                    Line("BACK", "กลับ", null, () => game.ClosePanel()); break;
+                    Heading(Lang.T("ตั้งค่า", "Settings")); Rows(262, 64, 32);
+                    Choice("LANGUAGE", "ภาษา / Language", "ui_toggle", () => Lang.T("ไทย", "English"), () => game.SetLanguage(!Lang.English));
+                    Line("CONTROLS", Lang.T("ปุ่มควบคุม", "Controls"), "ui_press", () => game.OpenControls());
+                    Switch("MICROPHONE", Lang.T("ไมโครโฟน", "Microphone"), () => game.microphone.Wanted, () => game.microphone.Toggle()); Ear(rows[2].y);
+                    Slide("MIC SENSITIVITY", Lang.T("ความไวไมโครโฟน", "Microphone sensitivity"), .25f, 4, () => game.microphone.sensitivity, v => game.SetMicSensitivity(v));
+                    Slide("MASTER VOLUME", Lang.T("เสียงทั้งหมด", "Master volume"), 0, 1, () => game.MasterVolume, v => game.SetVolume(v));
+                    Slide("SFX", Lang.T("เสียงเอฟเฟกต์", "Effects"), 0, 1, () => audio.sfxVolume, v => audio.SetBusVolumes(v, audio.ambienceVolume, audio.ghostVolume));
+                    Slide("AMBIENCE", Lang.T("เสียงบรรยากาศ", "Ambience and music"), 0, 1, () => audio.ambienceVolume, v => audio.SetBusVolumes(audio.sfxVolume, v, audio.ghostVolume));
+                    Slide("GHOST", Lang.T("เสียงผี", "Ghost"), 0, 1, () => audio.ghostVolume, v => audio.SetBusVolumes(audio.sfxVolume, audio.ambienceVolume, v));
+                    Slide("MOUSE SENSITIVITY", Lang.T("ความไวเมาส์", "Mouse sensitivity"), .03f, .3f, () => game.player.sensitivity, v => game.SetMouseSensitivity(v));
+                    Switch("REDUCED FLASHING", Lang.T("ลดแสงกะพริบ", "Reduce flashing"), () => game.ReducedFlashing, () => game.SetReducedFlashing(!game.ReducedFlashing));
+                    Line("BACK", Lang.T("กลับ", "Back"), null, () => game.ClosePanel()); break;
                 case Screen.Credits:
                     var logo = TitleScreen.Box(root, "AFTER HOURS", new Rect(Left, 96, 620, 620 * 182f / 1162f)).gameObject.AddComponent<RawImage>(); logo.texture = Resources.Load<Texture2D>("Title/Logo"); logo.color = Ink; logo.raycastTarget = false;
-                    TitleScreen.Words(root, "Last words", new Rect(Left, 262, 1600, 80), 46, Ink, "คุณไม่เคยปลอดภัยเลย", UiFonts.Heavy);
-                    var body = TitleScreen.Words(root, "Credits", new Rect(Left, 372, 1700, 380), 27, Quiet, "สร้างโดย Chatchawal Labkim\n\nตัวละคร อุบัติเหตุ และเรื่องเหนือธรรมชาติทั้งหมดแต่งขึ้น\nเสียงจากคลังเสียงเสรี CC0\nฟอนต์นกฮูกและค้างคาว โดย iannnnn จาก f0nt.com\nWalking motion: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217\n\nขอบคุณที่เล่น", UiFonts.Plain);
+                    TitleScreen.Words(root, "Last words", new Rect(Left, 262, 1600, 80), 46, Ink, Lang.T("คุณไม่เคยปลอดภัยเลย", "You were never safe"), UiFonts.Heavy);
+                    var body = TitleScreen.Words(root, "Credits", new Rect(Left, 372, 1700, 380), 27, Quiet, Lang.T("สร้างโดย Chatchawal Labkim\n\nตัวละคร อุบัติเหตุ และเรื่องเหนือธรรมชาติทั้งหมดแต่งขึ้น\nเสียงจากคลังเสียงเสรี CC0\nฟอนต์นกฮูกและค้างคาว โดย iannnnn จาก f0nt.com\n", "Created by Chatchawal Labkim\n\nAll characters, accidents and supernatural events are invented\nSounds from free CC0 libraries\nOWL and BAT fonts by iannnnn, f0nt.com\n") + "Walking motion: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217\n\n" + Lang.T("ขอบคุณที่เล่น", "Thank you for playing"), UiFonts.Plain);
                     body.alignment = TextAnchor.UpperLeft; body.lineSpacing = 1.15f; Rows(806, 78, 36);
-                    Line("PLAY AGAIN", "เล่นอีกครั้ง", "ui_start", () => game.NewRun()); Line("TITLE", "กลับหน้าแรก", "ui_press", () => game.ToTitle()); break;
+                    Line("PLAY AGAIN", Lang.T("เล่นอีกครั้ง", "Play again"), "ui_start", () => game.NewRun()); Line("TITLE", Lang.T("กลับหน้าแรก", "Back to title"), "ui_press", () => game.ToTitle()); break;
             }
             Refresh(); Choose(start, true);
         }
@@ -85,7 +95,7 @@ namespace AfterHours
         Row Add(string name, string words)
         {
             var row = new Row { name = name, y = next }; next += step; int i = rows.Count; rows.Add(row);
-            var hit = TitleScreen.Solid(root, name, new Rect(Left, row.y, shown == Screen.Settings ? 1040 : 640, step - 8), Color.clear); hit.raycastTarget = true;
+            var hit = TitleScreen.Solid(root, name, new Rect(Left, row.y, game.InSettings ? 1040 : 640, step - 8), Color.clear); hit.raycastTarget = true;
             row.button = hit.gameObject.AddComponent<Button>(); row.button.transition = Selectable.Transition.None;
             row.button.onClick.AddListener(() => { if (row.press == null) return; if (row.cue != null) game.audioDirector.PlayUI(row.cue); row.press(); if (IsOpen) Refresh(); });
             On(hit.gameObject, EventTriggerType.PointerEnter, _ => { if (row.button.interactable) Choose(i); }); On(hit.gameObject, EventTriggerType.Select, _ => Choose(i));
@@ -94,9 +104,25 @@ namespace AfterHours
         Button Line(string name, string words, string cue, Action act) { var r = Add(name, words); r.cue = cue; r.press = act; return r.button; }
         void Switch(string name, string words, Func<bool> on, Action flip)
         {
-            var r = Add(name, words); r.cue = "ui_toggle"; r.press = flip; r.says = () => on() ? "เปิด" : "ปิด";
-            r.value = TitleScreen.Words(r.button.transform, "Value", new Rect(ValueX, 0, 200, step - 8), (int)size, Quiet, "", UiFonts.Heavy);
+            var r = Choice(name, words, "ui_toggle", () => on() ? Lang.T("เปิด", "On") : Lang.T("ปิด", "Off"), flip);
             On(r.button.gameObject, EventTriggerType.Move, e => { var d = ((AxisEventData)e).moveDir; if (d == MoveDirection.Left || d == MoveDirection.Right) r.button.onClick.Invoke(); });
+        }
+        Row Choice(string name, string words, string cue, Func<string> says, Action press)
+        {
+            var r = Add(name, words); r.cue = cue; r.press = press; r.says = says;
+            r.value = TitleScreen.Words(r.button.transform, "Value", new Rect(ValueX, 0, 200, step - 8), (int)size, Quiet, "", UiFonts.Heavy); return r;
+        }
+        // A key is waited for: the next one pressed is taken, Esc or a click leaves things as they were. Meanwhile keys must not move the menu.
+        void Ask(Act a) { asked = a; askedAt = Time.frameCount; Keys.Listening = true; if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = false; }
+        void StopAsking() { if (asked == null) return; asked = null; Keys.Listening = false; if (IsOpen) Refresh(); }   // WaitForKey lets the menu have the keys again once they are up
+        void WaitForKey()
+        {
+            var k = Keyboard.current; var events = EventSystem.current; if (k == null) { StopAsking(); return; }
+            if (asked == null) { if (events != null && !events.sendNavigationEvents && !k.anyKey.isPressed) events.sendNavigationEvents = true; return; }
+            if (Time.frameCount <= askedAt) return;
+            if (k.escapeKey.wasPressedThisFrame || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)) { game.audioDirector.PlayUI("ui_back"); StopAsking(); return; }
+            foreach (var key in k.allKeys)
+                if (key != null && key.wasPressedThisFrame && Keys.Allowed(key.keyCode)) { Keys.Set(asked.Value, key.keyCode); game.audioDirector.PlayUI("ui_toggle"); StopAsking(); return; }
         }
         void Slide(string name, string words, float min, float max, Func<float> get, Action<float> set)
         {
@@ -137,7 +163,7 @@ namespace AfterHours
         }
         void Update()
         {
-            if (!IsOpen || rows.Count == 0) return;
+            if (!IsOpen || rows.Count == 0) return; WaitForKey();
             float ease = 1 - Mathf.Exp(-14 * Time.unscaledDeltaTime);
             // Clicking beside the menu must not lose the choice for the keyboard.
             if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null) Choose(chosen, true);
@@ -151,7 +177,7 @@ namespace AfterHours
             rule.rectTransform.anchoredPosition = new Vector2(Left + 6, -(rows[chosen].y + (step - 8) * .5f + 1));
             if (ear == null) return;
             var mic = game.microphone; bool open = mic.Enabled; voice.transform.parent.gameObject.SetActive(open);
-            ear.text = mic.Wanted ? mic.Status : "ปิดอยู่ เขาไม่ได้ยินเสียงจริงของคุณ  (กด V ค้างในเกมคือส่งเสียงดัง)"; ear.color = mic.Loud ? Loud : Quiet;
+            ear.text = mic.Wanted ? mic.Status : Lang.T("ปิดอยู่ เขาไม่ได้ยินเสียงจริงของคุณ", "Off. He cannot hear your real voice"); ear.color = mic.Loud ? Loud : Quiet;
             if (open) { voice.rectTransform.sizeDelta = new Vector2(420 * CampaignHUD.Loudness(mic.Level), 6); voice.color = mic.Loud ? Loud : Ink; limit.rectTransform.anchoredPosition = new Vector2(420 * CampaignHUD.Loudness(mic.Threshold), 5); }
         }
     }

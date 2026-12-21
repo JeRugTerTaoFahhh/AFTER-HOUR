@@ -11,7 +11,7 @@ namespace AfterHours
     [DefaultExecutionOrder(-100)]
     public class CampaignDirector : MonoBehaviour
     {
-        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught, Settings }
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught, Settings, Controls }
         public static CampaignDirector Instance { get; private set; }
         public SlicePlayer player;
         public SliceGhost ghost;
@@ -53,16 +53,15 @@ namespace AfterHours
         public float SinceShown => Time.time - shownAt;
         public bool ScareAllowed => !GhostActive && !HeIsShown && !ChasePending && Time.time - huntedAt > 15;
         public bool ReducedFlashing { get; private set; }
-        public bool Subtitles { get; private set; } = true;
         public float MasterVolume { get; private set; } = .7f;
-        public string Notice { get; private set; }
+        // Only for real faults (a save that cannot be written): the game itself tells nothing in words while it is played (the owner's wish).
+        public string Warning { get; private set; }
         public string NoteTitle { get; private set; }
         public string NoteBody { get; private set; }
         public Texture2D NoteImage { get; private set; }
         public GameObject NoteModel { get; private set; }
         [Tooltip("Lock-screen wallpaper of the player's phone (Prints/Phone_Lock).")] public Texture2D phoneWallpaper;
         [Tooltip("The handset the player turns round while there is no signal.")] public GameObject phoneModel;
-        public string Subtitle { get; private set; }
         public float Fade { get; private set; }
         public readonly HashSet<string> Inventory = new HashSet<string>();
         public readonly HashSet<string> Collected = new HashSet<string>();
@@ -79,7 +78,7 @@ namespace AfterHours
         public void OpenKeyLock()
         {
             if (KeyCabinetOpen) return;
-            LockFeedback = "ประตูตู้ปิดแน่น ต้องตั้งเลขให้ถูกทั้งสามหลัก";
+            LockFeedback = Lang.T("ประตูตู้ปิดแน่น ต้องตั้งเลขให้ถูกทั้งสามหลัก", "The door is shut tight. All three digits must be right.");
             audioDirector.PlayUI("lock_wheel"); SetScreen(Screen.Lock);
         }
         public void CycleLockDigit(int wheel, int step) { LockDigits[wheel] = (LockDigits[wheel] + step + 10) % 10; UIChanged?.Invoke(); }
@@ -90,10 +89,10 @@ namespace AfterHours
             LockDigits[0] = a; LockDigits[1] = b; LockDigits[2] = c;
             if (!KeyCodeFits(a, b, c))
             {
-                LockFeedback = a == 4 && b == 1 && c == 7 ? "417 เป็นรหัสเก่า มีคนเปลี่ยนมันไปแล้ว" : "ลูกบิดติดสลัก เลขชุดนี้ไม่ถูก"; UIChanged?.Invoke(); return false;
+                LockFeedback = a == 4 && b == 1 && c == 7 ? Lang.T("417 เป็นรหัสเก่า มีคนเปลี่ยนมันไปแล้ว", "417 is the old code. Somebody has changed it.") : Lang.T("ลูกบิดติดสลัก เลขชุดนี้ไม่ถูก", "The knob catches on the latch. That is not the number."); UIChanged?.Invoke(); return false;
             }
             Collected.Add("keybox_open"); keyCabinet.Open(); audioDirector.PlayDoor(true, keyCabinet.transform.position);
-            SetScreen(Screen.Game); Notify("The lock clicks. The cabinet swings open."); SaveCheckpoint();
+            SetScreen(Screen.Game); SaveCheckpoint();
             if (Events.Add("H12")) horror.Play("H12", OfficeDoorPosition);
             return true;
         }
@@ -104,50 +103,36 @@ namespace AfterHours
         public event Action<CampaignStage> StageChanged;
         public event Action UIChanged;
         static bool resumeOnLoad, startOnLoad;
-        float noticeUntil, subtitleUntil;
+        float warningUntil;
         bool officePending, finalEncounter;
         float nextEncounterAttempt;
         public bool HelpMessageSent => Stage >= CampaignStage.Escape;
         CampaignRules.MessageGate MessageGate => CampaignRules.HelpMessageGate(Stage, NetworkOnline, ChaseSurvived, GhostActive);
-        public string SendDisabledReason => MessageGate switch {
-            CampaignRules.MessageGate.Offline => "Restore the server network first.",
-            CampaignRules.MessageGate.EscapePending => Objective,
-            CampaignRules.MessageGate.GhostNearby => "Wait until the professor has gone.",
-            CampaignRules.MessageGate.Sent => "Message already sent.",
-            CampaignRules.MessageGate.WrongStage => "Help message is not available at this stage.",
-            _ => ""
-        };
+        public string SendDisabledReason => CanSendHelp ? "" : MessageGate.ToString();   // for the checks and the F8 panel
         public bool CanSendHelp => MessageGate == CampaignRules.MessageGate.Ready;
         int lastInteriorFloor=2;
         CampaignInteractable[] interactables;
         string SavePath => Path.Combine(Application.persistentDataPath,"afterhours-checkpoint-v1.json");
         public bool HasCheckpoint => TryReadSave(out _);
-        public string Objective
+        // What the page behind the Tab key says: what to do, never where or how (the owner's wish).
+        public string Task => Stage switch
         {
-            get
-            {
-                switch(Stage)
-                {
-                    case CampaignStage.FindPhone: return "Pick up your phone on the classroom desk.";
-                    case CampaignStage.Explore: return "No signal. Explore the building; check the stairs at the end of the side corridor.";
-                    case CampaignStage.ResearchNotice: return "Search the east end of floor 5 for a research notice.";
-                    case CampaignStage.OfficeKey: return KeyCabinetOpen ? "Take the office key from the key cabinet." : Collected.Contains("keybox_log") ? $"The cabinet's code: find the professor's three resistors and read their colour bands ({HiddenCodes.Found(Collected)}/3)." : "Open the key cabinet outside the Electrical Department office. Find its code.";
-                    case CampaignStage.Records: return "Unlock the large Electrical Department office and inspect the records.";
-                    case CampaignStage.SurviveOffice: return "He is coming. Hide under a desk, or slip past him and take the key to floor 3.";
-                    case CampaignStage.FloorThree: return "Use the floor 3 key at the stairs. Find the computer department.";
-                    case CampaignStage.Network: return Collected.Contains("pin_asked") ? "The network cabinet wants a 3-digit code. The maintenance log in the lab knows where it is." : "Enter the server room and get the network running on the backup power.";
-                    case CampaignStage.SendHelp: return ChaseSurvived ? "Open your phone (Q) and send a help message." : finalEncounter ? "Break line of sight. Stay quiet until the professor finishes searching and leaves." : CurrentFloor != 3 ? "Return to the computer department on floor 3." : "Leave the server room and put the phone away.";
-                    case CampaignStage.Escape: return "Help is coming. Return to floor 2 and leave through the east exit.";
-                    default: return "Reach the outside.";
-                }
-            }
-        }
+            CampaignStage.FindPhone => Lang.T("หาโทรศัพท์", "Find the phone"),
+            CampaignStage.Explore => Lang.T("หาทางออก", "Find a way out"),
+            CampaignStage.ResearchNotice => Lang.T("หาทางติดต่อคนข้างนอก", "Find a way to reach someone outside"),
+            CampaignStage.OfficeKey => Lang.T("หากุญแจห้องภาควิชา", "Find the key to the department office"),
+            CampaignStage.Records => Lang.T("ค้นห้องภาควิชา", "Search the department office"),
+            CampaignStage.SurviveOffice => Lang.T("หนีให้พ้นเขา", "Get away from him"),
+            CampaignStage.FloorThree => Lang.T("ไปห้องเครือข่าย", "Get to the network room"),
+            CampaignStage.Network => Lang.T("ซ่อมเครื่อง server", "Repair the server"),
+            CampaignStage.SendHelp => ChaseSurvived ? Lang.T("ขอความช่วยเหลือ", "Call for help") : Lang.T("หนีให้พ้นเขา", "Get away from him"),
+            _ => Lang.T("ออกไปจากตึกนี้", "Leave the building")
+        };
         void Awake()
         {
             Instance = this;
             ReducedFlashing = PlayerPrefs.GetInt("AH_ReducedFlashing",1) != 0;
             MasterVolume = PlayerPrefs.GetFloat("AH_Volume",.7f);
-            Subtitles = PlayerPrefs.GetInt("AH_Subtitles",1) != 0;
             Time.timeScale = 0;
             if(GetComponent<FloorRegistry>()==null)gameObject.AddComponent<FloorRegistry>();
             Scenes = GetComponent<StoryScenes>(); if (Scenes == null) Scenes = gameObject.AddComponent<StoryScenes>();
@@ -167,8 +152,7 @@ namespace AfterHours
         }
         void Update()
         {
-            if (Time.unscaledTime > noticeUntil && !string.IsNullOrEmpty(Notice)) { Notice = ""; UIChanged?.Invoke(); }
-            if (Time.unscaledTime > subtitleUntil && !string.IsNullOrEmpty(Subtitle)) { Subtitle = ""; UIChanged?.Invoke(); }
+            if (Time.unscaledTime > warningUntil && !string.IsNullOrEmpty(Warning)) { Warning = ""; UIChanged?.Invoke(); }
             if (GhostActive) huntedAt = Time.time; if (HeIsShown) shownAt = Time.time;
             if (CurrentScreen == Screen.Game && Stage == CampaignStage.SendHelp && NetworkOnline && !ChaseSurvived &&
                 CurrentFloor == 3 && !GhostActive && Time.time >= nextEncounterAttempt)
@@ -178,8 +162,8 @@ namespace AfterHours
                     player.transform.position.z < BuildingLayout.CorridorNorth) StartFinalChase();
             }
             var k = Keyboard.current;
-            if (k == null) return;
-            if((CurrentScreen==Screen.Phone&&k.qKey.wasPressedThisFrame)||(CurrentScreen==Screen.Inventory&&k.tabKey.wasPressedThisFrame)) { ClosePanel();return; }
+            if (k == null || Keys.Listening) return;
+            if((CurrentScreen==Screen.Phone&&Keys.Pressed(Act.Phone))||(CurrentScreen==Screen.Inventory&&Keys.Pressed(Act.Tasks))) { ClosePanel();return; }
             if (k.escapeKey.wasPressedThisFrame)
             {
                 if (CurrentScreen == Screen.Game) { audioDirector.PlayUI("ui_press"); SetScreen(Screen.Pause); }
@@ -187,8 +171,8 @@ namespace AfterHours
             }
             if (CurrentScreen == Screen.Game)
             {
-                if (k.qKey.wasPressedThisFrame && HasItem("phone")) { audioDirector.PlayUI("key_press"); SetScreen(Screen.Phone); }
-                if (k.tabKey.wasPressedThisFrame) { audioDirector.PlayUI("ui_press"); SetScreen(Screen.Inventory); }
+                if (Keys.Pressed(Act.Phone) && HasItem("phone")) { audioDirector.PlayUI("key_press"); SetScreen(Screen.Phone); }
+                else if (Keys.Pressed(Act.Tasks)) { audioDirector.PlayUI("ui_press"); SetScreen(Screen.Inventory); }
                 if (player.transform.position.y < -8) { ghost.Dormant(); audioDirector.PlayScare(); SetScreen(Screen.Dead); }
             }
             if (k.rKey.wasPressedThisFrame && CurrentScreen == Screen.Dead) RestartCheckpoint();
@@ -205,10 +189,14 @@ namespace AfterHours
         void TakeUp(CampaignDocument d) { NoteIsPaper = d == null || (d.id != "office_key" && !d.id.StartsWith("resistor_")); if (NoteIsPaper) audioDirector.PlayUI("paper"); }
         // The settings open from the title and from the pause menu, and go back to where they were opened.
         public Screen SettingsFrom { get; private set; } = Screen.Title;
-        public void OpenSettings() { if (CurrentScreen != Screen.Settings) SettingsFrom = CurrentScreen == Screen.Title ? Screen.Title : Screen.Pause; SetScreen(Screen.Settings); }
+        public bool InSettings => CurrentScreen == Screen.Settings || CurrentScreen == Screen.Controls;
+        public void OpenControls() => SetScreen(Screen.Controls);
+        public void SetLanguage(bool english) { Lang.English = english; UIChanged?.Invoke(); }
+        public void OpenSettings() { if (!InSettings) SettingsFrom = CurrentScreen == Screen.Title ? Screen.Title : Screen.Pause; SetScreen(Screen.Settings); }
         public void ClosePanel()
         {
             bool fromNote = CurrentScreen == Screen.Note; audioDirector.PlayUI(fromNote && NoteIsPaper ? "paper" : CurrentScreen == Screen.Phone ? "key_press" : "ui_back");
+            if (CurrentScreen == Screen.Controls) { PlayerPrefs.Save(); SetScreen(Screen.Settings); return; }
             if (CurrentScreen == Screen.Settings) { PlayerPrefs.Save(); SetScreen(SettingsFrom); return; }
             SetScreen(Screen.Game);
             if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }
@@ -230,20 +218,20 @@ namespace AfterHours
         IEnumerator WakeUp()
         {
             SetFade(1); SetScreen(Screen.Intro); yield return Scenes.Intro(introHead, initialSpawn);
-            SetScreen(Screen.Game); Caption("", .01f); Notify("It's after midnight. Everyone is gone.");
+            SetScreen(Screen.Game);
         }
         public void StartNew()
         {
             Stage = CampaignStage.FindPhone; CurrentFloor = 2; Inventory.Clear(); Collected.Clear(); Events.Clear(); NetworkOnline = ChaseSurvived = false; if (codes != null) codes.Roll(Collected);
             ghost.Dormant(); player.Teleport(initialSpawn.position,initialSpawn.eulerAngles.y); SetScreen(Screen.Game);
-            Notify("It's after midnight. Everyone is gone."); SaveCheckpoint();
+            SaveCheckpoint();
         }
         public void NewRun() { audioDirector.PlayAcross("ui_start"); startOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
         public void RestartCheckpoint() { audioDirector.PlayAcross("ui_press"); resumeOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
         public void ToTitle() { audioDirector.PlayAcross("ui_back"); resumeOnLoad = startOnLoad = false; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
         public void Continue()
         {
-            if (!TryReadSave(out var save)) { Notify("No compatible checkpoint found. Start a new game."); SetScreen(Screen.Title); return; }
+            if (!TryReadSave(out var save)) { Warn(Lang.T("ไม่พบจุดบันทึกที่ใช้ได้ เริ่มเกมใหม่ได้เลย", "No checkpoint that can be used. Start a new game.")); SetScreen(Screen.Title); return; }
             Stage = (CampaignStage)save.stage; CurrentFloor = save.floor; NetworkOnline = save.network; ChaseSurvived = save.chaseSurvived;
             lastInteriorFloor=save.floor;
             Inventory.UnionWith(save.items); Collected.UnionWith(save.collected); Events.UnionWith(save.events); if (codes != null) codes.Restore(Collected);
@@ -263,7 +251,7 @@ namespace AfterHours
                 else save.recovery = null;
             }
             puzzle.Restore(NetworkOnline,save.recovery); ghost.Dormant(); player.Teleport(new Vector3(save.x,save.y,save.z),save.yaw);
-            SetScreen(Screen.Game); Notify("Checkpoint restored."); StageChanged?.Invoke(Stage);
+            SetScreen(Screen.Game); StageChanged?.Invoke(Stage);
         }
         bool TryReadSave(out CampaignSave save)
         {
@@ -290,9 +278,8 @@ namespace AfterHours
             {
                 string temp = SavePath + ".tmp"; File.WriteAllText(temp,JsonUtility.ToJson(save,true));
                 if (File.Exists(SavePath)) File.Replace(temp,SavePath,null); else File.Move(temp,SavePath);
-                Notify("Checkpoint saved.",2);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Notify("Checkpoint could not be written. This run can still continue."); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Warn(Lang.T("บันทึกเกมไม่สำเร็จ แต่ยังเล่นต่อได้", "The game could not be saved. You can still play on.")); }
         }
         static string[] Copy(HashSet<string> set) { var a = new string[set.Count]; set.CopyTo(a); return a; }
         public bool HasItem(string id) { return Inventory.Contains(id); }
@@ -300,8 +287,7 @@ namespace AfterHours
         {
             if (next <= Stage) return; Stage = next; StageChanged?.Invoke(Stage); UIChanged?.Invoke();
         }
-        public void Notify(string text,float seconds=5) { Notice = text; noticeUntil=Time.unscaledTime+seconds; UIChanged?.Invoke(); }
-        public void Caption(string text,float seconds=4) { Subtitle = text; subtitleUntil=Time.unscaledTime+seconds; UIChanged?.Invoke(); }
+        public void Warn(string text,float seconds=5) { Warning = text; warningUntil=Time.unscaledTime+seconds; UIChanged?.Invoke(); }
         public void InspectPhone()
         {
             Inventory.Add("phone"); Collected.Add("phone"); Advance(CampaignStage.Explore);
@@ -313,12 +299,12 @@ namespace AfterHours
             if (id == "office_key" && (!KeyCabinetOpen || !CampaignRules.CanFindProfessorKey(ResearchNoteRead, ProfessorKeyCollected))) return false;
             if (!Inventory.Add(id)) return false; Collected.Add(id); audioDirector.PlayUI("pickup");
             if (id == "office_key") Advance(CampaignStage.Records);
-            Notify("Picked up: " + name); SaveCheckpoint(); return true;
+            SaveCheckpoint(); return true;
         }
         public void ReadNote(string id,CampaignDocument doc)
         {
             if (doc == null) return; TakeUp(doc);
-            Collected.Add(id); NoteTitle=doc.title; NoteBody=codes != null ? codes.Fill(doc.id,doc.body) : doc.body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
+            Collected.Add(id); NoteTitle=doc.Title; NoteBody=codes != null ? codes.Fill(doc.id,doc.Body) : doc.Body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
             if (id == "research_notice")
             {
                 Advance(CampaignStage.OfficeKey);
@@ -330,18 +316,18 @@ namespace AfterHours
         public void OpenJournal(CampaignDocument document)
         {
             if(document==null||!Collected.Contains(document.id)) return; TakeUp(document);
-            NoteTitle=document.title;NoteBody=codes != null ? codes.Fill(document.id,document.body) : document.body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
+            NoteTitle=document.Title;NoteBody=codes != null ? codes.Fill(document.id,document.Body) : document.Body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
         }
         public void ReadRecords(CampaignDocument doc)
         {
             if (!HasItem("office_key")) return; TakeUp(doc);
-            NoteTitle=doc != null ? doc.title : "แฟ้มรายงานเหตุเพลิงไหม้";
-            NoteBody=doc != null ? doc.body : "พยานไม่เคยกลับมาอีกเลย";
+            NoteTitle=doc != null ? doc.Title : Lang.T("แฟ้มรายงานเหตุเพลิงไหม้", "The fire report");
+            NoteBody=doc != null ? doc.Body : "";
             NoteImage=doc != null ? doc.image : null; NoteModel=doc != null ? doc.model : null; lastNote="records";
             if (Stage == CampaignStage.Records)
             {
                 Collected.Add("records"); Inventory.Add("floor3_key"); Advance(CampaignStage.SurviveOffice); officePending=true;
-                NoteBody += "\n\nมีกุญแจชั้น 3 หนีบไว้กับแฟ้ม";
+                NoteBody += "\n\n" + Lang.T("มีกุญแจชั้น 3 หนีบไว้กับแฟ้ม", "The key to floor 3 is clipped to the file.");
             }
             SetScreen(Screen.Note);
         }
@@ -349,7 +335,7 @@ namespace AfterHours
         {
             yield return new WaitForSeconds(2);
             if (Stage != CampaignStage.SurviveOffice) yield break;
-            Events.Add("H07"); Caption("[A key turns outside. Heavy footsteps approach.]");
+            Events.Add("H07");
             finalEncounter=false; while (HeIsShown) yield return null;
             if (Stage != CampaignStage.SurviveOffice) yield break;
             while (!ghost.BeginEncounter(officeGhostSpawn.position,officeInspection,officeDeparture,officePatrol))
@@ -365,7 +351,7 @@ namespace AfterHours
             if (Stage != CampaignStage.SendHelp || !NetworkOnline || ChaseSurvived || GhostActive || HeIsShown || CurrentFloor != 3 || Time.time < nextEncounterAttempt) return;
             nextEncounterAttempt = Time.time + 3; nextSpotted = Time.time + 3;
             if (!ghost.BeginEncounter(chaseSpawn.position,chaseInspection,chaseDeparture,chasePatrol)) return;
-            Events.Add("H10"); finalEncounter=true; Caption("[The professor is in the corridor. Run.]");
+            Events.Add("H10"); finalEncounter=true;
 
             // He goes where the player was, then through the lab and the server room, and last into whatever room the player has run to.
             var rooms = RoomSweep.Near(3, player.transform.position, this); var stops = new List<Vector3>();
@@ -386,8 +372,8 @@ namespace AfterHours
                 return;
             }
             GetComponent<GhostEncounterDirector>()?.ResetQuiet(Stage == CampaignStage.SurviveOffice);
-            if (finalEncounter) { finalEncounter=false; ChaseSurvived=true; Notify("The footsteps have faded. Find a safe place and send the message."); }
-            else if (Stage == CampaignStage.SurviveOffice) { Advance(CampaignStage.FloorThree); Notify("The professor has left. Use the floor 3 key at the stairs."); }
+            if (finalEncounter) { finalEncounter=false; ChaseSurvived=true; }
+            else if (Stage == CampaignStage.SurviveOffice) { Advance(CampaignStage.FloorThree); }
             SaveCheckpoint();
         }
         public void OnCaught()
@@ -400,18 +386,17 @@ namespace AfterHours
         float nextSpotted;
         public void OnSpotted()
         {
-            Caption("[The footsteps stop. He has seen you.]");
             if (Time.time < nextSpotted) return; nextSpotted = Time.time + 7; audioDirector.PlayScare("ghost_spotted", 1, false);
         }
         // A voice from under a desk: he knows which one, and he is coming.
         float nextHeard;
         public void OnHeard(Vector3 from)
         {
-            if (Time.time < nextHeard) return; nextHeard = Time.time + 8; Caption("[He heard you. Get out of there.]"); audioDirector.PlayAt("ghost_growl", from + Vector3.up * 1.6f, 1, 60);
+            if (Time.time < nextHeard) return; nextHeard = Time.time + 8; audioDirector.PlayAt("ghost_growl", from + Vector3.up * 1.6f, 1, 60);
         }
         public void Travel(int floor,Transform destination)
         {
-            Notify("Use the physical staircase. Apply the campaign overhaul to remove legacy travel markers.");
+            Debug.LogWarning("Travel markers are gone: use the staircase.", this);
         }
         public void RegisterFloor(int floor,bool enteredInterior)
         {
@@ -429,33 +414,33 @@ namespace AfterHours
         }
         public void OpenTerminal()
         {
-            if (Stage < CampaignStage.Network) { Notify("You need access to the computer department first."); return; }
+            if (Stage < CampaignStage.Network) return;
             SetScreen(Screen.Puzzle);
             if (Events.Add("H09")) horror.Play("H09",player.transform.position);
         }
         public void NetworkRestored()
         {
-            NetworkOnline=true; Advance(CampaignStage.SendHelp); Caption("[The network is back. Something moves outside the door.]");
+            NetworkOnline=true; Advance(CampaignStage.SendHelp);
             audioDirector.PlayUI("milestone"); SaveCheckpoint(); UIChanged?.Invoke();
         }
         public void SendHelp()
         {
-            if (!CanSendHelp) { Notify(SendDisabledReason); return; }
-            Advance(CampaignStage.Escape); SaveCheckpoint(); Notify("Message sent. Reply: We're coming. Meet us outside the east exit.",8); audioDirector.PlayUI("milestone"); UIChanged?.Invoke();
+            if (!CanSendHelp) return;
+            Advance(CampaignStage.Escape); SaveCheckpoint(); audioDirector.PlayUI("milestone"); UIChanged?.Invoke();
         }
         public void AttemptExit()
         {
-            if (Stage != CampaignStage.Escape || GhostActive) { Notify("The exit is secured. You need to contact someone first."); return; }
+            if (Stage != CampaignStage.Escape || GhostActive) { audioDirector.PlayLockedDoor(player.view.transform.position + player.view.transform.forward); return; }
             StartCoroutine(FalseEscape());
         }
         IEnumerator FalseEscape()
         {
             Advance(CampaignStage.Ending); SetScreen(Screen.Ending); ghost.Dormant();
             SetFade(1); yield return Scenes.Ending();
-            Fade=1; Caption("You were never safe.",6);
+            Fade=1;
             yield return new WaitForSeconds(4); SetScreen(Screen.Credits);
         }
-        public void SetAccessibility(bool reduced,bool captions) { ReducedFlashing=reduced; Subtitles=captions; PlayerPrefs.SetInt("AH_ReducedFlashing",reduced?1:0); PlayerPrefs.SetInt("AH_Subtitles",captions?1:0); }
+        public void SetReducedFlashing(bool reduced) { ReducedFlashing=reduced; PlayerPrefs.SetInt("AH_ReducedFlashing",reduced?1:0); }
         public void SetVolume(float value) { MasterVolume=Mathf.Clamp01(value); PlayerPrefs.SetFloat("AH_Volume",MasterVolume); audioDirector.SetVolume(MasterVolume); }
         public void SetMouseSensitivity(float value) { player.sensitivity=Mathf.Clamp(value,.03f,.3f);PlayerPrefs.SetFloat("AH_MouseSensitivity",player.sensitivity); }
         public void SetMicSensitivity(float value) { microphone.sensitivity=Mathf.Clamp(value,.25f,4);PlayerPrefs.SetFloat("AH_MicSensitivity",microphone.sensitivity); }
@@ -466,7 +451,7 @@ namespace AfterHours
         void OnGUI()
         {
             if (!showQuestDebug || ghost == null || puzzle == null) return;
-            GUI.Box(new Rect(12,100,680,185), $"Quest {(int)Stage} / {Stage}\n{Objective}\nGhost {ghost.State}   {ghost.Navigation}\nOffice {(Stage == CampaignStage.SurviveOffice ? (ghost.EnteredOffice ? "inspecting / leaving" : "approaching") : Events.Contains("H07") ? "finished" : "pending")}\nNetworkRestored {NetworkOnline}   ServerPuzzleCompleted {puzzle.Solved}   GhostEscapeCompleted {ChaseSurvived}\nHelpMessageSent {HelpMessageSent}   Button {hud.SendButtonState}\n{SendDisabledReason}");
+            GUI.Box(new Rect(12,100,680,185), $"Quest {(int)Stage} / {Stage}\n{Task}\nGhost {ghost.State}   {ghost.Navigation}\nOffice {(Stage == CampaignStage.SurviveOffice ? (ghost.EnteredOffice ? "inspecting / leaving" : "approaching") : Events.Contains("H07") ? "finished" : "pending")}\nNetworkRestored {NetworkOnline}   ServerPuzzleCompleted {puzzle.Solved}   GhostEscapeCompleted {ChaseSurvived}\nHelpMessageSent {HelpMessageSent}   Button {hud.SendButtonState}\n{SendDisabledReason}");
         }
 #endif
         void OnDestroy() { if (ghost != null) ghost.EncounterFinished -= OnEncounterFinished; if (Instance == this) Instance=null; Time.timeScale=1; AudioListener.pause=false; }

@@ -102,7 +102,7 @@ namespace AfterHours
             hinge.localRotation = Quaternion.RotateTowards(hinge.localRotation, closed * Quaternion.Euler(0, IsOpen ? openAngle : 0, 0), (slamming ? 560 : 110) * Time.deltaTime);
             if (slamming && (IsOpen || Quaternion.Angle(hinge.localRotation, closed) < 1))
             {
-                slamming = false; if (!IsOpen && game != null) { game.audioDirector.PlayAt("door_slam", transform.position, 1, 34); game.audioDirector.PlayScare("impact", .4f, false); game.Caption("[A door slams.]"); }
+                slamming = false; if (!IsOpen && game != null) { game.audioDirector.PlayAt("door_slam", transform.position, 1, 34); game.audioDirector.PlayScare("impact", .4f, false); }
             }
             // Standing open against the front aisle, a carving leaf would cut a classroom in two and he could never reach its far side.
             if (carve != null && carve.enabled == PassageClear) carve.enabled = !PassageClear;
@@ -113,13 +113,13 @@ namespace AfterHours
             var game = CampaignDirector.Instance;
             if (game == null || game.InputBlocked || !CanInteract(player)) return;
             // Every locked door answers with the handle: lever down, latch knocking in the strike plate.
-            if (permanentlyLocked) { game.Notify("Locked. This room is outside the accessible area."); game.audioDirector.PlayLockedDoor(transform.position); return; }
-            if (!string.IsNullOrEmpty(requiredKey) && !game.HasItem(requiredKey)) { game.Notify("Locked. You need the " + requiredKey.Replace('_', ' ') + "."); game.audioDirector.PlayLockedDoor(transform.position); return; }
-            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.Notify("Locked. The key is with the records on floor 5.");game.audioDirector.PlayLockedDoor(transform.position);return;}
+            if (permanentlyLocked) { game.audioDirector.PlayLockedDoor(transform.position); return; }
+            if (!string.IsNullOrEmpty(requiredKey) && !game.HasItem(requiredKey)) { game.audioDirector.PlayLockedDoor(transform.position); return; }
+            if(landingFloor==3&&!CampaignRules.CanEnterFloor(3,game.Stage,game.HasItem("floor3_key"))){game.audioDirector.PlayLockedDoor(transform.position);return;}
             switch (action)
             {
                 case Action.Door:
-                    if (IsOpen && Vector3.Distance(transform.position, player.transform.position) < .85f) { game.Notify("Step clear of the doorway before closing it."); return; }
+                    if (IsOpen && Vector3.Distance(transform.position, player.transform.position) < .85f) { return; }
                     if (!IsOpen) PushFrom(player.transform.position);
                     IsOpen = !IsOpen; game.audioDirector.PlayDoor(IsOpen, transform.position); if (game.ghost != null) game.ghost.Hear(transform.position, 11); break;
                 case Action.Pickup: if (game.Pickup(id, displayName)) { gameObject.SetActive(false); if (document != null) game.OpenJournal(document); } break;  // and look at it

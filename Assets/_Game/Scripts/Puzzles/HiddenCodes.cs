@@ -18,7 +18,7 @@ namespace AfterHours
 
         // Black and brown cannot be told from soot, grey not from a dirty white: they are never drawn.
         static readonly int[] KeyDigits = { 2, 3, 4, 5, 6, 7, 9 };
-        static readonly string[] Names = { "ดำ", "น้ำตาล", "แดง", "ส้ม", "เหลือง", "เขียว", "น้ำเงิน", "ม่วง", "เทา", "ขาว" };
+        static readonly string[] Names = { "ดำ", "น้ำตาล", "แดง", "ส้ม", "เหลือง", "เขียว", "น้ำเงิน", "ม่วง", "เทา", "ขาว" }, English = { "black", "brown", "red", "orange", "yellow", "green", "blue", "violet", "grey", "white" };
         static readonly Color[] Bands = {
             new Color(.02f, .02f, .02f), new Color(.22f, .10f, .04f), new Color(.72f, .03f, .03f), new Color(.95f, .33f, .02f), new Color(.95f, .78f, .04f),
             new Color(.03f, .42f, .12f), new Color(.03f, .12f, .62f), new Color(.34f, .05f, .50f), new Color(.35f, .35f, .36f), new Color(.92f, .92f, .88f) };
@@ -71,7 +71,7 @@ namespace AfterHours
             }
         }
         // The description names the colour too (not its place or number), for players who cannot tell some of them apart.
-        public string Fill(string id, string body) => id != null && id.StartsWith("resistor_") ? body.Replace("{สี}", Names[Key[id[9] - '1'] - '0']) : body;
+        public string Fill(string id, string body) => id != null && id.StartsWith("resistor_") ? body.Replace("{สี}", (Lang.English ? English : Names)[Key[id[9] - '1'] - '0']) : body;
         public static int Found(HashSet<string> collected) { int n = 0; for (int i = 1; i <= 3; i++) if (collected.Contains("resistor_" + i)) n++; return n; }
     }
 }

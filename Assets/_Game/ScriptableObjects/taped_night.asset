@@ -15,5 +15,13 @@ MonoBehaviour:
   id: taped_night
   title: "\u0E01\u0E23\u0E30\u0E14\u0E32\u0E29\u0E40\u0E02\u0E35\u0E22\u0E19\u0E14\u0E49\u0E27\u0E22\u0E25\u0E32\u0E22\u0E21\u0E37\u0E2D"
   body: "\u0E2D\u0E22\u0E48\u0E32\u0E2D\u0E22\u0E39\u0E48\u0E40\u0E01\u0E34\u0E19\u0E2A\u0E2D\u0E07\u0E17\u0E38\u0E48\u0E21\n\n\u0E40\u0E02\u0E32\u0E22\u0E31\u0E07\u0E2A\u0E2D\u0E19\u0E2D\u0E22\u0E39\u0E48\n\n\u0E2D\u0E22\u0E48\u0E32\u0E15\u0E2D\u0E1A\u0E16\u0E49\u0E32\u0E40\u0E02\u0E32\u0E40\u0E23\u0E35\u0E22\u0E01\u0E0A\u0E37\u0E48\u0E2D"
+  titleEnglish: Handwritten sheet
+  bodyEnglish: 'Do not stay after eight
+
+
+    He is still teaching
+
+
+    Do not answer if he calls your name'
   image: {fileID: 0}
   model: {fileID: 6551262482811585447, guid: c503409a959ea5d4cbacc7563414edae, type: 3}

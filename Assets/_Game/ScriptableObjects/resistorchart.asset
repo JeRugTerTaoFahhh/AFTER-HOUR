@@ -15,5 +15,12 @@ MonoBehaviour:
   id: resistorchart
   title: "\u0E23\u0E2B\u0E31\u0E2A\u0E2A\u0E35\u0E15\u0E31\u0E27\u0E15\u0E49\u0E32\u0E19\u0E17\u0E32\u0E19"
   body: "\u0E41\u0E1C\u0E48\u0E19\u0E40\u0E17\u0E35\u0E22\u0E1A\u0E2A\u0E35\u0E01\u0E31\u0E1A\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02 \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E2D\u0E48\u0E32\u0E19\u0E04\u0E48\u0E32\u0E15\u0E31\u0E27\u0E15\u0E49\u0E32\u0E19\u0E17\u0E32\u0E19\u0E41\u0E1A\u0E1A 5 \u0E41\u0E16\u0E1A \u0E02\u0E2D\u0E07\u0E2B\u0E49\u0E2D\u0E07\u0E1B\u0E0F\u0E34\u0E1A\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23\u0E27\u0E07\u0E08\u0E23\u0E44\u0E1F\u0E1F\u0E49\u0E32"
+  titleEnglish: Resistor colour code
+  bodyEnglish: 'A chart of colours and digits for reading resistors with five bands, from the circuits laboratory.
+
+
+    Black 0   Brown 1   Red 2   Orange 3   Yellow 4
+
+    Green 5   Blue 6   Violet 7   Grey 8   White 9'
   image: {fileID: 0}
   model: {fileID: 2454348221792376280, guid: bc32ea7d6de781346a9e7ba4c870ff4e, type: 3}

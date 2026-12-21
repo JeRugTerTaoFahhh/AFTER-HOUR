@@ -87,20 +87,20 @@ namespace AfterHours
             Eye.SetPositionAndRotation(head.position, asleep);
             var who = game.endingGhost; who.transform.SetPositionAndRotation(lecturer, Quaternion.LookRotation(Flat(head.position - lecturer)));
             yield return Wait(.8f);
-            yield return ShowCard("อาคารวิศวกรรมไฟฟ้า\nคืนวันจันทร์ที่ 14 ธันวาคม 2569", 3.2f);
-            yield return ShowCard("คุณอ่านหนังสือสอบคนเดียวจนดึก\nแล้วก็เผลอหลับไป", 3.2f);
+            yield return ShowCard(Lang.T("อาคารวิศวกรรมไฟฟ้า\nคืนวันจันทร์ที่ 14 ธันวาคม 2569", "Electrical Engineering Building\nMonday night, 14 December 2026"), 3.2f);
+            yield return ShowCard(Lang.T("คุณอ่านหนังสือสอบคนเดียวจนดึก\nแล้วก็เผลอหลับไป", "You stayed late, alone, studying for an exam.\nThen you fell asleep."), 3.2f);
             game.SetFade(0);
             // The phone buzzes on the teacher's desk. A first look through the lashes: a blurred room, lying on its side.
-            audio.PlayAt("phone_buzz", phone, .8f, 18); game.Caption("[A phone buzzes on a desk.]");
+            audio.PlayAt("phone_buzz", phone, .8f, 18);
             yield return Wait(.9f);
             yield return Blink(1, .62f, 1.1f); yield return Breathe(head.position, asleep, 1.3f); yield return Blink(.62f, 1, .5f);
             // The door opens. Steps come in, cross the front of the room and stop.
-            audio.PlayDoor(true, glass); game.Caption("[The classroom door opens. Footsteps.]", 5); yield return Wait(.9f);
+            audio.PlayDoor(true, glass); yield return Wait(.9f);
             for (int i = 0; i < 6; i++) { audio.PlayAt("ghost_close_step", Vector3.Lerp(new Vector3(door, .1f, 4.4f), lecturer, i / 5f), .5f + i * .07f, 26); yield return Wait(.74f); }
             who.SetActive(true);
             yield return Wait(.5f);
             yield return Blink(1, .3f, .9f, .6f); yield return Breathe(head.position, asleep, .7f); yield return Blink(.3f, .16f, .7f, .06f);
-            game.Caption("[Someone is standing over you.]", 3); yield return Breathe(head.position, asleep, 1.5f);
+            yield return Breathe(head.position, asleep, 1.5f);
             yield return Blink(.16f, 1, .13f);
             who.SetActive(false); foreach (var l in RoomLights()) l.enabled = false; audio.PlayAt("click", glass, .6f);
             yield return Wait(.22f);
@@ -177,7 +177,7 @@ namespace AfterHours
                 Eye.SetPositionAndRotation(Vector3.Lerp(eye, top, p), Quaternion.Slerp(look, facing, Mathf.Clamp01(p * 1.3f))); FaceToFace(Mathf.Lerp(2, Close, p)); torch.intensity = Mathf.Lerp(Mathf.Min(bright, 1.6f), .26f, p); yield return null;
             }
             who.SetPositionAndRotation(hold, Quaternion.LookRotation(-way));
-            audio.PlayScare("sting", 1); audio.PlayAt("ghost_growl", hold + Vector3.up * 1.6f, 1, 12); game.Caption("[His hands close around your throat.]", 3);
+            audio.PlayScare("sting", 1); audio.PlayAt("ghost_growl", hold + Vector3.up * 1.6f, 1, 12);
             var heart = Loop("heartbeat", .75f);
             // Held: lifted off the floor, kicking. The phone slips out of the hand after a second and goes on shining from the ground.
             const float held = 3.1f; bool dropped = false; float lift = 0, fov = player.view.fieldOfView; var drop = torch.transform; sight = fov;
@@ -205,7 +205,7 @@ namespace AfterHours
                 yield return null;
             }
             // The neck.
-            if (heart != null) heart.Stop(); audio.PlayScare("bone_crack", 1, false); game.Caption("", .01f);
+            if (heart != null) heart.Stop(); audio.PlayScare("bone_crack", 1, false);
             for (float t = 0; t < .09f; t += Time.deltaTime) { Eye.rotation = facing * Quaternion.Euler(-3, 16 * t / .09f, 70 * t / .09f); yield return null; }
             game.SetFade(.82f); Tunnel = 1; yield return Wait(.28f);
             motion.Act(null); gaze.pressed = false; gaze.hold = null; torch.shadows = LightShadows.Soft;
@@ -282,13 +282,12 @@ namespace AfterHours
             walked = Body.position; stride = 0; var way = Body.forward; var ahead = Quaternion.LookRotation(way + Vector3.down * .03f); game.SetFade(1); torch.enabled = true;
             audio.PlayUI("door_close"); audio.PlayAt("impact", walked - way, .35f, 20);
             var breath = Loop("ghost_heavy_breath", .34f); AudioSource engine = null; bool flashed = false; float brake = 0;
-            game.Caption("[Night air. The fire door slams shut behind you.]", 4);
             // Nine metres on foot while the car comes up the road and stops at the barrier.
             for (float t = 0; t < 10.5f; t += Time.deltaTime)
             {
                 game.SetFade(1 - Ease(t / 1.6f)); Stroll(Mathf.Lerp(1.75f, .9f, Ease(t / 5)) * Ease((8.6f - t) / 1.2f), way, ahead, Mathf.Lerp(2.4f, .8f, t / 8));
                 if (breath != null) breath.volume = Mathf.Lerp(.34f, .12f, t / 9) * audio.SfxGain;
-                if (engine == null && t > 1.4f) { set.Arrive(); audio.PlayAt("car_arrive", set.carTo, 1, 90); engine = Loop("car_idle", 0, set.car, 75); game.Caption("[Headlights at the gate. Someone has come for you.]", 5); }
+                if (engine == null && t > 1.4f) { set.Arrive(); audio.PlayAt("car_arrive", set.carTo, 1, 90); engine = Loop("car_idle", 0, set.car, 75); }
                 if (engine != null) { brake = Mathf.Clamp01((t - 1.4f) / set.driveTime); engine.pitch = Mathf.Lerp(1.3f, 1, brake); engine.volume = .85f * Mathf.InverseLerp(.45f, 1, brake) * audio.SfxGain; }
                 if (brake >= 1 && !flashed) { flashed = true; StartCoroutine(FlashLamps()); }
                 yield return null;
@@ -301,21 +300,20 @@ namespace AfterHours
             {
                 float p = Ease(t / .7f) * Ease((4.6f - t) / .6f); Stroll(0, way, Quaternion.Slerp(ahead, ahead * Quaternion.Euler(9, 4, 0), p), .7f);
                 if (hand != null) { hand.localPosition = Vector3.Lerp(low, up, p); hand.localRotation = Quaternion.Slerp(lowTurn, upTurn, p); } torch.enabled = p < .5f;
-                if (t > .8f && t - Time.deltaTime <= .8f) game.Caption("[+66 8x-xxx-0417: \"I can see you. Stay right there.\"]", 4);
                 yield return null;
             }
             // Nothing but the crickets, and then not even those.
-            torch.enabled = true; set.Lamps(false); audio.PlayUI("click"); if (breath != null) breath.Stop(); audio.DuckAmbience = true; game.Caption("[The headlights go out.]", 3);
+            torch.enabled = true; set.Lamps(false); audio.PlayUI("click"); if (breath != null) breath.Stop(); audio.DuckAmbience = true;
             for (float t = 0; t < 1.1f; t += Time.deltaTime) { if (engine != null) { engine.pitch = Mathf.Lerp(1, .35f, t / .9f); engine.volume = (1 - Mathf.Clamp01(t / .9f)) * .85f * audio.SfxGain; } Stroll(0, way, ahead, .8f); yield return null; }
             if (engine != null) engine.Stop();
-            yield return Stand(way, ahead, 1.1f); audio.PlayAt("door_open", set.car.position + Vector3.up, 1, 60); game.Caption("[A car door opens.]", 3);
+            yield return Stand(way, ahead, 1.1f); audio.PlayAt("door_open", set.car.position + Vector3.up, 1, 60);
             yield return Stand(way, ahead, 1.7f);
             var heart = Loop("heartbeat", .3f);
             // Each time the lamps come back he has walked on. He never hurries.
             foreach (var (gap, on, off) in new[] { (14f, 1.5f, 1.5f), (9f, 1.2f, 1.25f), (4.6f, 1.0f, 1.0f) })
             {
                 who.transform.SetPositionAndRotation(walked + way * gap + Vector3.Cross(Vector3.up, way) * .25f, Quaternion.LookRotation(-way)); who.SetActive(true); set.Lamps(true); audio.PlayAt("click", set.car.position, .9f, 60);
-                if (gap > 12) { audio.PlayScare("ghost_spotted", .5f, false); game.Caption("[He is standing in the light.]", 3); }
+                if (gap > 12) { audio.PlayScare("ghost_spotted", .5f, false); }
                 if (heart != null) { heart.volume = Mathf.Lerp(.9f, .3f, gap / 15) * audio.SfxGain; heart.pitch = Mathf.Lerp(1.5f, 1, gap / 15); }
                 for (float t = 0, step = .2f; t < on; t += Time.deltaTime)
                 {

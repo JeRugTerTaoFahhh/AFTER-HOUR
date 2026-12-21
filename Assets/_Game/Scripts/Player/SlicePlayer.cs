@@ -16,6 +16,7 @@ namespace AfterHours
         float pitch, vertical;
         Vector3 returnPosition;
         public string Prompt { get; private set; }
+        public int Used { get; private set; }   // how often the player has pressed the key that uses things: the HUD stops naming it
         // What the player would use now, and where on it the HUD puts its mark.
         public SliceInteractable Target { get; private set; }
         public Vector3 TargetPoint { get; private set; }
@@ -46,14 +47,14 @@ namespace AfterHours
             var delta = m.delta.ReadValue() * sensitivity;
             transform.Rotate(0, delta.x, 0); pitch = Mathf.Clamp(pitch - delta.y, -80, 80);
             view.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-            if (k.fKey.wasPressedThisFrame) { flashlight.enabled = !flashlight.enabled; if (CampaignDirector.Instance != null && CampaignDirector.Instance.audioDirector != null) CampaignDirector.Instance.audioDirector.PlayUI("key_press"); }
+            if (Keys.Pressed(Act.Torch)) { flashlight.enabled = !flashlight.enabled; if (CampaignDirector.Instance != null && CampaignDirector.Instance.audioDirector != null) CampaignDirector.Instance.audioDirector.PlayUI("key_press"); }
             if (Hidden)
             {
                 Prompt = "E - Leave hiding place | Stay quiet";
-                if (k.eKey.wasPressedThisFrame) LeaveHide();
+                if (Keys.Pressed(Act.Interact)) LeaveHide();
                 return;
             }
-            bool crouched = k.leftCtrlKey.isPressed; Crouched = crouched;
+            bool crouched = Keys.Held(Act.Crouch); Crouched = crouched;
             float desiredHeight = crouched ? 1.05f : 1.8f;
             if (!crouched && controller.height < 1.8f)
             {
@@ -62,9 +63,9 @@ namespace AfterHours
             }
             controller.height = desiredHeight; controller.center = Vector3.up * desiredHeight * .5f;
             view.transform.localPosition = Vector3.up * (desiredHeight - .15f);
-            Vector2 input = new Vector2((k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0), (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0));
+            Vector2 input = new Vector2((Keys.Held(Act.Right) ? 1 : 0) - (Keys.Held(Act.Left) ? 1 : 0), (Keys.Held(Act.Forward) ? 1 : 0) - (Keys.Held(Act.Back) ? 1 : 0));
             input = Vector2.ClampMagnitude(input, 1);
-            bool running = k.leftShiftKey.isPressed && !crouched;
+            bool running = Keys.Held(Act.Run) && !crouched;
             float speed = crouched ? 1.2f : running ? runSpeed : walkSpeed;
             if (controller.isGrounded && vertical < 0) vertical = -2;
             vertical += Physics.gravity.y * Time.deltaTime;
@@ -77,7 +78,7 @@ namespace AfterHours
             if (Target == null) return;
             if (Target is CampaignInteractable item && item.id == "office_key") CampaignDirector.Instance.DiscoverProfessorKey();
             Prompt = Target.Label;
-            if (k.eKey.wasPressedThisFrame) Target.Use(this);
+            if (Keys.Pressed(Act.Interact)) { Used++; Target.Use(this); }
         }
         public const float Reach = 2.5f, SmallCone = 13, WideCone = 5;   // metres; degrees off the middle of the view
         static readonly Collider[] near = new Collider[256];

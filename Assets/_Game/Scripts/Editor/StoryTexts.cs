@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace AfterHours.Editor
 {
-    // What the player reads when a paper's description is opened: Thai, told as plain prose over the whole screen (CampaignHUD.InspectView).
+    // What the player reads when a paper's description is opened, in Thai (All) and in English (English; the papers themselves stay Thai): told as plain prose over the whole screen (CampaignHUD.InspectView).
     // Lines break by themselves at spaces and at "|", which marks a place between two words and is never shown. "\n\n" starts a paragraph.
     // No rich text. DocumentInspectCheck fails if a text runs off the screen.
     // Only what is written on the thing or can be seen on it, in a neutral voice: no added hints, no advice for the player, no remarks
@@ -62,6 +62,57 @@ namespace AfterHours.Editor
             {"MorseChart", ("รหัสมอร์ส ตัวเลข 0 - 9", "แผ่นประกอบวิชาระบบสื่อสารเบื้องต้น จุดคือสัญญาณสั้น ขีดคือสัญญาณยาว")},
             {"PatchChart", ("วงจรไฟสำรอง ห้องเครือข่าย ชั้น 3", "กระแสไฟที่วงจรทั้งแปดใช้ แถบสีเขียวคือระบบเน็ต\n\nเครื่องสำรองไฟจ่ายรวมกันได้ไม่เกิน 10 แอมป์")},
         };
+        public static readonly Dictionary<string, (string title, string body)> English = new Dictionary<string, (string, string)> {
+            {"research_notice", ("Notice from the Department of Electrical Engineering",
+                "The network room on floor 3 is closed for repairs after the fire in room EE-417. No unauthorised persons.\n\n" +
+                "The key to the network room is kept with the incident file, on the desk in the farthest corner of the department office, floor 5.\n\n" +
+                "The spare key to the department office is in the grey key cabinet beside its door. Building Services has changed the cabinet's code. For details see the key register.\n\n" +
+                "Announced on 14 December 2026\nAsst. Prof. Dr. Thana Wongprasert, Head of Department")},
+            {"keybox_log", ("Key register",
+                "The key cabinet outside the department office, floor 5. Entries from 8 to 15 December.\n\n" +
+                "Last entry: 15 December, 00.05. Key to the department office. Taken by Prof. Prasert. The time of return is blank.\n\n" +
+                "Note from Building Services: the cabinet's code has been changed. It uses Prof. Prasert's three demonstration resistors, one digit each, by the position of the colour band.")},
+            {"resistor_1", ("Demonstration resistor", "A large model of a resistor, used for teaching. Burnt black. A gold band is left at one end, and a single {สี} one.")},
+            {"resistor_2", ("Demonstration resistor", "A large model of a resistor, used for teaching. Its surface is charred. One {สี} band can be seen, and a gold one at the end.")},
+            {"resistor_3", ("Demonstration resistor", "A large model of a resistor, used for teaching. Covered in soot. The bands that are left are {สี}, and gold at the end.")},
+            {"office_key", ("Key to the department office", "A spare key with a red tag.")},
+            {"merit_flyer", ("Invitation to a merit-making, second anniversary",
+                "You are invited to make merit in memory of Asst. Prof. Dr. Prasert Sriwongchai\n11 December 1967 - 11 December 2024\n\n" +
+                "Friday 11 December 2026, 7.00. Alms for nine monks in front of the Electrical Engineering Building.\n\nRoom EE-417 on floor 4 is not in use (closed for repairs).")},
+            {"night_memo", ("Memorandum, Building Services",
+                "Subject: night cleaning staff. Dated 1 December 2026.\n\n" +
+                "Do not clean any room on floor 4. Finish work and leave the building before 20.00. If you hear your name called, do not answer. Do not open the key cabinet outside the department office on floor 5.\n\n" +
+                "The supervisor's signature is blank.")},
+            {"newspaper_fire", ("Newspaper, 12 December 2024",
+                "Fire in the power laboratory EE-417, floor 4 of the Electrical Engineering Building, on the night of 11 December. Police suspect a short circuit.\n\n" +
+                "Asst. Prof. Dr. Prasert Sriwongchai died at the scene. Four third-year students escaped through a window.\n\n" +
+                "Written on it in blue pen: 417, and \u201cWe shut the door behind us.\u201d")},
+            {"student_note", ("Ton's lab book",
+                "The four of us were in lab 417 that night. He would not let anyone go home until we had finished. The breaker blew. The fire spread so fast. We broke a window and got out. He was still inside, and we shut the door behind us.\n\n" +
+                "Phuri is gone. Who is next?\n\nTon")},
+            {"records", ("Report of the inquiry",
+                "The fire in room EE-417, floor 4, on 11 December 2024.\n\n" +
+                "The witnesses are four students. Phuri, absent since 12 November 2026. Ton, absent since 3 December 2026. Mint, absent. Kaew, absent.\n\n" +
+                "All four left the room through the window, and none of them reported that anyone was still inside. The door was shut when the firefighters arrived. All the witnesses declined to say more.\n\nConclusion: no one at fault. The case is closed.")},
+            {"computer_log", ("Network maintenance log",
+                "Server room, floor 3\n\n" +
+                "2 Dec   The UPS gives 10 amps at most.\n4 Dec   Switch on too much and the breaker throws itself back.\n5 Dec   Power cut. Turn off the air conditioning and the room lights first, or the network will not start.\n8 Dec   Cabinet code: see the blinking lights at the end of the corridor, floors 2, 3 and 5.\n9 Dec   The lab screen came on by itself at 2 a.m. again.\n\nWritten by Wit and Tor")},
+            {"belief_substitute", ("Old leaflet: the one who takes your place",
+                "It is believed that the spirit of someone who dies violently, before their time, stays where they died. It cannot be reborn until somebody else dies in the same place.\n\n" +
+                "Where people die again and again, on a bend in the road, at a landing or in a canal, villagers say the dead are looking for someone to take their place.\n\n" +
+                "The family invites monks to chant at the spot, calls the spirit home and makes merit for it.\n\nPrinted in 1982")},
+            {"belief_dusk", ("Old leaflet: do not sleep at dusk",
+                "Sleeping while the sun goes down is called \u201clying on the sun\u201d.\n\nIt is believed that the soul slips out of the body then, and that ghosts can easily sit on the sleeper. They wake dizzy and without strength.\n\n" +
+                "So the old people wake the children before dark.\n\nPrinted in 1982")},
+            {"belief_rollcall", ("Old leaflet: do not answer a voice at night",
+                "The old people teach that if you hear your name called at night you must not answer, for it may not be a person calling. If you do, the ghost follows you into the house. Keep still until you are sure that it is someone you know.\n\n" +
+                "They use this to keep children from opening the door or going out late at night.\n\nPrinted in 1982")},
+            {"Taped_Night", ("Handwritten sheet", "Do not stay after eight\n\nHe is still teaching\n\nDo not answer if he calls your name")},
+            {"Poster_Missing", ("Missing person", "Mr Phuri, aged 21, third-year student of electrical engineering. About 172 cm tall, wearing a student uniform.\n\nLast seen on floor 5, 12 November 2026.\n\nIf you see him, please call security: 2222")},
+            {"ResistorChart", ("Resistor colour code", "A chart of colours and digits for reading resistors with five bands, from the circuits laboratory.\n\nBlack 0   Brown 1   Red 2   Orange 3   Yellow 4\nGreen 5   Blue 6   Violet 7   Grey 8   White 9")},
+            {"MorseChart", ("Morse code, digits 0 - 9", "A sheet for the introductory course in communication systems. A dot is a short signal, a dash is a long one.")},
+            {"PatchChart", ("Backup power, network room, floor 3", "The current each of the eight circuits draws. The green rows are the network.\n\nThe UPS gives 10 amps in all.\n\nRoom lights 3   Fibre line 2   Air conditioning 5   Router 3\nCameras 2   Rack fan 2   Student files 4   Main switch 3")},
+        };
         public static void Apply()
         {
             int changed = 0; var left = new HashSet<string>(All.Keys);
@@ -71,8 +122,8 @@ namespace AfterHours.Editor
                 foreach (var text in All)
                 {
                     if (!string.Equals(text.Key, doc.id, System.StringComparison.OrdinalIgnoreCase)) continue;
-                    left.Remove(text.Key); if (doc.title == text.Value.title && doc.body == text.Value.body) continue;
-                    doc.title = text.Value.title; doc.body = text.Value.body; UnityEditor.EditorUtility.SetDirty(doc); changed++;
+                    left.Remove(text.Key); var en = English[text.Key]; if (doc.title == text.Value.title && doc.body == text.Value.body && doc.titleEnglish == en.title && doc.bodyEnglish == en.body) continue;
+                    doc.title = text.Value.title; doc.body = text.Value.body; doc.titleEnglish = en.title; doc.bodyEnglish = en.body; UnityEditor.EditorUtility.SetDirty(doc); changed++;
                 }
             }
             UnityEditor.AssetDatabase.SaveAssets(); UnityEngine.Debug.Log("STORY TEXTS changed " + changed + ", without a document: " + string.Join(", ", left));

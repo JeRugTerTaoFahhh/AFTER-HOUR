@@ -15,5 +15,15 @@ MonoBehaviour:
   id: merit_flyer
   title: "\u0E43\u0E1A\u0E1A\u0E2D\u0E01\u0E1A\u0E38\u0E0D\u0E04\u0E23\u0E1A\u0E23\u0E2D\u0E1A 2 \u0E1B\u0E35"
   body: "\u0E02\u0E2D\u0E40\u0E0A\u0E34\u0E0D\u0E23\u0E48\u0E27\u0E21\u0E17\u0E33\u0E1A\u0E38\u0E0D\u0E2D\u0E38\u0E17\u0E34\u0E28\u0E2A\u0E48\u0E27\u0E19\u0E01\u0E38\u0E28\u0E25\u0E43\u0E2B\u0E49 \u0E1C\u0E28.\u0E14\u0E23.\u0E1B\u0E23\u0E30\u0E40\u0E2A\u0E23\u0E34\u0E10 \u0E28\u0E23\u0E35\u0E27\u0E07\u0E28\u0E4C\u0E0A\u0E31\u0E22\n11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2510 - 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2567\n\n\u0E27\u0E31\u0E19\u0E28\u0E38\u0E01\u0E23\u0E4C\u0E17\u0E35\u0E48 11 \u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21 2569 \u0E40\u0E27\u0E25\u0E32 07.00 \u0E19. \u0E15\u0E31\u0E01\u0E1A\u0E32\u0E15\u0E23\u0E1E\u0E23\u0E30\u0E2A\u0E07\u0E06\u0E4C 9 \u0E23\u0E39\u0E1B \u0E13 \u0E25\u0E32\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E2D\u0E32\u0E04\u0E32\u0E23\u0E27\u0E34\u0E28\u0E27\u0E01\u0E23\u0E23\u0E21\u0E44\u0E1F\u0E1F\u0E49\u0E32\n\n\u0E07\u0E14\u0E43\u0E0A\u0E49\u0E2B\u0E49\u0E2D\u0E07 EE-417 \u0E0A\u0E31\u0E49\u0E19 4 (\u0E1B\u0E34\u0E14\u0E1B\u0E23\u0E31\u0E1A\u0E1B\u0E23\u0E38\u0E07)"
+  titleEnglish: Invitation to a merit-making, second anniversary
+  bodyEnglish: 'You are invited to make merit in memory of Asst. Prof. Dr. Prasert Sriwongchai
+
+    11 December 1967 - 11 December 2024
+
+
+    Friday 11 December 2026, 7.00. Alms for nine monks in front of the Electrical Engineering Building.
+
+
+    Room EE-417 on floor 4 is not in use (closed for repairs).'
   image: {fileID: 2800000, guid: fbf6138e5084b0645bd9abb422d2a05d, type: 3}
   model: {fileID: 6907013303012297685, guid: 88bfde70197551f4c811ecb7b05f2661, type: 3}

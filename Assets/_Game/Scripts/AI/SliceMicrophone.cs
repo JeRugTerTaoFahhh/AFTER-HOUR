@@ -44,9 +44,8 @@ namespace AfterHours
         public bool Enabled => devices.Count > 0;
         public bool Wanted { get; private set; }
         public string DeviceName { get; private set; } = "";
-        // Thai, for the HUD.
-        public string Status { get; private set; } = Off;
-        const string Off = "ไมค์ปิดอยู่";
+        public string Status => Lang.T(state);
+        static readonly (string, string) Off = ("ไมค์ปิดอยู่", "The microphone is off"); (string, string) state = Off;
         readonly List<Device> devices = new List<Device>();
         readonly float[] samples = new float[4096];
         float lookAgain, alternate; int plugged;
@@ -54,7 +53,7 @@ namespace AfterHours
         void Start() { if (CampaignDirector.Instance != null && PlayerPrefs.GetInt("AH_Mic", 0) == 1 && !Application.isBatchMode) Listen(); }
         public void Toggle()
         {
-            if (Wanted) { StopMic(); Wanted = false; Status = Off; } else Listen();
+            if (Wanted) { StopMic(); Wanted = false; state = Off; } else Listen();
             PlayerPrefs.SetInt("AH_Mic", Wanted ? 1 : 0);
         }
         void Listen()
@@ -62,7 +61,7 @@ namespace AfterHours
             Wanted = true; StopMic();
             plugged = Microphone.devices.Length; foreach (var name in Microphone.devices) if (devices.Count < 4) Open(name);
             lookAgain = Time.unscaledTime + 4;
-            Status = devices.Count > 0 ? "กำลังฟังเสียงห้อง" : Microphone.devices.Length == 0 ? "ไม่พบไมค์ในเครื่องนี้" : "เปิดไมค์ไม่ได้ ตรวจสิทธิ์ไมโครโฟนใน Windows";
+            state = devices.Count > 0 ? ("กำลังฟังเสียงห้อง", "Listening to the room") : Microphone.devices.Length == 0 ? ("ไม่พบไมค์ในเครื่องนี้", "No microphone on this machine") : ("เปิดไมค์ไม่ได้ ตรวจสิทธิ์ไมโครโฟนใน Windows", "Cannot be opened. Check the microphone permission in Windows.");
         }
         void Open(string name)
         {
@@ -100,12 +99,12 @@ namespace AfterHours
             if (best != null) { Level = best.ear.Level; Threshold = best.ear.Threshold; DeviceName = best.name; }
             if (Wanted)
             {
-                if (devices.Count > 0) Status = !alive ? "ไมค์เปิดแล้วแต่ไม่มีเสียงเข้า ตรวจปุ่มปิดเสียงที่ไมค์" : loud ? "เขาได้ยินคุณ!" : "ไมค์เปิดอยู่";
+                if (devices.Count > 0) state = !alive ? ("ไมค์เปิดแล้วแต่ไม่มีเสียงเข้า ตรวจปุ่มปิดเสียงที่ไมค์", "On, but no sound comes in. Check its mute button.") : loud ? ("เขาได้ยินคุณ!", "He can hear you!") : ("ไมค์เปิดอยู่", "The microphone is on");
                 // A headset plugged in or pulled out while playing.
                 if (Time.unscaledTime > lookAgain) { lookAgain = Time.unscaledTime + 4; if (Microphone.devices.Length != plugged) Listen(); }
             }
-            // V makes a noise without a microphone.
-            var k = UnityEngine.InputSystem.Keyboard.current; alternate = k != null && k.vKey.isPressed ? alternate + dt : 0;
+            // One key makes a noise without a microphone.
+            alternate = Keys.Held(Act.Noise) ? alternate + dt : 0;
             if (alternate > Ear.Attack) { loud = true; Strength = Mathf.Max(Strength, .5f); }
             Loud = loud;
         }

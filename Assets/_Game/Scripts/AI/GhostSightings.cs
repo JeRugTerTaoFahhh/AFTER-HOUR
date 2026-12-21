@@ -93,7 +93,7 @@ namespace AfterHours
                     opened = true; bar = new GameObject("Doorway bar"); bar.transform.position = Door.transform.position; bar.AddComponent<BoxCollider>().size = new Vector3(1.6f, 2.4f, .5f); bar.layer = 2;
                     Door.Swing(true, who.position); audio.PlayDoor(true, Door.transform.position);
                 }
-                if (!seen && !GhostEncounterDirector.HiddenFromPlayer(game.player.view, who.position)) { seen = true; audio.PlayScare("impact", .45f, false); game.Caption("[Someone is walking past the end of the corridor.]"); }
+                if (!seen && !GhostEncounterDirector.HiddenFromPlayer(game.player.view, who.position)) { seen = true; audio.PlayScare("impact", .45f, false); }
             }
             // He walks on into the dark of the room until the leaf has closed.
             Tube(0); Door.Slam(); for (float t = 0; t < .6f; t += Time.deltaTime) { who.position += Vector3.forward * (1.25f * Time.deltaTime); yield return null; }
@@ -124,7 +124,7 @@ namespace AfterHours
                 yield return null; if (game.WorldFrozen) continue; var eye = game.player.view.transform; var to = glass - eye.position; if (to.magnitude > 9) break;
                 looked = Vector3.Angle(eye.forward, to) < 17 ? looked + Time.deltaTime : 0; if (looked > .55f) break;
             }
-            if (looked > 0) { game.audioDirector.PlayAt("breath", glass, .9f, 10); game.Caption("[Someone steps back from the glass.]"); }
+            if (looked > 0) { game.audioDirector.PlayAt("breath", glass, .9f, 10); }
             yield return SlipAway(gaze, lamp); gaze.Forget(); End();
         }
         // Back from the pane, and then sideways out of it: from the corridor he is simply no longer in the window.

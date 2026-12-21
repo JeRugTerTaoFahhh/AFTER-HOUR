@@ -13,7 +13,7 @@ namespace AfterHours
         static readonly Color Ink = new Color(.90f, .91f, .88f), Quiet = new Color(.62f, .65f, .62f), Off = new Color(.62f, .65f, .62f, .38f);
 
         CampaignDirector game; RectTransform frame, root, picture, menu; RawImage him; Image dip;
-        readonly ThaiText[] words = new ThaiText[4]; readonly Button[] items = new Button[4]; Image rule;
+        readonly ThaiText[] words = new ThaiText[4]; readonly Button[] items = new Button[4]; Image rule; ThaiText small;
         float opened, shownHim; int chosen;
 
         public bool IsOpen => root != null;
@@ -40,12 +40,13 @@ namespace AfterHours
             Item(0, "NEW GAME", "ui_start", () => game.BeginNew()); Item(1, "CONTINUE FROM CHECKPOINT", "ui_press", () => game.Continue());
             Item(2, "SETTINGS", "ui_press", () => game.OpenSettings()); Item(3, "QUIT", "ui_back", () => game.Quit());
             items[1].interactable = game.HasCheckpoint;
-            Words(menu, "Warning", new Rect(118, 938, 900, 70), 22, Quiet, "เรื่องและตัวละครทั้งหมดแต่งขึ้น มีเสียงดังกะทันหันและภาพความตาย\nถ้าเปิดไมโครโฟนในหน้าตั้งค่า เขาจะได้ยินเสียงจริงของคุณ", UiFonts.Plain).lineSpacing = 1.15f;
+            small = Words(menu, "Warning", new Rect(118, 938, 900, 70), 22, Quiet, "", UiFonts.Plain); small.lineSpacing = 1.15f;
             Refresh(); Choose(chosen, true);
         }
         void Refresh()
         {
-            string[] text = { "เริ่มเกมใหม่", "เล่นต่อจากจุดบันทึก", "ตั้งค่า", "ออกจากเกม" };
+            string[] text = { Lang.T("เริ่มเกมใหม่", "New game"), Lang.T("เล่นต่อจากจุดบันทึก", "Continue from checkpoint"), Lang.T("ตั้งค่า", "Settings"), Lang.T("ออกจากเกม", "Quit") };
+            small.text = Lang.T("เรื่องและตัวละครทั้งหมดแต่งขึ้น มีเสียงดังกะทันหันและภาพความตาย\nถ้าเปิดไมโครโฟนในหน้าตั้งค่า เขาจะได้ยินเสียงจริงของคุณ", "The story and everyone in it are invented. There are sudden loud noises and images of death.\nSwitch the microphone on in the settings and he will hear your real voice.");
             for (int i = 0; i < 4; i++) words[i].text = text[i];
         }
         static Rect At(int i) => new Rect(112, 452 + i * 78, 560, 66);

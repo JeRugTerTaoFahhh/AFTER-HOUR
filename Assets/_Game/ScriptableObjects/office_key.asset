@@ -15,5 +15,7 @@ MonoBehaviour:
   id: office_key
   title: "\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E2B\u0E49\u0E2D\u0E07\u0E20\u0E32\u0E04\u0E27\u0E34\u0E0A\u0E32\u0E2F"
   body: "\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E2A\u0E33\u0E23\u0E2D\u0E07 \u0E2B\u0E49\u0E2D\u0E22\u0E1B\u0E49\u0E32\u0E22\u0E2A\u0E35\u0E41\u0E14\u0E07"
+  titleEnglish: Key to the department office
+  bodyEnglish: A spare key with a red tag.
   image: {fileID: 0}
   model: {fileID: 1718977093063379436, guid: a7c6d6b72c6736b45a8df2fcb6c90400, type: 3}

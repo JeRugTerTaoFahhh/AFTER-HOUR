@@ -919,20 +919,20 @@ namespace AfterHours.Editor
             // H17, the classroom with the resistor on floor 5: whoever has been at the lecturer's desk and turns back to the room sees the
             // ceiling fan over the front seats swing, creak and come down on the chairs.
             float roomC=-45+2*w;var fan=Loose("H17",5,Nearest("Ceiling fan",new Vector3(roomC+5.4f,y5+3.1f,cz-2.4f)),CampaignStage.ResearchNotice,"fan_creak","fan_crash",1,new Vector3(-.35f,-.6f,.1f),new Vector3(3.4f,4,1.9f));
-            fan.after=Point("H17 lecturer's desk",new Vector3(roomC+1.5f,y5,cz),roots[5]);fan.near=2.2f;fan.far=7;fan.cone=34;fan.warning=1.1f;fan.wobble=7;fan.caption="[The ceiling fan comes down.]";
+            fan.after=Point("H17 lecturer's desk",new Vector3(roomC+1.5f,y5,cz),roots[5]);fan.near=2.2f;fan.far=7;fan.cone=34;fan.warning=1.1f;fan.wobble=7;
             // The hub and each blade, or it would come to rest upright on the seats like a table.
             var hub=fan.GetComponent<BoxCollider>();hub.center=new Vector3(0,-.33f,0);hub.size=new Vector3(.22f,.62f,.22f);for(int i=0;i<3;i++){var blade=new GameObject("Fan blade").AddComponent<BoxCollider>();blade.transform.SetParent(fan.transform,false);blade.transform.localPosition=new Vector3(0,-.555f,0);blade.transform.localRotation=Quaternion.Euler(0,-120*i,0);blade.center=new Vector3(.46f,0,0);blade.size=new Vector3(.66f,.04f,.12f);}
             // H04, floor 5: cartons somebody stored on the lockers slide off in front of the player, one after the other.
             FallingThing Box(string id,float x,float yaw,string model,Vector3 push)=>Loose(id,5,Fixture(model,"Carton on the lockers",new Vector3(x,y5+1.835f,3.27f),yaw,roots[5]),CampaignStage.ResearchNotice,"chair_drag","carton_fall",.9f,push,new Vector3(-2.4f,.5f,.4f));
-            var first=Box("H04",34.5f,8,"CartonOpen",new Vector3(-.1f,.2f,-1.5f));first.far=5;first.warning=.7f;first.caption="[Boxes slide off the lockers.]";
+            var first=Box("H04",34.5f,8,"CartonOpen",new Vector3(-.1f,.2f,-1.5f));first.far=5;first.warning=.7f;
             var second=Box(null,35.2f,-12,"Carton",new Vector3(.1f,.2f,-1.2f));second.onCue=true;first.next=second;first.nextAfter=.45f;
             // H11, the stairs above floor 3: an empty water bottle lying on the landing of the shut floor rolls over the edge and comes jumping down past them.
             var lying=Fixture("WaterGallon","Empty water bottle",new Vector3(-35.7f,BuildingLayout.Y(4),-19.2f),0,stairRoot);lying.transform.rotation=Quaternion.Euler(0,0,90);lying.transform.position+=Vector3.up*(BuildingLayout.Y(4)+.003f-lying.GetComponentsInChildren<Renderer>().Min(r=>r.bounds.min.y));
             var bottle=Loose("H11",-1,lying,CampaignStage.Explore,"bottle_fall","bottle_fall",.6f,new Vector3(0,0,-1.5f),new Vector3(-9,0,0));bottle.shove=.42f;bottle.bounce=.5f;
-            bottle.near=1.2f;bottle.far=3.2f;bottle.cone=42;bottle.caption="[Something comes bouncing down the stairs.]";bottle.warning=.35f;bottle.wobble=4;
+            bottle.near=1.2f;bottle.far=3.2f;bottle.cone=42;bottle.warning=.35f;bottle.wobble=4;
             var round=bottle.GetComponent<BoxCollider>();var size=round.size;var middle=round.center;Object.DestroyImmediate(round);var drum=bottle.gameObject.AddComponent<CapsuleCollider>();drum.center=middle;drum.height=size.y;drum.radius=Mathf.Min(size.x,size.z)*.5f;
             // H13, floor 2: the chair against the lockers behind whoever reads the newspaper.
-            var chair=Tip("H13",2,Fixture("PlasticChair","Chair behind the reader",new Vector3(38.15f,y2,3.12f),5,roots[2]),CampaignStage.Explore,.9f,-3.6f);chair.onCue=true;chair.warning=.6f;chair.patience=1.8f;chair.caption="[A chair falls over behind you.]";
+            var chair=Tip("H13",2,Fixture("PlasticChair","Chair behind the reader",new Vector3(38.15f,y2,3.12f),5,roots[2]),CampaignStage.Explore,.9f,-3.6f);chair.onCue=true;chair.warning=.6f;chair.patience=1.8f;
             // The small ones: no thunder, only a clatter where they are looking.
             Vector3 off=new Vector3(.9f,.2f,0),roll=new Vector3(0,.5f,-4);
             Loose("T01",2,Nearest("Wall clock",new Vector3(-45+w+.08f,y2+2.55f,cz-.2f)),CampaignStage.OfficeKey,"click","clock_fall",.45f,off,roll).far=6;
@@ -1079,12 +1079,12 @@ namespace AfterHours.Editor
         public static Texture2D PrintTexture(string print)=>AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Art/Props/Prints/"+print+".png");
         static CampaignDocument Document(string id,GameObject held,string text=null)
         {
-            string title=StoryTexts.Title(text??id),body=StoryTexts.Body(text??id);
+            string title=StoryTexts.Title(text??id),body=StoryTexts.Body(text??id);var english=StoryTexts.English[text??id];
             var image=DocumentPrints.TryGetValue(id,out var print)?PrintTexture(print):null;
             if(print!=null&&image==null) throw new Exception("Story print missing: Art/Props/Prints/"+print+".png (run build_props.py)");
             // The builder is the source of truth for story text: an existing asset is brought up to date, not kept stale.
-            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body||doc.image!=image||doc.model!=held){doc.id=id;doc.title=title;doc.body=body;doc.image=image;doc.model=held;EditorUtility.SetDirty(doc);}return doc;}
-            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;doc.image=image;doc.model=held;AssetDatabase.CreateAsset(doc,path);return doc;
+            string path=Root+"/ScriptableObjects/"+id+".asset";var doc=AssetDatabase.LoadAssetAtPath<CampaignDocument>(path);if(doc!=null){if(doc.id!=id||doc.title!=title||doc.body!=body||doc.titleEnglish!=english.title||doc.bodyEnglish!=english.body||doc.image!=image||doc.model!=held){doc.id=id;doc.title=title;doc.body=body;doc.titleEnglish=english.title;doc.bodyEnglish=english.body;doc.image=image;doc.model=held;EditorUtility.SetDirty(doc);}return doc;}
+            doc=ScriptableObject.CreateInstance<CampaignDocument>();doc.id=id;doc.title=title;doc.body=body;doc.titleEnglish=english.title;doc.bodyEnglish=english.body;doc.image=image;doc.model=held;AssetDatabase.CreateAsset(doc,path);return doc;
         }
         static CampaignInteractable PickupObject(string id,string name,Vector3 position,Transform parent,Material mat) { var o=Box(name,position,new Vector3(.55f,.04f,.4f),mat,parent);var i=o.AddComponent<CampaignInteractable>();i.id=id;i.displayName=name;i.action=CampaignInteractable.Action.Pickup;return i; }
         static SlicePlayer CreatePlayer(Vector3 position)

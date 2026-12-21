@@ -73,8 +73,8 @@ namespace AfterHours
             Press(root, "Turn knob", KnobRect, TurnKnob);
             Solid(root, "Caption shade", new Rect(0, 900, 1920, 180), new Color(0, 0, 0, .62f));
             lockText = Words(root, "Lock feedback", new Rect(160, 912, 1600, 60), 36, Light, TextAnchor.MiddleCenter, game.LockFeedback);
-            Words(root, "Lock keys", new Rect(160, 978, 1300, 70), 26, Soft, TextAnchor.MiddleLeft, "คลิกหรือเลื่อนล้อเมาส์ที่ตัวเลขเพื่อหมุน      ปุ่มลูกศร: เลือกและหมุน      Enter: บิดลูกบิด");
-            Link(root, "ถอยออก  [Esc]", new Rect(1520, 984, 260, 58), () => game.ClosePanel());
+            Words(root, "Lock keys", new Rect(160, 978, 1300, 70), 26, Soft, TextAnchor.MiddleLeft, Lang.T("คลิกหรือเลื่อนล้อเมาส์ที่ตัวเลขเพื่อหมุน      ปุ่มลูกศร: เลือกและหมุน      Enter: บิดลูกบิด", "Click or scroll on a digit to turn it      Arrows: choose and turn      Enter: turn the knob"));
+            Link(root, Lang.T("ถอยออก", "Step back") + "  [Esc]", new Rect(1520, 984, 260, 58), () => game.ClosePanel());
             selectedWheel = 0; ShowLock();
         }
         public void Turn(int wheel, int step)
@@ -146,8 +146,10 @@ namespace AfterHours
             var d = DisplayRect; loadText = Words(root, "Load", new Rect(d.x + 26, d.y + 14, 540, 50), 31, Phosphor, TextAnchor.MiddleLeft, "", true);
             Solid(root, "Load track", new Rect(d.x + 26, d.y + 72, 541, 12), new Color(.06f, .14f, .09f)); loadBar = Solid(root, "Load bar", new Rect(d.x + 26, d.y + 72, 541, 12), Phosphor).rectTransform;
             Solid(root, "Caption shade", new Rect(0, 1004, 1920, 76), new Color(0, 0, 0, .62f));
-            Words(root, "Panel keys", new Rect(60, 1010, 1300, 62), 26, Light, TextAnchor.MiddleLeft, "คลิกเบรกเกอร์ หรือกด 1 - 8: เปิด/ปิด          ปุ่มเขียว หรือ Enter: เริ่มระบบ          ตู้ถามรหัส: พิมพ์ตัวเลข");
-            Link(root, "ถอยออก  [Esc]", new Rect(1620, 1012, 260, 58), () => game.ClosePanel());
+            Words(root, "Panel keys", new Rect(60, 1010, 1300, 62), 26, Light, TextAnchor.MiddleLeft, Lang.T("คลิกเบรกเกอร์ หรือกด 1 - 8: เปิด/ปิด          ปุ่มเขียว หรือ Enter: เริ่มระบบ          ตู้ถามรหัส: พิมพ์ตัวเลข", "Click a breaker or press 1 - 8: on/off          Green button or Enter: start          Code: type the digits"));
+            Link(root, Lang.T("ถอยออก", "Step back") + "  [Esc]", new Rect(1620, 1012, 260, 58), () => game.ClosePanel());
+            // The panel is lettered in Thai: what each breaker feeds is told under it.
+            if (Lang.English) for (int i = 0; i < RecoveryRules.Count; i++) { var r = BreakerRect(i); Solid(root, "Label shade", new Rect(r.x + 4, 962, r.width - 8, 38), new Color(0, 0, 0, .72f)); Words(root, "Breaker label", new Rect(r.x, 962, r.width, 38), 22, Light, TextAnchor.MiddleCenter, RecoveryRules.English[i]); }
             DrawPanel(); MovePanel();
         }
         static Rect Part(Rect r) => new Rect(r.x / 1920, 1 - r.yMax / 1080, r.width / 1920, r.height / 1080);
@@ -162,14 +164,14 @@ namespace AfterHours
             if (p.Booting) return;                      // MovePanel writes the start-up lines
             if (p.Solved)
             {
-                Words(dynamic, "Done", new Rect(d.x, d.y + 96, d.width, 66), 42, Phosphor, TextAnchor.MiddleCenter, "เครือข่ายกลับมาแล้ว", true);
-                Words(dynamic, "Done more", new Rect(d.x, d.y + 170, d.width, 90), 26, Phosphor, TextAnchor.MiddleCenter, "Wi-Fi ใช้ได้แล้ว หยิบโทรศัพท์ [Q]\nส่งข้อความขอความช่วยเหลือ");
+                Words(dynamic, "Done", new Rect(d.x, d.y + 96, d.width, 66), 42, Phosphor, TextAnchor.MiddleCenter, Lang.T("เครือข่ายกลับมาแล้ว", "The network is back"), true);
+                Words(dynamic, "Done more", new Rect(d.x, d.y + 170, d.width, 90), 26, Phosphor, TextAnchor.MiddleCenter, Lang.T("Wi-Fi ใช้ได้แล้ว", "Wi-Fi is working"));
                 return;
             }
             if (p.Asking)
             {
                 // The cabinet's own question: what has been typed on the left, the keys on the right.
-                Words(dynamic, "Code asked", new Rect(d.x + 26, d.y + 92, 240, 70), 27, p.Refused ? Alarm : Phosphor, TextAnchor.MiddleLeft, p.Refused ? "รหัสผิด\nลองใหม่" : "รหัสผู้ดูแล\n3 หลัก", true);
+                Words(dynamic, "Code asked", new Rect(d.x + 26, d.y + 92, 240, 70), 27, p.Refused ? Alarm : Phosphor, TextAnchor.MiddleLeft, p.Refused ? Lang.T("รหัสผิด\nลองใหม่", "Wrong code\nTry again") : Lang.T("รหัสผู้ดูแล\n3 หลัก", "Admin code\n3 digits"), true);
                 for (int i = 0; i < 3; i++)
                 {
                     var r = new Rect(d.x + 26 + i * 62, d.y + 176, 54, 72); Solid(dynamic, "Code box", r, new Color(.06f, .14f, .09f));
@@ -177,14 +179,14 @@ namespace AfterHours
                 }
                 for (int n = 0; n < 11; n++)
                 {
-                    int key = n; string face = n < 9 ? (n + 1).ToString() : n == 9 ? "ลบ" : "0";
+                    int key = n; string face = n < 9 ? (n + 1).ToString() : n == 9 ? Lang.T("ลบ", "Del") : "0";
                     var r = new Rect(d.x + 268 + n % 3 * 102, d.y + 92 + n / 3 * 45, 94, 40); Solid(dynamic, "Key face", r, new Color(.08f, .20f, .12f));
                     Words(dynamic, "Key label", r, 28, Phosphor, TextAnchor.MiddleCenter, face, true); Press(dynamic, "Key " + face, r, () => { if (key == 9) p.Erase(); else p.Type(key == 10 ? 0 : key + 1); });
                 }
                 return;
             }
             Words(dynamic, "Feedback", new Rect(d.x + 26, d.y + 100, 541, 110), 28, p.Tripped >= 0 ? Alarm : Phosphor, TextAnchor.MiddleLeft, p.Feedback);
-            Words(dynamic, "Ready", new Rect(d.x + 26, d.y + 222, 541, 46), 26, p.Complete ? Phosphor : Dim, TextAnchor.MiddleLeft, "ตามกระดาษโน้ต ติดแล้ว " + RecoveryRules.Ready(p.Data.breakers) + " จาก 4", true);
+            Words(dynamic, "Ready", new Rect(d.x + 26, d.y + 222, 541, 46), 26, p.Complete ? Phosphor : Dim, TextAnchor.MiddleLeft, Lang.T("ตามกระดาษโน้ต ติดแล้ว ", "On the note: ") + RecoveryRules.Ready(p.Data.breakers) + Lang.T(" จาก 4", " of 4 on"), true);
         }
         Texture2D Plate(string name) { var t = Resources.Load<Texture2D>("Puzzle/" + name); if (t == null) Debug.LogError("Missing puzzle picture " + name, this); return t; }
         // A tick in green pen in front of a line of the note.
@@ -194,7 +196,7 @@ namespace AfterHours
             var b = Solid(dynamic, "Tick", new Rect(at.x - 21, at.y + 11, 32, 4), Pen).rectTransform; b.localRotation = Quaternion.Euler(0, 0, 56);
         }
         // What moves by itself: the needle, a breaker throwing itself back, the start-up lines.
-        static readonly string[] BootLines = { "พัดลมตู้ ............ ปกติ", "สวิตช์หลัก ......... ปกติ", "เราเตอร์ ............ ปกติ", "สัญญาณนอกอาคาร ... เจอแล้ว" };
+        static readonly (string, string)[] BootLines = { ("พัดลมตู้ ............ ปกติ", "Rack fan ............ OK"), ("สวิตช์หลัก ......... ปกติ", "Main switch ......... OK"), ("เราเตอร์ ............ ปกติ", "Router .............. OK"), ("สัญญาณนอกอาคาร ... เจอแล้ว", "Outside line ........ found") };
         void MovePanel()
         {
             var p = game.puzzle; float dt = Time.unscaledDeltaTime, since = Time.unscaledTime - p.TrippedAt; bool tripping = p.Tripped >= 0 && since < .38f;
@@ -202,11 +204,11 @@ namespace AfterHours
             int f = Mathf.Clamp(Mathf.RoundToInt(amps * 2), 0, 30); needle.uvRect = new Rect(f % 8 / 8f, 1 - (f / 8 + 1) / 4f, 1 / 8f, 1 / 4f);
             for (int i = 0; i < breakers.Length; i++) breakers[i].enabled = p.On(i) || (tripping && p.Tripped == i && since < .24f);
             start.enabled = p.Complete || p.Booting || p.Solved;
-            loadText.text = "ใช้ไฟ " + (tripping ? p.Load + RecoveryRules.Amps[p.Tripped] : p.Load) + " จาก " + RecoveryRules.Capacity + " แอมป์"; loadText.color = tripping ? Alarm : Phosphor;
+            loadText.text = Lang.T("ใช้ไฟ ", "Load ") + (tripping ? p.Load + RecoveryRules.Amps[p.Tripped] : p.Load) + Lang.T(" จาก ", " of ") + RecoveryRules.Capacity + Lang.T(" แอมป์", " amps"); loadText.color = tripping ? Alarm : Phosphor;
             loadBar.sizeDelta = new Vector2(541 * Mathf.Clamp01(amps / RecoveryRules.Capacity), 12); loadBar.GetComponent<Image>().color = tripping ? Alarm : Phosphor;
             if (!p.Booting) return;
             int lines = Mathf.Clamp(Mathf.FloorToInt(p.Boot / ServerPuzzle.BootTime * 5), 0, 4); if (dynamic.Find("Boot " + lines) != null || lines == 0) return;
-            Words(dynamic, "Boot " + lines, new Rect(DisplayRect.x + 26, DisplayRect.y + 58 + lines * 42, 541, 42), 26, Phosphor, TextAnchor.MiddleLeft, BootLines[lines - 1]);
+            Words(dynamic, "Boot " + lines, new Rect(DisplayRect.x + 26, DisplayRect.y + 58 + lines * 42, 541, 42), 26, Phosphor, TextAnchor.MiddleLeft, Lang.T(BootLines[lines - 1]));
         }
 
         void Update()
