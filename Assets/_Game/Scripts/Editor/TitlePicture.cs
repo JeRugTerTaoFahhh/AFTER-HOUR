@@ -73,7 +73,7 @@ namespace AfterHours.Editor
         static IEnumerator Run()
         {
             var game = CampaignDirector.Instance; var hud = game.hud; yield return Wait(1);
-            var title = hud.GetComponent<TitleScreen>(); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title != null && title.IsOpen, "the game opens on the title");
+            var title = hud.GetComponent<TitleScreen>(); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title != null && title.IsOpen, "the game opens on the title"); var sound = game.audioDirector; yield return Wait(1); Must(sound.Music == "music_title" && sound.MusicSounding, "the title has its music");
             foreach (var i in hud.GetComponentsInChildren<RawImage>()) if (i.transform.IsChildOf(Root(hud))) Must(i.texture != null, i.name + " has its picture");
             foreach (var t in hud.GetComponentsInChildren<Text>()) if (t.transform.IsChildOf(Root(hud))) Must(t.preferredWidth <= t.rectTransform.rect.width, $"\"{t.name}\" fits ({t.preferredWidth:F0} of {t.rectTransform.rect.width:F0})");
             string[] names = { "NEW GAME", "CONTINUE FROM CHECKPOINT", "SETTINGS", "QUIT" };
@@ -83,19 +83,19 @@ namespace AfterHours.Editor
             title.Skip(10); yield return Wait(.3f); Must(title.Presence == 1, "after a while he is there"); Hover(hud, new Vector2(300, 719)); yield return Wait(.6f); Shoot(hud, "Title_2_him");
             title.Skip(20); yield return Wait(.3f); Must(title.Presence == 0, "and gone again");
             // The settings, opened from the title: the photograph stays, the microphone is switched there, a slider follows the pointer.
-            Click(hud, new Vector2(300, 641)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && title.IsOpen && !title.MenuShown, "the settings open over the photograph"); Fits(hud, "settings");
+            Click(hud, new Vector2(300, 641)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && title.IsOpen && !title.MenuShown, "the settings open over the photograph"); Must(sound.Music == "music_title" && sound.MusicSounding, "the music plays on behind them"); Fits(hud, "settings");
             bool wanted = game.microphone.Wanted; int kept = PlayerPrefs.GetInt("AH_Mic", 0); Click(hud, Line(0)); yield return Wait(.3f); Must(game.microphone.Wanted != wanted, "the microphone is switched in the settings"); Shoot(hud, "Title_3_settings");
             Click(hud, Line(0)); yield return Wait(.2f); Must(game.microphone.Wanted == wanted, "and back"); PlayerPrefs.SetInt("AH_Mic", kept);
             float loud = game.MasterVolume; Press(hud, new Vector2(112 + 560 + 105, Line(2).y)); yield return Wait(.2f); Must(Mathf.Abs(game.MasterVolume - .25f) < .02f, "the volume slider follows the pointer (" + game.MasterVolume.ToString("F2") + ")"); game.SetVolume(loud);
             Click(hud, Line(9)); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title.MenuShown, "back leads to the title");
             // The same from the pause menu.
-            game.SetScreen(CampaignDirector.Screen.Pause); yield return Wait(.6f); Must(!title.IsOpen && Under(hud, new Vector2(300, 563)).name == "SETTINGS", "the pause menu has the settings"); Fits(hud, "pause"); Shoot(hud, "Title_4_pause");
-            Click(hud, new Vector2(300, 563)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && !title.IsOpen, "they open from there"); Shoot(hud, "Title_5_settings_in_game");
+            game.SetScreen(CampaignDirector.Screen.Pause); yield return Wait(.6f); Must(sound.Music == "", "no music in the game"); Must(!title.IsOpen && Under(hud, new Vector2(300, 563)).name == "SETTINGS", "the pause menu has the settings"); Fits(hud, "pause"); Shoot(hud, "Title_4_pause");
+            Click(hud, new Vector2(300, 563)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && !title.IsOpen, "they open from there"); Must(sound.Music == "", "nor in the settings opened from it"); Shoot(hud, "Title_5_settings_in_game");
             game.ClosePanel(); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Pause, "and lead back to it");
             game.Inventory.UnionWith(new[] { "phone", "office_key", "floor3_key" }); foreach (var d in game.documents) if (d != null) game.Collected.Add(d.id);
             foreach (var (screen, name) in new[] { (CampaignDirector.Screen.Inventory, "Title_6_inventory"), (CampaignDirector.Screen.Dead, "Title_7_caught"), (CampaignDirector.Screen.Credits, "Title_8_credits") }) { game.SetScreen(screen); yield return Wait(.6f); Fits(hud, name); Shoot(hud, name); }
             game.Inventory.Clear(); game.Collected.Clear(); game.SetScreen(CampaignDirector.Screen.Game); yield return Wait(.3f); Shoot(hud, "Title_9_playing");
-            game.SetScreen(CampaignDirector.Screen.Title); yield return Wait(.2f); Must(title.IsOpen && title.MenuShown, "and the title comes back");
+            game.SetScreen(CampaignDirector.Screen.Title); yield return Wait(.2f); Must(title.IsOpen && title.MenuShown, "and the title comes back"); yield return Wait(4.5f); Must(sound.Music == "music_title" && Object.FindObjectsByType<MusicVoice>().Length == 1, "with its music, and only that");
             foreach (var f in new[] { UiFonts.Plain, UiFonts.Heavy, UiFonts.Display, UiFonts.Device, UiFonts.DeviceHeavy }) Must(ThaiText.Measured(f), f.name + " has its mark placement");
             Note("TITLE PASS");
         }

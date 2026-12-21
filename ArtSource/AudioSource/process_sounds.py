@@ -60,6 +60,7 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'bsb_mobilekey': ('https://bigsoundbank.com/mobile-key-s0176.html', 'Joseph Sardin', 'CC0'),
     'bsb_bronzebell': ('https://bigsoundbank.com/bronze-bell-1-s2703.html', 'Pierre SIBANARCO', 'CC0'),
     'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
+    'owner_music': ('supplied by the project owner (Title.mp3 and End.mp3)', 'project owner', 'Owner-supplied (made with a music generator; its terms are to be confirmed)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
 
@@ -291,6 +292,14 @@ emit('bed_rain', 'bed_rain_outside', bed('Rainy Long Version.ogg', rms=-26, lp=5
 # Dogs somewhere outside, far away.
 for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
+
+# The owner's two pieces (ArtSource/AudioSource/Music). The title goes round: the piece dies away at its end, and what is left of it rings on
+# under its own beginning. The ending is played once, as it was written, and stops on its wrong note.
+def piece(name):
+    d, r = at.load(HERE / 'Music' / name); return at.resample(d, r, RATE)
+d = piece('music_title.mp3')[: -int(.6 * RATE)]; n = int(2.8 * RATE)
+emit('music_title', 'music_title_loop', at.normalize_rms(np.concatenate([d[-n:] + at.fade(d[:n], RATE, fin=.4, fout=0), d[n:-n]]), -18), 'owner_music', 'Title.mp3 (its last 2.8 s laid over its beginning so that it loops)')
+emit('music_ending', 'music_ending', at.fade(at.normalize_rms(piece('music_ending.mp3'), -18), RATE, fin=.01, fout=.5), 'owner_music', 'End.mp3 (level only)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
 block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car, falling things and knocking 2026-12-20, menu sounds 2026-12-21). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]

@@ -973,6 +973,18 @@ MonoBehaviour:
     author: pauliuw
     license: CC0
     licenseVerified: 1
+  - cue: music_title
+    clip: {fileID: 8300000, guid: e726a8a15dcfd6748a1ed8a99aaa9f34, type: 3}
+    sourceUrl: supplied by the project owner (Title.mp3 and End.mp3)
+    author: project owner
+    license: Owner-supplied (made with a music generator; its terms are to be confirmed)
+    licenseVerified: 1
+  - cue: music_ending
+    clip: {fileID: 8300000, guid: b6899814a0a5598449753da9eb460ef5, type: 3}
+    sourceUrl: supplied by the project owner (Title.mp3 and End.mp3)
+    author: project owner
+    license: Owner-supplied (made with a music generator; its terms are to be confirmed)
+    licenseVerified: 1
   mixer: {fileID: 24100000, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}
   useExposedMixerParameters: 0
   sfx: {fileID: 8196583782748385138, guid: cb4838f371bd639459b8ec5f26eabdee, type: 2}

@@ -256,11 +256,13 @@ namespace AfterHours
         // ------------------------------------------------------------------------------------------------ the end
         // Out of the fire door, across the forecourt towards the headlights. The message on the phone is from the number that has been
         // texting all night. Then the lamps go out, and each time they come back he is nearer.
+        public bool Afterwards { get; private set; }   // the killing is over: the music of the ending may begin
         public IEnumerator Ending()
         {
+            Afterwards = false;
             game.player.Teleport(game.courtyardSpawn.position + Vector3.forward * 1.2f, game.courtyardSpawn.eulerAngles.y); game.player.BeginScripted();
             if (game.endingScenery != null) game.endingScenery.Begin(game.player.view);
-            yield return Skippable(Outside()); Clear(); Restore(); game.SetFade(1); game.endingGhost.SetActive(false);
+            yield return Skippable(Outside()); Clear(); Restore(); game.SetFade(1); game.endingGhost.SetActive(false); Afterwards = true;
             if (game.endingScenery != null && game.endingScenery.morning != null) yield return Skippable(Morning());
             Clear(); game.SetFade(1); game.audioDirector.DuckAmbience = false;
         }

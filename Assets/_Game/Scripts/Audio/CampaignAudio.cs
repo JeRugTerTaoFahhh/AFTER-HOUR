@@ -119,7 +119,7 @@ namespace AfterHours
         }
         void Update()
         {
-            bool duck=DuckAmbience||Time.unscaledTime<duckUntil;
+            UpdateMusic(); bool duck=DuckAmbience||Time.unscaledTime<duckUntil;
             ambience.volume=(duck?.015f:.12f)*(mixerAmbience?1:ambienceVolume);
             foreach(var bed in beds) bed.volume=(duck?.01f:.07f)*(mixerAmbience?1:ambienceVolume);
             tension.volume=(Time.unscaledTime<duckUntil?.03f:.12f)*(mixerGhost?1:ghostVolume);
@@ -154,6 +154,27 @@ namespace AfterHours
             }
             else if(breathing.isPlaying) breathing.Stop();
         }
-        void OnDestroy() { AudioListener.pause=false; }
+        // The owner's music plays in two places only: on the title (with the settings opened from it), and from the moment the ending has gone
+        // black until the credits are left. In the building there is none. It follows the ambience slider.
+        MusicVoice music;
+        public string Music => music!=null?music.Cue:"";
+        public bool MusicSounding => music!=null&&music.Sounding;
+        void UpdateMusic()
+        {
+            var game=CampaignDirector.Instance; string want="";
+            if(game!=null)
+            {
+                var screen=game.CurrentScreen;
+                if(screen==CampaignDirector.Screen.Title||(screen==CampaignDirector.Screen.Settings&&game.SettingsFrom==CampaignDirector.Screen.Title)) want="music_title";
+                else if(screen==CampaignDirector.Screen.Credits||(screen==CampaignDirector.Screen.Ending&&game.Scenes.Afterwards)) want="music_ending";
+            }
+            if(Music!=want)
+            {
+                if(music!=null) { music.Leave(3); music=null; }
+                var clip=want.Length>0?Pick(want):null; if(clip!=null) music=MusicVoice.Begin(want,clip,want=="music_title",want=="music_title"?3:1.2f,library!=null?library.ambience:null);
+            }
+            if(music!=null) music.Gain=mixerAmbience?1:ambienceVolume;
+        }
+        void OnDestroy() { if(music!=null) music.Leave(1.5f); AudioListener.pause=false; }
     }
 }

@@ -79,6 +79,10 @@ The owner asked for a frightening knock on a door of floor 2. Three WAV files we
 | bsb_knock_glass_french | Striking at a Glass Door | Joseph Sardin | https://bigsoundbank.com/striking-at-a-glass-door-s0198.html | door_hammer |
 | bsb_knock_glass_2 | Knock on a Glass Door #2 | DavidGreck | https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html | glass_tap |
 
+## 2026-12-21: music
+
+Two pieces supplied by the owner, made with a music generator from the prompts in `ArtSource/Prompts/MUSIC.md`: `music_title.mp3` (cue `music_title`, the title, looped) and `music_ending.mp3` (cue `music_ending`, the end and the credits, played once). The originals are in `ArtSource/AudioSource/Music/`. **Which generator and which plan are not recorded. Confirm that the plan allows use in a game that is sold before the game is released.** Levels and the loop were set by measurement, not by ear.
+
 ## Integration
 
 2026-12-14: the steps below are now automated. List each file in `Assets/_Game/Audio/Imported/sounds.csv` and run

@@ -164,3 +164,5 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | distant_dog | distant_dog_1.wav | pauliuw | CC0 | https://opengameart.org/content/dog-sounds |
 | distant_dog | distant_dog_2.wav | pauliuw | CC0 | https://opengameart.org/content/dog-sounds |
 | distant_dog | distant_dog_3.wav | pauliuw | CC0 | https://opengameart.org/content/dog-sounds |
+| music_title | music_title_loop.wav | project owner | Owner-supplied (made with a music generator; its terms are to be confirmed) | supplied by the project owner (Title.mp3 and End.mp3) |
+| music_ending | music_ending.wav | project owner | Owner-supplied (made with a music generator; its terms are to be confirmed) | supplied by the project owner (Title.mp3 and End.mp3) |
