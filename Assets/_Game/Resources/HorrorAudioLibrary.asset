@@ -343,12 +343,6 @@ MonoBehaviour:
     author: StarNinjas
     license: CC0
     licenseVerified: 1
-  - cue: milestone
-    clip: {fileID: 8300000, guid: b5d8f2a94a0121246925ea24db1a100d, type: 3}
-    sourceUrl: https://kenney.nl/assets/interface-sounds
-    author: Kenney
-    license: CC0
-    licenseVerified: 1
   - cue: ghost_patrol_breath
     clip: {fileID: 8300000, guid: 7ca45d1c8f2075a409c2a60e3443d222, type: 3}
     sourceUrl: https://opengameart.org/content/ghost-breath
@@ -713,6 +707,228 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 20b148cedd6606e48b5d60e1d06416a9, type: 3}
     sourceUrl: https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html
     author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_move
+    clip: {fileID: 8300000, guid: d2b60b0827d33b14e8bf8b6e5112e161, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-5-s0321.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_move
+    clip: {fileID: 8300000, guid: c81e06088874d8d4f86f135feeb793d2, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-5-s0321.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_move
+    clip: {fileID: 8300000, guid: ba337aa687a404a408eb2cd53df86b70, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-5-s0321.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_move
+    clip: {fileID: 8300000, guid: 0e8214627b36a7a4ba23b9b0e4b1d82d, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-5-s0321.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_move
+    clip: {fileID: 8300000, guid: 48bbc301092cd0b4b9240fe93ea23033, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-5-s0321.html
+    author: DavidGreck
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_press
+    clip: {fileID: 8300000, guid: 4046d9f3e8512184c838f61efc20e2f4, type: 3}
+    sourceUrl: https://bigsoundbank.com/old-switch-s0540.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_press
+    clip: {fileID: 8300000, guid: d0f8b2c072ba08f40a9180bc77e1d104, type: 3}
+    sourceUrl: https://bigsoundbank.com/old-switch-s0540.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_press
+    clip: {fileID: 8300000, guid: f0f0662ef7328b1428a5cacfd08f6047, type: 3}
+    sourceUrl: https://bigsoundbank.com/old-switch-s0540.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_press
+    clip: {fileID: 8300000, guid: 037fc309fdbf6f2409203d105dfd3ff2, type: 3}
+    sourceUrl: https://bigsoundbank.com/old-switch-s0540.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_back
+    clip: {fileID: 8300000, guid: 0cdcc84d2e92d374bb2c0a6017018127, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_back
+    clip: {fileID: 8300000, guid: 0de4064f03d7dee458ed6146b18cf05b, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_back
+    clip: {fileID: 8300000, guid: 8f099ac8c3a50ce438b426c049acd3cc, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_toggle
+    clip: {fileID: 8300000, guid: 4fbd767dcbbc6194ea282343c4580cd0, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_toggle
+    clip: {fileID: 8300000, guid: bd4fad2a23c3db8469a42f1ffb55c91f, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_toggle
+    clip: {fileID: 8300000, guid: d31310197bd900648a6f618ded6fd02e, type: 3}
+    sourceUrl: https://bigsoundbank.com/switch-desk-lamp-s0036.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_slide
+    clip: {fileID: 8300000, guid: 772e175301148d648ad8f0c8721f8a3b, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_slide
+    clip: {fileID: 8300000, guid: 58d74c8abc0bb3249aec18c64cbc2b07, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_slide
+    clip: {fileID: 8300000, guid: 1d85e94694a13e14a86b7ea8205d9034, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_slide
+    clip: {fileID: 8300000, guid: 17006b776c174db4abc32eac711d558a, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_slide
+    clip: {fileID: 8300000, guid: 3f6d9b492c474f24bb7ce6372cfc8140, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: lock_wheel
+    clip: {fileID: 8300000, guid: 12e3455c383eb9c4ca3c78cac60c5240, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: lock_wheel
+    clip: {fileID: 8300000, guid: 0b4e3edc63b376e49b4952473ef7510a, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: lock_wheel
+    clip: {fileID: 8300000, guid: 80bfb4db051438849ae6ad61e8561f65, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: lock_wheel
+    clip: {fileID: 8300000, guid: c22a30ad4d9d7dd4d9f8e391260c0cce, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: lock_wheel
+    clip: {fileID: 8300000, guid: a7e377a91888fc443a0859fc18cfa737, type: 3}
+    sourceUrl: https://bigsoundbank.com/rotary-dial-1-s3306.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: ui_start
+    clip: {fileID: 8300000, guid: 3dc6c769964bf0e44ad0dc6d8a8cb375, type: 3}
+    sourceUrl: https://bigsoundbank.com/lock-and-big-key-s0378.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: paper
+    clip: {fileID: 8300000, guid: b0134296027947b458bc017234f476c8, type: 3}
+    sourceUrl: https://bigsoundbank.com/paper-s0785.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: paper
+    clip: {fileID: 8300000, guid: 5051be540fd44c542b7bfcaa961cd045, type: 3}
+    sourceUrl: https://bigsoundbank.com/paper-s0785.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: paper
+    clip: {fileID: 8300000, guid: 986055f7ade95da419ae081e9496802e, type: 3}
+    sourceUrl: https://bigsoundbank.com/paper-s0785.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: paper
+    clip: {fileID: 8300000, guid: 5248821651a59d348be924420991b7b7, type: 3}
+    sourceUrl: https://bigsoundbank.com/paper-s0785.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: key_press
+    clip: {fileID: 8300000, guid: b2ef94f2f8260ab44abda50f1afb4490, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-key-s0176.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: key_press
+    clip: {fileID: 8300000, guid: cb9a993e2311ab54ebde6ad0928a1f7a, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-key-s0176.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: key_press
+    clip: {fileID: 8300000, guid: 4f29954788486aa43a78891b46571312, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-key-s0176.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: key_press
+    clip: {fileID: 8300000, guid: 98d45e81e5e371742b86c80cbe16b5a5, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-key-s0176.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: key_press
+    clip: {fileID: 8300000, guid: bcc52e4c0ca0a0a4dac08e5785db07d9, type: 3}
+    sourceUrl: https://bigsoundbank.com/mobile-key-s0176.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: panel_start
+    clip: {fileID: 8300000, guid: 207954a4def2da244ba6d551d560e46e, type: 3}
+    sourceUrl: https://bigsoundbank.com/cassette-player-play-s0565.html
+    author: Joseph Sardin
+    license: CC0
+    licenseVerified: 1
+  - cue: milestone
+    clip: {fileID: 8300000, guid: b5d8f2a94a0121246925ea24db1a100d, type: 3}
+    sourceUrl: https://bigsoundbank.com/bronze-bell-1-s2703.html
+    author: Pierre SIBANARCO
     license: CC0
     licenseVerified: 1
   - cue: chase_tension

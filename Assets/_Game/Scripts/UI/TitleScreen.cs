@@ -12,13 +12,15 @@ namespace AfterHours
         const float Alone = 7, There = 11, Round = 31;   // seconds: empty corridor, then him until There + Alone, then empty again
         static readonly Color Ink = new Color(.90f, .91f, .88f), Quiet = new Color(.62f, .65f, .62f), Off = new Color(.62f, .65f, .62f, .38f);
 
-        CampaignDirector game; RectTransform frame, root, picture; RawImage him; Image dip; Font regular, bold;
+        CampaignDirector game; RectTransform frame, root, picture, menu; RawImage him; Image dip;
         readonly ThaiText[] words = new ThaiText[4]; readonly Button[] items = new Button[4]; Image rule;
         float opened, shownHim; int chosen;
 
         public bool IsOpen => root != null;
         public float Presence => shownHim;
-        public void Init(CampaignDirector director, RectTransform canvasFrame, Font plain, Font heavy) { game = director; frame = canvasFrame; regular = plain; bold = heavy; }
+        // Behind the settings the photograph stays and the words go.
+        public bool MenuShown { get => IsOpen && menu.gameObject.activeSelf; set { if (!IsOpen || menu.gameObject.activeSelf == value) return; menu.gameObject.SetActive(value); if (value) Choose(chosen, true); } }
+        public void Init(CampaignDirector director, RectTransform canvasFrame) { game = director; frame = canvasFrame; }
         void OnDestroy() => Close();
         public void Close() { if (root != null) { root.gameObject.SetActive(false); Destroy(root.gameObject); } root = null; }
         // For the check: jump to a moment of the round.
@@ -32,30 +34,35 @@ namespace AfterHours
             picture = Box(root, "Corridor", new Rect(0, 0, 1920, 1080)); picture.anchorMin = picture.anchorMax = picture.pivot = new Vector2(.5f, .5f); picture.anchoredPosition = Vector2.zero;
             Photo("Corridor at night", "Night"); him = Photo("Him", "Night_Him");
             dip = Solid(root, "Tube dips", new Rect(-2000, -1000, 5920, 3080), Color.clear);
-            var logo = Box(root, "AFTER HOURS", new Rect(112, 132, 800, 800 * 182f / 1162f)).gameObject.AddComponent<RawImage>(); logo.texture = Load("Logo"); logo.color = Ink; logo.raycastTarget = false;
-            rule = Solid(root, "Chosen", new Rect(112, 0, 30, 3), Ink);
-            Item(0, "NEW GAME", () => game.BeginNew()); Item(1, "CONTINUE FROM CHECKPOINT", () => game.Continue());
-            Item(2, "MICROPHONE", () => { game.microphone.Toggle(); Refresh(); }); Item(3, "QUIT", () => game.Quit());
+            menu = Box(root, "Menu", new Rect(0, 0, 1920, 1080));
+            var logo = Box(menu, "AFTER HOURS", new Rect(112, 132, 800, 800 * 182f / 1162f)).gameObject.AddComponent<RawImage>(); logo.texture = Load("Logo"); logo.color = Ink; logo.raycastTarget = false;
+            rule = Solid(menu, "Chosen", new Rect(112, 0, 30, 3), Ink);
+            Item(0, "NEW GAME", "ui_start", () => game.BeginNew()); Item(1, "CONTINUE FROM CHECKPOINT", "ui_press", () => game.Continue());
+            Item(2, "SETTINGS", "ui_press", () => game.OpenSettings()); Item(3, "QUIT", "ui_back", () => game.Quit());
             items[1].interactable = game.HasCheckpoint;
-            Words("Warning", new Rect(118, 938, 900, 70), 22, Quiet, "เรื่องและตัวละครทั้งหมดแต่งขึ้น มีเสียงดังกะทันหันและภาพความตาย\nถ้าเปิดไมโครโฟน เขาจะได้ยินเสียงจริงของคุณ", regular).lineSpacing = 1.15f;
-            Refresh(); Choose(chosen);
+            Words(menu, "Warning", new Rect(118, 938, 900, 70), 22, Quiet, "เรื่องและตัวละครทั้งหมดแต่งขึ้น มีเสียงดังกะทันหันและภาพความตาย\nถ้าเปิดไมโครโฟนในหน้าตั้งค่า เขาจะได้ยินเสียงจริงของคุณ", UiFonts.Plain).lineSpacing = 1.15f;
+            Refresh(); Choose(chosen, true);
         }
         void Refresh()
         {
-            string[] text = { "เริ่มเกมใหม่", "เล่นต่อจากจุดบันทึก", "ไมโครโฟน  " + (game.microphone.Wanted ? "เปิด" : "ปิด"), "ออกจากเกม" };
+            string[] text = { "เริ่มเกมใหม่", "เล่นต่อจากจุดบันทึก", "ตั้งค่า", "ออกจากเกม" };
             for (int i = 0; i < 4; i++) words[i].text = text[i];
         }
         static Rect At(int i) => new Rect(112, 452 + i * 78, 560, 66);
-        void Item(int i, string name, UnityEngine.Events.UnityAction act)
+        void Item(int i, string name, string cue, UnityEngine.Events.UnityAction act)
         {
-            var hit = Solid(root, name, At(i), Color.clear); hit.raycastTarget = true; var b = items[i] = hit.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => { game.audioDirector.PlayUI("click"); act(); });
+            var hit = Solid(menu, name, At(i), Color.clear); hit.raycastTarget = true; var b = items[i] = hit.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None;
+            b.onClick.AddListener(() => { game.audioDirector.PlayUI(cue); act(); });
             // The pointer and the keyboard move the same choice, so that only one line is ever marked.
             var events = hit.gameObject.AddComponent<EventTrigger>(); void On(EventTriggerType type, System.Action does) { var e = new EventTrigger.Entry { eventID = type }; e.callback.AddListener(_ => does()); events.triggers.Add(e); }
-            On(EventTriggerType.PointerEnter, () => { if (items[i].interactable) Choose(i); }); On(EventTriggerType.Select, () => chosen = i);
-            words[i] = Words("Label " + i, new Rect(0, 0, 560, 66), 36, Quiet, "", bold, hit.transform);
+            On(EventTriggerType.PointerEnter, () => { if (items[i].interactable) Choose(i); }); On(EventTriggerType.Select, () => Choose(i));
+            words[i] = Words(hit.transform, "Label " + i, new Rect(0, 0, 560, 66), 36, Quiet, "", UiFonts.Heavy);
         }
-        void Choose(int i) { chosen = i; if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(items[i].gameObject); }
+        void Choose(int i, bool silent = false)
+        {
+            if (i != chosen && !silent) game.audioDirector.PlayUI("ui_move"); chosen = i;
+            var events = EventSystem.current; if (events != null && events.currentSelectedGameObject != items[i].gameObject && !events.alreadySelecting) events.SetSelectedGameObject(items[i].gameObject);
+        }
 
         static bool Wanted(float t) { t %= Round; return t > Alone && t < Alone + There; }
         void Update()
@@ -70,8 +77,9 @@ namespace AfterHours
             if (game.ReducedFlashing) { shownHim = Mathf.MoveTowards(shownHim, want ? 1 : 0, dt / 2.4f); dip.color = Color.clear; }
             else { shownHim = Mathf.MoveTowards(shownHim, want ? 1 : 0, dt / .22f); dip.color = new Color(0, 0, 0, left > 0 ? .7f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(left)) : 0); }
             him.color = new Color(1, 1, 1, Mathf.SmoothStep(0, 1, shownHim)); him.enabled = shownHim > 0;
+            if (!MenuShown) return;
             // Clicking beside the menu must not lose the choice for the keyboard.
-            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null) Choose(chosen);
+            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null) Choose(chosen, true);
             for (int i = 0; i < 4; i++)
             {
                 bool on = i == chosen; words[i].color = Color.Lerp(words[i].color, !items[i].interactable ? Off : on ? Ink : Quiet, 1 - Mathf.Exp(-14 * dt));
@@ -85,16 +93,17 @@ namespace AfterHours
             var r = Box(picture, name, new Rect(0, 0, 1920, 1080)); var i = r.gameObject.AddComponent<RawImage>(); i.texture = Load(file); i.raycastTarget = false; return i;
         }
         Texture2D Load(string file) { var t = Resources.Load<Texture2D>("Title/" + file); if (t == null) Debug.LogError("Missing title picture " + file, this); return t; }
-        ThaiText Words(string name, Rect at, int size, Color colour, string body, Font font, Transform parent = null)
+        // Shared with MenuScreen.
+        internal static ThaiText Words(Transform parent, string name, Rect at, int size, Color colour, string body, Font font)
         {
-            var t = Box(parent != null ? parent : root, name, at).gameObject.AddComponent<ThaiText>(); t.font = font; t.fontSize = size; t.color = colour; t.alignment = TextAnchor.MiddleLeft; t.supportRichText = false;
+            var t = Box(parent, name, at).gameObject.AddComponent<ThaiText>(); t.font = font; t.fontSize = size; t.color = colour; t.alignment = TextAnchor.MiddleLeft; t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false; t.text = body; return t;
         }
-        static RectTransform Box(Transform parent, string name, Rect at)
+        internal static RectTransform Box(Transform parent, string name, Rect at)
         {
             var o = new GameObject(name, typeof(RectTransform)); o.transform.SetParent(parent, false); var r = (RectTransform)o.transform;
             r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(at.x, -at.y); r.sizeDelta = at.size; return r;
         }
-        static Image Solid(Transform parent, string name, Rect at, Color colour) { var i = Box(parent, name, at).gameObject.AddComponent<Image>(); i.color = colour; i.raycastTarget = false; return i; }
+        internal static Image Solid(Transform parent, string name, Rect at, Color colour) { var i = Box(parent, name, at).gameObject.AddComponent<Image>(); i.color = colour; i.raycastTarget = false; return i; }
     }
 }

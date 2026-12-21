@@ -29,7 +29,8 @@ namespace AfterHours.Editor
             "night_ambience", "fan", "step", "stairs", "door", "door_open", "door_close", "door_locked", "knock", "chair", "chair_drag", "chair_crash", "door_pound", "pickup", "click",
             "milestone", "sting", "impact", "breath", "chase_tension", "ghost_heavy_breath", "ghost_patrol_breath", "ghost_run", "ghost_distant_step", "ghost_close_step",
             "ghost_spotted", "ghost_growl", "bone_crack", "body_fall", "phone_drop", "phone_buzz", "heartbeat", "car_arrive", "car_idle",
-            "fan_creak", "fan_crash", "carton_fall", "bottle_fall", "bin_fall", "clock_fall", "door_slam", "knock_slow", "knock_once", "door_hammer", "glass_tap"
+            "fan_creak", "fan_crash", "carton_fall", "bottle_fall", "bin_fall", "clock_fall", "door_slam", "knock_slow", "knock_once", "door_hammer", "glass_tap",
+            "ui_move", "ui_press", "ui_back", "ui_toggle", "ui_slide", "ui_start", "lock_wheel", "key_press", "panel_start", "paper"
         };
 
         [MenuItem("AFTER HOURS/Audio/Import Sounds From sounds.csv")]
@@ -93,7 +94,7 @@ namespace AfterHours.Editor
         {
             if (!(AssetImporter.GetAtPath(path) is AudioImporter importer)) return;
             bool loop = cue.StartsWith("bed_") || cue is "night_ambience" or "fan" or "chase_tension" or "car_idle" or "breath" or "ghost_heavy_breath" or "ghost_patrol_breath";
-            bool spatial = !(cue.StartsWith("bed_") || cue is "night_ambience" or "chase_tension" or "pickup" or "milestone" or "click");
+            bool spatial = !(cue.StartsWith("bed_") || cue is "night_ambience" or "chase_tension" or "pickup" or "milestone" or "click" or "lock_wheel" or "key_press" or "panel_start" or "paper" || cue.StartsWith("ui_"));
             var settings = importer.defaultSampleSettings;
             settings.compressionFormat = AudioCompressionFormat.Vorbis; settings.quality = .7f;
             settings.loadType = loop ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;

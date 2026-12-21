@@ -362,6 +362,36 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_Dusk
+    second: {fileID: 2100000, guid: 11078f23ea6c8fb4e80d15cf09a43375, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_Dusk_Back
+    second: {fileID: 2100000, guid: f6264bdf307ddd24aa11456cbfaf540e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_RollCall
+    second: {fileID: 2100000, guid: 873218d943f264842a009fca63f88781, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_RollCall_Back
+    second: {fileID: 2100000, guid: 64406b1a4cdfc0c4b82400cae9326b9e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_Substitute
+    second: {fileID: 2100000, guid: 22361635b96a7954b887a90bba52b52b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AHP_Print_Belief_Substitute_Back
+    second: {fileID: 2100000, guid: 766e6f40bc7661c4ab7a0e1708109b72, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: AHP_Print_Blank
     second: {fileID: 2100000, guid: 7a9a40ae47c8897408e2336d23117149, type: 2}
   - first:

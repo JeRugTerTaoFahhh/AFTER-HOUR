@@ -1598,6 +1598,47 @@ def paper_sheet(tex, w, h, seed, taped=('tl', 'tr'), lift=.009, wave=.0012, fold
         box('Tape', (x, depth(cu, cv) + .0006, z), (.042, .0003, .017), 'Glass', 0, 1, (0, rng.uniform(.45, .75) * (1 if (cu == cv) else -1), 0))
 
 
+def old_leaflet(prop, tex, seed, wall=False):
+    """One of the owner's old leaflets as a sheet of its own: cut along the worn outline of the picture, creased in eighths where the
+    picture shows the folds (each of the eight panels is its own mesh, so the creases stay sharp), corners curling, its bare back behind.
+    Lying on a table (+Z up, top of the page towards +Y); wall=True: taped to a wall by its top corners."""
+    w, h, outline = LEAFLET[tex]; vv = np.array([r[0] for r in outline])[::-1]; lo = np.array([r[1] for r in outline])[::-1]; hi = np.array([r[2] for r in outline])[::-1]
+    rng = random.Random(seed); ph = rng.random() * 6; folds = (.25, .5, .75); up = [(-1) ** (k + seed) for k in range(3)]
+    curl = {c: rng.uniform(.5, 1) for c in ((0, 0), (1, 0), (0, 1), (1, 1))}; taped = ((0, 1), (1, 1)) if wall else ()
+
+    def depth(u, v):
+        y = .0022 * (1 + .5 * math.sin(u * 5 + ph) * math.sin(v * 4 + ph))
+        y += .0052 * max(0., 1 - abs(u - .5) / .5) ** 1.7 * (.75 + .25 * math.sin(v * 7 + ph))                         # opened out along the middle, never quite flat again
+        for f, s in zip(folds, up): y += (.0034 if s > 0 else -.0016) * max(0., 1 - abs(v - f) / .125) ** 1.6
+        for (cu, cv), g in curl.items():
+            if (cu, cv) not in taped: y += .013 * g * max(0., 1 - math.hypot((u - cu) * w, (v - cv) * h) / .075) ** 2
+        if wall: y = y * min(1, (1 - v) / .12 + .12) + .010 * (1 - v) ** 2 * (1 - v)                                    # held at the top, hanging free below
+        return .0006 + max(0., y)
+
+    def build(name, mat, off, flip):
+        me = bpy.data.meshes.new(name); vs, fs, uvs = [], [], []
+        for pj in range(4):
+            for pi in range(2):
+                n, m, k = 7, 6, len(vs)
+                for j in range(m + 1):
+                    v = (pj + j / m) / 4; v = min(max(v, vv[0]), vv[-1])
+                    a, b = np.interp(v, vv, lo), np.interp(v, vv, hi)
+                    for i in range(n + 1):
+                        t = (pi + i / n) / 2; u = a + (.5 - a) * t * 2 if t <= .5 else .5 + (b - .5) * (t - .5) * 2
+                        vs.append((w / 2 - u * w, depth(u, v) + off, (v - .5) * h)); uvs.append((1 - u if flip else u, v))
+                for j in range(m):
+                    for i in range(n): c = k + j * (n + 1) + i; q = (c, c + 1, c + n + 2, c + n + 1); fs.append(q[::-1] if flip else q)
+        me.from_pydata(vs, [], fs); uv = me.uv_layers.new(name='UVMap')
+        for p in me.polygons:
+            for li in p.loop_indices: uv.data[li].uv = uvs[me.loops[li].vertex_index]
+        o = link(name, me, mat, smooth=True)
+        if not wall: o.data.transform(Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+    build('Face', 'Print_' + tex, .0003, False); build('Back', 'Print_' + tex + '_Back', 0, True)
+    for cu, cv in taped:
+        box('Tape', (w / 2 - cu * w + (.010 if cu == 0 else -.010), depth(cu, .985) + .0009, (cv - .5) * h - .010), (.044, .0003, .017), 'Glass', 0, 1, (0, rng.uniform(.45, .75) * (1 if cu == cv else -1), 0))
+    finish(prop)
+
+
 def poster(prop, w, h, tex='Blank', laminated=False):
     """Paper poster taped to a wall; picture swapped per instance. Origin at the wall plane."""
     rng = random.Random(prop)
@@ -2235,6 +2276,7 @@ for _prop, _model in (('OfferingTray', 'OfferingTray'), ('LeatherShoes', 'Leathe
     if not meshy_part(_model): raise RuntimeError('ArtSource/Meshy/' + _model + ' is missing')
     finish(_prop)
 key_cabinet(); key_cabinet_door(); office_key(); demo_resistor(1); demo_resistor(2); demo_resistor(3); signal_lamp(); newspaper(); open_notebook()
+old_leaflet('LeafletRollCall', 'Belief_RollCall', 3); old_leaflet('LeafletSubstitute', 'Belief_Substitute', 8); old_leaflet('LeafletDusk', 'Belief_Dusk', 5, wall=True)
 folded_notice('TapedA4Folded', .21, .297); desk_file('RecordsFile', 'Records'); desk_file('MaintLogFile', 'MaintLog')
 fire_extinguisher(); switch_conduit(); power_outlet(); class_table()
 projector_screen(); projector(); curtains('CurtainsOpen', 'open'); curtains('CurtainsClosed', 'closed'); curtains('CurtainsHalf', 'half')
@@ -2271,7 +2313,7 @@ OUTDOORS = ('CampusRoad', 'CampusForecourt', 'CampusGate', 'RainTree', 'RainTree
 def lift(prop):
     if prop in LIFT: return LIFT[prop]
     if prop.startswith(('Whiteboard', 'Chalkboard')): return 1
-    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'TapedA4Torn', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
+    if prop in ('WallAC', 'WallClock', 'WallCalendar', 'DeptSign', 'RoomPlate', 'PatchChart', 'SmallSign', 'TapedA4', 'TapedA4Folded', 'TapedA4Torn', 'LeafletDusk', 'Phone') or prop.startswith(('Notice', 'Poster')): return 1.4
     if prop in ('WallFan', 'ShrineShelf'): return 2.0
     if prop in ('FireAlarm', 'ElectricPanel', 'SignalLamp'): return 1.4
     return 0

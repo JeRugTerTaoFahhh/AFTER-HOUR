@@ -61,7 +61,7 @@ namespace AfterHours
         public bool Press()
         {
             if (Solved || Booting) return true;
-            Sound("click"); Tripped = -1;
+            Sound("panel_start"); Tripped = -1;
             if (!Complete) { Feedback = "เริ่มระบบไม่ได้\nยังขาด " + Missing(); Changed(); return false; }
             if (!Asking) { Asking = true; Typed = ""; Refused = false; CampaignDirector.Instance.Collected.Add("pin_asked"); Feedback = "ไฟมาแล้ว แต่ตู้ขอรหัสผู้ดูแล 3 หลัก"; Changed(); }
             return false;
@@ -69,14 +69,14 @@ namespace AfterHours
         public void Type(int digit)
         {
             if (!Asking || Booting || Solved || Typed.Length >= 3) return;
-            Refused = false; Typed += digit; Sound("click");
+            Refused = false; Typed += digit; Sound("key_press");
             if (Typed.Length < 3) { ProgressChanged?.Invoke(); return; }
             var game = CampaignDirector.Instance;
             if (Typed == game.codes.Pin) { Asking = false; boot = 0; Feedback = "กำลังเริ่มระบบ"; Sound("fan"); ProgressChanged?.Invoke(); return; }
             // A wrong code beeps, and somebody hears it.
             Typed = ""; Refused = true; Sound("knock"); Feedback = "รหัสผิด"; game.GetComponent<GhostEncounterDirector>()?.Attract(20); ProgressChanged?.Invoke();
         }
-        public void Erase() { if (Asking && Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); Sound("click"); ProgressChanged?.Invoke(); } }
+        public void Erase() { if (Asking && Typed.Length > 0) { Typed = Typed.Substring(0, Typed.Length - 1); Sound("key_press"); ProgressChanged?.Invoke(); } }
         void Finish()
         {
             boot = -1; Data.stage = RecoveryRules.Solved; Feedback = Done; CampaignDirector.Instance.NetworkRestored(); Changed();

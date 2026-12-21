@@ -1147,6 +1147,51 @@ owner_paper('MaintLog', lines=tuple((t, 180, y, 682, y + 52, SR, was or t) for t
     ('ไฟดับ ให้ปิดแอร์กับไฟห้องก่อน เน็ตจึงจะขึ้น', 403, 'ARCHIVE เก็บประวัตินักศึกษา ไม่ได้ส่งต่อข้อมูล'), ('รหัสตู้ ดูไฟกะพริบสุดทางเดิน ชั้น 2 3 5', 467, 'ตรวจพัดลมระบายความร้อน ตู้ R17 ปกติ'), ('จอห้องแล็บเปิดเองตอนตี 2 อีกแล้ว', 530, None))))
 
 
+# Three leaflets about old beliefs, handed out as merit-making (the owner's pictures, ArtSource/Papers/Belief_*.jpeg).
+LEAFLET = {}  # name -> (width, height, rows of (v from the foot, u left, u right)): the worn outline, which build_props cuts the sheet along
+
+
+def belief_leaflet(name, tails=(), w=.21):
+    """The picture used as it is. tails = (x, y) of the top of a letter the generator drew as Do Dek where the word has To Tao: the
+    same pen stroke gets the small dip in its head that tells the two apart, so print and handwriting stay the owner's."""
+    if _ONLY and name not in _ONLY: PRINT_SPECS[name] = PRINT_SPECS[name + '_Back'] = (.85, 0, False); return
+    img = bpy.data.images.load(str(ROOT / f'ArtSource/Papers/{name}.jpeg')); W, H = img.size
+    a = np.empty(W * H * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(H, W, 4)[::-1, :, :3].copy()
+    sheet = _blur((a.max(2) - a.min(2) > .05).astype(np.float32), 2) > .5  # cream paper on the generator's white
+    rows = np.where(sheet.mean(1) > .5)[0]; y0, y1 = rows[0] + 1, rows[-1]
+    left = np.array([np.argmax(sheet[y]) for y in range(y0, y1)]) + 2; right = np.array([W - np.argmax(sheet[y][::-1]) for y in range(y0, y1)]) - 2
+    x0, x1 = int(left.min()), int(right.max()); page = a[y0:y1].copy()
+    for k in range(y1 - y0):  # paper colour carried past the edge, so no white shows along the cut
+        page[k, :left[k] + 1] = page[k, left[k] + 1]; page[k, right[k] - 1:] = page[k, right[k] - 2]
+    page = page[:, x0:x1]; h = w * page.shape[0] / page.shape[1]; s = 2048 / h; f = s * w / page.shape[1]
+    LEAFLET[name] = (w, h, [(1 - (k + .5) / len(left), (left[k] - x0) / (x1 - x0), (right[k] - x0) / (x1 - x0)) for k in range(len(left))])
+    big = np.ones((round(h * s), round(w * s), 4), np.float32); big[..., :3] = _cubic(page, *big.shape[:2]); lum = page.mean(2)
+    for x, y in tails:
+        # Middle of the letter's head: the ink between its two stems, on the row where the head is widest.
+        x, y = x - x0, y - y0; head = lum[int(y) - 3:int(y) + 5, int(x) - 3:int(x) + 4]; paper_l = np.percentile(lum[int(y) - 6:int(y) + 12, int(x) - 8:int(x) + 9], 90)
+        ink = (paper_l - head).clip(0); top = int(y) - 3 + int(np.argmax(ink.sum(1)))
+        cx, cy = (x + .5) * f, (top + .5) * f; half, deep = 2.3 * f, 2.0 * f; X = np.arange(int(cx - half), int(cx + half) + 1)
+        for col in X:
+            dip = deep * max(0., 1 - abs(col - cx) / half); r0, r1 = int(cy - 1.5 * f), int(cy + 5 * f); y_ = np.arange(r0, r1, dtype=np.float32)
+            src = y_ - dip * np.clip((r1 - y_) / (2.4 * f), 0, 1) * np.clip((y_ - r0) / (2.2 * f), 0, 1); i = np.floor(src).astype(int); t = (src - i)[:, None]
+            big[r0:r1, col, :3] = (big[i, col, :3] * (1 - t) + big[i + 1, col, :3] * t).copy()
+    make_print(name, w, h, None, lambda w, h: p_image(0, 0, w, h, big[::-1]), ppm=99999, rough=.85)
+    # The back: the same old paper without the ink, a breath of the print showing through.
+    ink = _blur(((_blur(lum, 12) - lum > .035) | (lum < np.median(lum) - .13)).astype(np.float32), 3); ok = (ink < .02).astype(np.float32); clean = np.empty_like(page); clean[:] = page[ok > 0].mean(0)
+    for rad in (60, 22, 8):
+        share = _blur(ok, rad); t = np.clip(share * 6, 0, 1)[..., None]
+        clean = clean * (1 - t) + np.stack([_blur(page[..., c] * ok, rad) for c in range(3)], 2) / np.maximum(share, 1e-3)[..., None] * t
+    m = np.clip(_blur(ok, 2), 0, 1)[..., None] ** 3; clean = clean * (1 - m) + page * m + np.random.default_rng(len(name)).normal(0, .008, lum.shape)[..., None]
+    clean *= 1 - .05 * _blur((lum < .45).astype(np.float32), 2)[..., None]
+    small = np.ones((1024, round(1024 * w / h), 4), np.float32); small[..., :3] = _cubic(np.clip(clean, 0, 1)[:, ::-1], *small.shape[:2])
+    make_print(name + '_Back', w, h, None, lambda w, h: p_image(0, 0, w, h, small[::-1]), ppm=1024 / h, rough=.85)
+
+
+belief_leaflet('Belief_RollCall', ((344.6, 1069), (361.5, 1069), (294.5, 970), (228, 1104.5)))
+belief_leaflet('Belief_Substitute', ((250.2, 936.6), (414.8, 936.6), (526.4, 936.4), (341.7, 1062), (359.4, 1062), (559.3, 1008)))
+belief_leaflet('Belief_Dusk', ((345, 1066.2), (362.2, 1066.2), (692, 791)))
+
+
 # The old newspaper of F5: front page from the owner's picture, back page typeset (see ArtSource/Handmade/src/newspaper_stack.py).
 picture_print('Newspaper', ROOT / 'ArtSource/Handmade/src/NewspaperPage.png')
 picture_print('NewspaperBack', ROOT / 'ArtSource/Handmade/src/NewspaperBackPage.png')

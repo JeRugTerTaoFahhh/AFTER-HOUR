@@ -46,7 +46,7 @@ namespace AfterHours
         public string DeviceName { get; private set; } = "";
         // Thai, for the HUD.
         public string Status { get; private set; } = Off;
-        const string Off = "ไมค์ปิดอยู่  กด M เพื่อให้ผีได้ยินเสียงจริงของคุณ";
+        const string Off = "ไมค์ปิดอยู่";
         readonly List<Device> devices = new List<Device>();
         readonly float[] samples = new float[4096];
         float lookAgain, alternate; int plugged;

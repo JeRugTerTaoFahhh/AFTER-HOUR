@@ -2489,6 +2489,96 @@
   "transparent": false
  },
  {
+  "name": "AHP_Print_Belief_RollCall",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_RollCall",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Belief_RollCall_Back",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_RollCall_Back",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Belief_Substitute",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_Substitute",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Belief_Substitute_Back",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_Substitute_Back",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Belief_Dusk",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_Dusk",
+  "transparent": false
+ },
+ {
+  "name": "AHP_Print_Belief_Dusk_Back",
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "metallic": 0,
+  "roughness": 0.85,
+  "emission": 0,
+  "alpha": 1,
+  "textured": false,
+  "print": "Belief_Dusk_Back",
+  "transparent": false
+ },
+ {
   "name": "AHP_Print_Newspaper",
   "color": [
    1,

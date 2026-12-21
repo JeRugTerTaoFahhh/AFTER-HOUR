@@ -18,7 +18,7 @@ namespace AfterHours.Editor
     {
         const string Flag = "AfterHours.DocumentInspect", Log = "Logs/DocumentInspect.txt";
 
-        static readonly System.Collections.Generic.HashSet<string> Story = new System.Collections.Generic.HashSet<string> { "research_notice", "merit_flyer", "night_memo", "keybox_log", "newspaper_fire", "student_note", "records", "computer_log", "resistor_1", "resistor_2", "resistor_3" };
+        static readonly System.Collections.Generic.HashSet<string> Story = new System.Collections.Generic.HashSet<string> { "research_notice", "merit_flyer", "night_memo", "keybox_log", "newspaper_fire", "student_note", "records", "computer_log", "resistor_1", "resistor_2", "resistor_3", "belief_substitute", "belief_dusk", "belief_rollcall" };
 
         public static void Batch()
         {
@@ -119,7 +119,7 @@ namespace AfterHours.Editor
             Must(hud.Inspector.IsOpen, "the journal opens the same view"); game.ClosePanel(); yield return Frames(2);
             // Everything readable is held up the same way; its description replaces it on the whole screen, in Thai, and must fit there. OpenJournal never writes the player's save.
             var all = new System.Collections.Generic.List<CampaignDocument>(game.documents); foreach (var p in papers) if (!all.Contains(p.Value.document)) all.Add(p.Value.document);
-            Must(all.Count == 12 + 5, all.Count + " things to hold");
+            Must(all.Count == 15 + 5, all.Count + " things to hold");
             foreach (var d in all)
             {
                 Must(d.model != null, d.id + " has a model to hold"); game.Collected.Add(d.id); game.OpenJournal(d); yield return Frames(3);

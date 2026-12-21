@@ -103,3 +103,19 @@ Master, SFX, Ambience and Ghost sliders are independent. Default category volume
 
 2026-11-22 follow-up: workstation network access to Kenney failed (socket permission denied). No new recordings were acquired or processed. The fan is positioned at the recovery terminal.
 Additional verified clip slots consumed at runtime: night_ambience, chase_tension, door_open, door_close, ghost_heavy_breath, ghost_patrol_breath, ghost_run, ghost_distant_step and ghost_close_step. Unassigned slots use a similar recording, or stay silent.
+
+## 2026-12-21: menus, keys and paper
+
+Nine WAV files were downloaded from BigSoundBank (LaSonothèque) with the owner's approval. Each download page states CC0. They give the menus, the lock, the server keypad, the phone and the papers their own recorded sounds, and replace Kenney's designed `confirmation_004` (cue `milestone`). `process_sounds.py` cuts, pitches and filters them. They were judged by measurement, not by ear.
+
+| Folder in `ArtSource/AudioSource/Downloads/` | Title | Author | Page | Cue |
+|---|---|---|---|---|
+| bsb_switch5 | Switch #5 | DavidGreck | https://bigsoundbank.com/switch-5-s0321.html | ui_move |
+| bsb_oldswitch | Old switch | Joseph Sardin | https://bigsoundbank.com/old-switch-s0540.html | ui_press |
+| bsb_desklamp | Switch, desk lamp | Joseph Sardin | https://bigsoundbank.com/switch-desk-lamp-s0036.html | ui_back, ui_toggle |
+| bsb_rotary | Rotary dial #1 | Joseph Sardin | https://bigsoundbank.com/rotary-dial-1-s3306.html | ui_slide, lock_wheel |
+| bsb_biglock | Lock and big key | Joseph Sardin | https://bigsoundbank.com/lock-and-big-key-s0378.html | ui_start |
+| bsb_cassette | Cassette player, play | Joseph Sardin | https://bigsoundbank.com/cassette-player-play-s0565.html | panel_start |
+| bsb_paper | Paper | Joseph Sardin | https://bigsoundbank.com/paper-s0785.html | paper |
+| bsb_mobilekey | Mobile key | Joseph Sardin | https://bigsoundbank.com/mobile-key-s0176.html | key_press |
+| bsb_bronzebell | Bronze bell #1 | Pierre SIBANARCO | https://bigsoundbank.com/bronze-bell-1-s2703.html | milestone |

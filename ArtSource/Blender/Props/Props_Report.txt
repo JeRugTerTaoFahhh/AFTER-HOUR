@@ -64,6 +64,9 @@ DemoResistor3	3484 tris
 SignalLamp	1404 tris
 Newspaper	5812 tris
 OpenNotebook	326 tris
+LeafletRollCall	1344 tris
+LeafletSubstitute	1344 tris
+LeafletDusk	1368 tris
 TapedA4Folded	1156 tris
 RecordsFile	668 tris
 MaintLogFile	668 tris

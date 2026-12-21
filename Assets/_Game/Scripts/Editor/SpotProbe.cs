@@ -104,7 +104,8 @@ namespace AfterHours.Editor
                          ("Chair stack", 2.2f, .9f, .6f), ("Filing cabinet", 2.4f, .4f, .8f), ("Wet floor sign", 1.6f, .6f, .3f), ("Cleaner bottle", 1.1f, .7f, .1f), ("Low cabinet", 2.2f, .9f, .5f), ("Air conditioner", 2.2f, -.8f, 0f),
                          ("Bench / exit", 1.9f, 1.1f, .4f), ("Wall calendar", 1.6f, 0f, 0f), ("Key cabinet", .95f, .05f, 0f), ("Key cabinet open", .95f, .05f, 0f), ("Key sign-out sheet", .75f, .05f, 0f), ("Old newspaper", .8f, .75f, 0f), ("Open notebook", .75f, .6f, 0f),
                          ("Merit-making notice", .75f, .05f, 0f), ("UPS circuit chart", 1.1f, .05f, 0f), ("Open carton", 1.3f, .8f, .2f), ("Building Services memo", .75f, .05f, 0f), ("Research notice", .75f, .05f, 0f),
-                         ("Lost property notice", .75f, .05f, 0f), ("Building directory", 1.2f, .05f, 0f), ("Missing student records", .7f, .55f, 0f), ("Network maintenance log", .7f, .55f, 0f) })
+                         ("Lost property notice", .75f, .05f, 0f), ("Building directory", 1.2f, .05f, 0f), ("Missing student records", .7f, .55f, 0f), ("Network maintenance log", .7f, .55f, 0f),
+                         ("Old leaflet / substitute", .7f, .6f, 0f), ("Old leaflet / dusk", .8f, .05f, 0f), ("Old leaflet / call at night", .7f, .6f, 0f) })
             {
                 if (name == "Key cabinet open")
                 {

@@ -50,6 +50,15 @@ SOURCES = {  # folder: (sourceUrl, author, license)
     'bsb_knock_light_door': ('https://bigsoundbank.com/knock-on-a-light-door-s0374.html', 'Joseph Sardin', 'CC0'),
     'bsb_knock_glass_french': ('https://bigsoundbank.com/striking-at-a-glass-door-s0198.html', 'Joseph Sardin', 'CC0'),
     'bsb_knock_glass_2': ('https://bigsoundbank.com/knock-on-the-glass-door-2-s0320.html', 'DavidGreck', 'CC0'),
+    'bsb_oldswitch': ('https://bigsoundbank.com/old-switch-s0540.html', 'Joseph Sardin', 'CC0'),
+    'bsb_switch5': ('https://bigsoundbank.com/switch-5-s0321.html', 'DavidGreck', 'CC0'),
+    'bsb_desklamp': ('https://bigsoundbank.com/switch-desk-lamp-s0036.html', 'Joseph Sardin', 'CC0'),
+    'bsb_rotary': ('https://bigsoundbank.com/rotary-dial-1-s3306.html', 'Joseph Sardin', 'CC0'),
+    'bsb_biglock': ('https://bigsoundbank.com/lock-and-big-key-s0378.html', 'Joseph Sardin', 'CC0'),
+    'bsb_cassette': ('https://bigsoundbank.com/cassette-player-play-s0565.html', 'Joseph Sardin', 'CC0'),
+    'bsb_paper': ('https://bigsoundbank.com/paper-s0785.html', 'Joseph Sardin', 'CC0'),
+    'bsb_mobilekey': ('https://bigsoundbank.com/mobile-key-s0176.html', 'Joseph Sardin', 'CC0'),
+    'bsb_bronzebell': ('https://bigsoundbank.com/bronze-bell-1-s2703.html', 'Pierre SIBANARCO', 'CC0'),
     'owner_lockdoor': ('supplied by the project owner (lock door.MP3)', 'project owner', 'Owner-supplied (origin not stated)'),
     'oga_dog': ('https://opengameart.org/content/dog-sounds', 'pauliuw', 'CC0'),
 }
@@ -127,7 +136,6 @@ for i, n in enumerate(('creak1', 'creak2')): emit('chair', f'chair_creak_k{i + 1
 for i, n in enumerate(('keys_02', 'keys_03')): emit('pickup', f'pickup_keys_{i + 1}', one_shot(n + '.ogg', mono=False, peak=-6), 'oga_woodmetal', n + '.ogg')
 for i, n in enumerate(('switch on', 'switch off')): emit('click', f'click_switch_{i + 1}', one_shot(n + '.wav', peak=-4), 'oga_breaker', n + '.wav')
 emit('click', 'click_3', one_shot('click.4.ogg', peak=-5), 'oga_clicks', 'click.4.ogg')
-emit('milestone', 'milestone_1', one_shot('confirmation_004.ogg', mono=False, peak=-8), 'kenney_interface', 'confirmation_004.ogg')
 # Breathing: slowed breath for patrol, tired breathing when it closes in.
 gb = one_shot('ghostbreath.flac', peak=-3)
 emit('ghost_patrol_breath', 'ghost_breath_slow', gb, 'oga_ghostbreath', 'ghostbreath.flac')
@@ -147,7 +155,7 @@ def layer(pattern, pitch=1.0, gain=1.0, start=0.0, length=None, hp=None):
     if length: d = d[: int(length * RATE)]
     if pitch != 1: d = at.resample(d, RATE, int(RATE / pitch))
     if hp: d = d - at.lowpass_fast(d, RATE, hp)
-    return at.normalize_peak(at.fade(d, RATE, fin=.001, fout=.04), 0) * gain
+    return at.normalize_peak(at.fade(d, RATE, fin=.001, fout=.04 if len(d) > .1 * RATE else len(d) / RATE / 3), 0) * gain
 
 
 def decay(d, rate, tremolo=0.0):
@@ -169,7 +177,7 @@ def scare(parts, length, drive=2.4, peak=-.5, wet=.32, seed=5):
     for start, d in parts:
         a = int((start + .002) * RATE); n = min(len(d), len(out) - a); out[a:a + n] += d[:n]
     out = np.tanh(corridor(out, wet=wet, seed=seed) * drive) / np.tanh(drive)
-    return at.fade(at.normalize_peak(out, peak), RATE, fin=.0015, fout=.6)
+    return at.fade(at.normalize_peak(out, peak), RATE, fin=.0015, fout=min(.6, length * .7))
 
 
 HIT = dict(start=.14, length=2.6)  # the recorded jumpscare from the moment it strikes
@@ -254,6 +262,25 @@ emit('car_arrive', 'car_arrive', at.normalize_peak(at.fade(at.mono(at.resample(*
 emit('car_idle', 'car_idle_loop', bed('bsb_diesel.wav', mono=True, rms=-14.6, lp=5000, cross=1.0, start=18, length=12), 'bsb_diesel', 'bsb_diesel.wav (12 s of the steady idle, low-passed 5 kHz, looped)')
 for i, at_s in enumerate((.24, 5.22)):
     emit('phone_buzz', f'phone_buzz_{i + 1}', layer('bsb_phone.wav', 1, 10 ** (-4 / 20), at_s, 1.68), 'bsb_phone', f'bsb_phone.wav from {at_s} s')
+# The screens. Every one is a real switch, dial, lock, key or sheet of paper, kept short and dry enough to hear many times: moving
+# the choice, pressing, going back, a setting switched, a slider or a lock wheel clicking over, starting the game, keys, paper.
+def touch(cue, folder, cuts, peak, pitch=1.0, lp=None, wet=.08, tail=.12, note=''):
+    for i, (at_s, length) in enumerate(cuts):
+        d = layer(folder + '.wav', pitch, 1.0, at_s, length)
+        if lp: d = at.lowpass_fast(d, RATE, lp)
+        emit(cue, f'{cue}_{i + 1}', scare([(0, d)], length / pitch + tail, drive=.4, peak=peak, wet=wet, seed=21 + i), folder, f'{folder}.wav from {at_s} s{note}')
+touch('ui_move', 'bsb_switch5', ((.252, .03), (.772, .03), (1.242, .03), (1.742, .03), (2.332, .03)), -12, .8, 2600, note=' (pitched down, low-passed)')
+touch('ui_press', 'bsb_oldswitch', ((1.68, .06), (3.066, .05), (6.24, .06), (12.55, .06)), -5, .8, 6500, .12, .2, ' (pitched down, low-passed)')
+touch('ui_back', 'bsb_desklamp', ((.068, .045), (.842, .05), (2.9, .05)), -7, .72, 4200, .1, .16, ' (pitched down, low-passed)')
+touch('ui_toggle', 'bsb_desklamp', ((.3, .06), (2.27, .08), (3.4, .06)), -6, .9, 7500, .08, .14, ' (low-passed)')
+TEETH = ((.626, .06), (.766, .05), (3.206, .075), (14.482, .07), (.852, .05))
+touch('ui_slide', 'bsb_rotary', TEETH, -13, .95, 3600, .04, .06, ' (one tooth of the dial, low-passed)')
+touch('lock_wheel', 'bsb_rotary', TEETH, -5, .78, 7000, .1, .14, ' (one tooth of the dial, pitched down)')
+touch('ui_start', 'bsb_biglock', ((5.95, 1.02),), -4, .84, None, .42, 1.6, ' (a big key turned, pitched down, corridor reverb)')
+touch('paper', 'bsb_paper', ((2.62, .44), (8.23, .24), (13.57, .26), (21.19, .27)), -6, 1.0, 9000, .05, .1)
+touch('key_press', 'bsb_mobilekey', ((.02, .06), (1.26, .06), (2.51, .06), (3.87, .06), (5.12, .06)), -6, .92, None, .04, .08)
+touch('panel_start', 'bsb_cassette', ((11.612, .3),), -5, .72, None, .14, .4, ' (the play key going down, pitched down)')
+touch('milestone', 'bsb_bronzebell', ((.03, 1.2),), -9, .45, 3200, .6, 2.6, ' (pitched down, low-passed, corridor reverb)')
 # Loops.
 emit('chase_tension', 'chase_tension_eerie', bed('atmoseerie01.mp3.flac', rms=-20, cross=1.5), 'oga_ghostly', 'atmoseerie01 (looped)')
 emit('night_ambience', 'night_room_tone', bed('atmoseerie04.mp3.flac', rms=-26, cross=1.5), 'oga_ghostly', 'atmoseerie04 (looped)')
@@ -266,6 +293,6 @@ for i, n in enumerate(('Dog 2.wav', 'Dog.wav', 'Dog 1.wav')):
     emit('distant_dog', f'distant_dog_{i + 1}', one_shot(n, peak=-3, lp=2500), 'oga_dog', n + ' (low-passed 2.5 kHz for distance)')
 
 before = [l for l in before if l.strip() and not l.startswith('file,')]
-block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car, falling things and knocking 2026-12-20). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
+block = [BEGIN, '# CC0 sources; license fields checked on each source page on 2026-12-14 (jumpscare set 2026-12-19, spotted, kill, car, falling things and knocking 2026-12-20, menu sounds 2026-12-21). Recordings only: nothing here is synthesized. Rebuilt by process_sounds.py: edit that script, not these rows.'] + rows + [END]
 SHEET.write_text('\n'.join(['file,cue,sourceUrl,author,license,checked,origin'] + before + block + [l for l in after if l.strip()]) + '\n', encoding='utf-8')
 print('SOUNDS DONE', len(rows))

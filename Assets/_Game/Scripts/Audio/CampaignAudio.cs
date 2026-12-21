@@ -37,7 +37,7 @@ namespace AfterHours
             }
             // Recordings only (the owner's wish): a cue without one is silent, it is never synthesized.
             // Recordings of one particular thing; without them something like it still plays.
-            foreach(var (cue,plain) in new[]{("chair_drag","chair"),("chair_crash","impact"),("door_pound","knock"),("knock_slow","knock"),("knock_once","knock"),("door_hammer","door_pound"),("door_slam","door_pound"),("fan_creak","chair"),("fan_crash","chair_crash"),("carton_fall","body_fall"),("bottle_fall","knock"),("bin_fall","chair_crash"),("clock_fall","phone_drop")}) if(!clips.ContainsKey(cue)&&clips.TryGetValue(plain,out var like)) clips[cue]=like;
+            foreach(var (cue,plain) in new[]{("chair_drag","chair"),("chair_crash","impact"),("door_pound","knock"),("knock_slow","knock"),("knock_once","knock"),("door_hammer","door_pound"),("door_slam","door_pound"),("fan_creak","chair"),("fan_crash","chair_crash"),("carton_fall","body_fall"),("bottle_fall","knock"),("bin_fall","chair_crash"),("clock_fall","phone_drop"),("ui_press","click"),("ui_back","click"),("ui_toggle","click"),("ui_start","click"),("lock_wheel","click"),("key_press","click"),("panel_start","click")}) if(!clips.ContainsKey(cue)&&clips.TryGetValue(plain,out var like)) clips[cue]=like;
             ambience=Source("Building ambience",false); ambience.clip=Cue("night_ambience","fan"); ambience.loop=true; ambience.volume=.12f; ambience.Play();
             breathing=Source("Professor breathing",true); breathing.clip=Cue("breath","ghost_patrol_breath"); breathing.loop=true; breathing.minDistance=1; breathing.maxDistance=16;
             ui=Source("UI",false); ui.ignoreListenerPause=true;
@@ -75,7 +75,13 @@ namespace AfterHours
             if(library?.mixer!=null&&library.useExposedMixerParameters){mixerSfx=library.sfx!=null&&library.mixer.SetFloat("SFXVol",Db(sfxVolume));mixerAmbience=library.ambience!=null&&library.mixer.SetFloat("AmbienceVol",Db(ambienceVolume));mixerGhost=library.ghost!=null&&library.mixer.SetFloat("GhostVol",Db(ghostVolume));}
         }
         static float Db(float value)=>value<=.0001f?-80:20*Mathf.Log10(value);
-        public void PlayUI(string name) { if(clips.TryGetValue(name,out var clip)) ui.PlayOneShot(clip,.55f*(mixerSfx?1:sfxVolume)); }
+        public void PlayUI(string name) { var clip=Pick(name); if(clip!=null) ui.PlayOneShot(clip,.55f*(mixerSfx?1:sfxVolume)); }
+        // A button that loads the scene afresh: the sound of it is not cut off with the old scene.
+        public void PlayAcross(string name)
+        {
+            var clip=Pick(name); if(clip==null) return; var s=Source("Across the load",false); s.transform.SetParent(null); DontDestroyOnLoad(s.gameObject);
+            s.ignoreListenerPause=true; if(library!=null) s.outputAudioMixerGroup=library.sfx; s.PlayOneShot(clip,.55f*(mixerSfx?1:sfxVolume)); Destroy(s.gameObject,clip.length+.5f);
+        }
         public float SfxGain => mixerSfx?1:sfxVolume;
         // A loop belonging to a scene (an engine, a heartbeat). The scene changes and destroys it; at=null plays it in the player's own ears.
         public AudioSource StartLoop(string cue,float volume,Transform at=null,float reach=60)

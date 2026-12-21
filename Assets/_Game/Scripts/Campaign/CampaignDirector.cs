@@ -11,7 +11,7 @@ namespace AfterHours
     [DefaultExecutionOrder(-100)]
     public class CampaignDirector : MonoBehaviour
     {
-        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught }
+        public enum Screen { Title, Game, Pause, Note, Phone, Inventory, Puzzle, Dead, Ending, Credits, Lock, Intro, Caught, Settings }
         public static CampaignDirector Instance { get; private set; }
         public SlicePlayer player;
         public SliceGhost ghost;
@@ -80,7 +80,7 @@ namespace AfterHours
         {
             if (KeyCabinetOpen) return;
             LockFeedback = "ประตูตู้ปิดแน่น ต้องตั้งเลขให้ถูกทั้งสามหลัก";
-            audioDirector.PlayUI("click"); SetScreen(Screen.Lock);
+            audioDirector.PlayUI("lock_wheel"); SetScreen(Screen.Lock);
         }
         public void CycleLockDigit(int wheel, int step) { LockDigits[wheel] = (LockDigits[wheel] + step + 10) % 10; UIChanged?.Invoke(); }
         public bool KeyCodeFits(int a, int b, int c) => codes != null && $"{a}{b}{c}" == codes.Key;
@@ -182,16 +182,15 @@ namespace AfterHours
             if((CurrentScreen==Screen.Phone&&k.qKey.wasPressedThisFrame)||(CurrentScreen==Screen.Inventory&&k.tabKey.wasPressedThisFrame)) { ClosePanel();return; }
             if (k.escapeKey.wasPressedThisFrame)
             {
-                if (CurrentScreen == Screen.Game) SetScreen(Screen.Pause);
+                if (CurrentScreen == Screen.Game) { audioDirector.PlayUI("ui_press"); SetScreen(Screen.Pause); }
                 else if (CurrentScreen != Screen.Title && CurrentScreen != Screen.Dead && !Cinematic && CurrentScreen != Screen.Credits) ClosePanel();
             }
             if (CurrentScreen == Screen.Game)
             {
-                if (k.qKey.wasPressedThisFrame && HasItem("phone")) SetScreen(Screen.Phone);
-                if (k.tabKey.wasPressedThisFrame) SetScreen(Screen.Inventory);
+                if (k.qKey.wasPressedThisFrame && HasItem("phone")) { audioDirector.PlayUI("key_press"); SetScreen(Screen.Phone); }
+                if (k.tabKey.wasPressedThisFrame) { audioDirector.PlayUI("ui_press"); SetScreen(Screen.Inventory); }
                 if (player.transform.position.y < -8) { ghost.Dormant(); audioDirector.PlayScare(); SetScreen(Screen.Dead); }
             }
-            if (k.mKey.wasPressedThisFrame && (CurrentScreen == Screen.Game || CurrentScreen == Screen.Pause)) microphone.Toggle();
             if (k.rKey.wasPressedThisFrame && CurrentScreen == Screen.Dead) RestartCheckpoint();
         }
         public void SetScreen(Screen screen)
@@ -201,9 +200,16 @@ namespace AfterHours
             if (audioDirector != null) audioDirector.SetPaused(WorldFrozen&&screen!=Screen.Puzzle);
             UIChanged?.Invoke();
         }
+        // Sheets rustle when they are taken up, turned and put back; the key and the resistors do not.
+        public bool NoteIsPaper { get; private set; }
+        void TakeUp(CampaignDocument d) { NoteIsPaper = d == null || (d.id != "office_key" && !d.id.StartsWith("resistor_")); if (NoteIsPaper) audioDirector.PlayUI("paper"); }
+        // The settings open from the title and from the pause menu, and go back to where they were opened.
+        public Screen SettingsFrom { get; private set; } = Screen.Title;
+        public void OpenSettings() { if (CurrentScreen != Screen.Settings) SettingsFrom = CurrentScreen == Screen.Title ? Screen.Title : Screen.Pause; SetScreen(Screen.Settings); }
         public void ClosePanel()
         {
-            bool fromNote = CurrentScreen == Screen.Note;
+            bool fromNote = CurrentScreen == Screen.Note; audioDirector.PlayUI(fromNote && NoteIsPaper ? "paper" : CurrentScreen == Screen.Phone ? "key_press" : "ui_back");
+            if (CurrentScreen == Screen.Settings) { PlayerPrefs.Save(); SetScreen(SettingsFrom); return; }
             SetScreen(Screen.Game);
             if (officePending) { officePending = false; StartCoroutine(OfficeEncounter()); }
             // Folding the newspaper away is when he is standing right behind you.
@@ -232,9 +238,9 @@ namespace AfterHours
             ghost.Dormant(); player.Teleport(initialSpawn.position,initialSpawn.eulerAngles.y); SetScreen(Screen.Game);
             Notify("It's after midnight. Everyone is gone."); SaveCheckpoint();
         }
-        public void NewRun() { startOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
-        public void RestartCheckpoint() { resumeOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
-        public void ToTitle() { resumeOnLoad = startOnLoad = false; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void NewRun() { audioDirector.PlayAcross("ui_start"); startOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void RestartCheckpoint() { audioDirector.PlayAcross("ui_press"); resumeOnLoad = true; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
+        public void ToTitle() { audioDirector.PlayAcross("ui_back"); resumeOnLoad = startOnLoad = false; Time.timeScale = 1; SceneManager.LoadScene(SceneManager.GetActiveScene().path); }
         public void Continue()
         {
             if (!TryReadSave(out var save)) { Notify("No compatible checkpoint found. Start a new game."); SetScreen(Screen.Title); return; }
@@ -300,7 +306,7 @@ namespace AfterHours
         {
             Inventory.Add("phone"); Collected.Add("phone"); Advance(CampaignStage.Explore);
             // Picking the phone up opens it straight onto its lock screen.
-            SetScreen(Screen.Phone); SaveCheckpoint(); audioDirector.PlayUI("pickup");
+            SetScreen(Screen.Phone); SaveCheckpoint(); audioDirector.PlayUI("key_press");
         }
         public bool Pickup(string id,string name)
         {
@@ -311,7 +317,7 @@ namespace AfterHours
         }
         public void ReadNote(string id,CampaignDocument doc)
         {
-            if (doc == null) return;
+            if (doc == null) return; TakeUp(doc);
             Collected.Add(id); NoteTitle=doc.title; NoteBody=codes != null ? codes.Fill(doc.id,doc.body) : doc.body; NoteImage=doc.image; NoteModel=doc.model; lastNote=id; SetScreen(Screen.Note);
             if (id == "research_notice")
             {
@@ -323,12 +329,12 @@ namespace AfterHours
         }
         public void OpenJournal(CampaignDocument document)
         {
-            if(document==null||!Collected.Contains(document.id)) return;
+            if(document==null||!Collected.Contains(document.id)) return; TakeUp(document);
             NoteTitle=document.title;NoteBody=codes != null ? codes.Fill(document.id,document.body) : document.body;NoteImage=document.image;NoteModel=document.model;lastNote=null;SetScreen(Screen.Note);
         }
         public void ReadRecords(CampaignDocument doc)
         {
-            if (!HasItem("office_key")) return;
+            if (!HasItem("office_key")) return; TakeUp(doc);
             NoteTitle=doc != null ? doc.title : "แฟ้มรายงานเหตุเพลิงไหม้";
             NoteBody=doc != null ? doc.body : "พยานไม่เคยกลับมาอีกเลย";
             NoteImage=doc != null ? doc.image : null; NoteModel=doc != null ? doc.model : null; lastNote="records";

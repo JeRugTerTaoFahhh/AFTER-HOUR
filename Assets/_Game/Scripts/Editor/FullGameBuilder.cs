@@ -47,7 +47,7 @@ namespace AfterHours.Editor
             layout.floors=BuildingLayout.DefaultFloors();layout.sourceNote=CreateInstanceNote();EditorUtility.SetDirty(layout);
             var manager=new GameObject("AFTER HOURS / Campaign");game=manager.AddComponent<CampaignDirector>();
             game.audioDirector=manager.AddComponent<CampaignAudio>();game.horror=manager.AddComponent<HorrorEventManager>();game.puzzle=manager.AddComponent<ServerPuzzle>();game.hud=manager.AddComponent<CampaignHUD>();
-            missingFound=false;exitTable=null;foreach(var f in layout.floors) CreateFloor(f);
+            missingFound=false;exitTable=null;leafletSpot=null;foreach(var f in layout.floors) CreateFloor(f);
             foreach(var f in layout.floors) ConnectFloors(f.floor);
             var startRoom=Array.Find(layout.floors[0].rooms,r=>r.id=="class_a");
             var player=CreatePlayer(new Vector3(startRoom.West+2.9f,.05f,(startRoom.South+startRoom.North)*.5f));
@@ -59,7 +59,7 @@ namespace AfterHours.Editor
             var session=manager.AddComponent<SliceSession>();session.player=player;session.ghost=game.ghost;session.microphone=manager.AddComponent<SliceMicrophone>();game.microphone=session.microphone;
             game.audioDirector.player=player;game.audioDirector.ghost=game.ghost;
             PlaceStory();
-            game.documents=Array.ConvertAll(new[]{"research_notice","merit_flyer","night_memo","keybox_log","newspaper_fire","student_note","records","computer_log","office_key","resistor_1","resistor_2","resistor_3","resistorchart","morsechart"},id=>AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/"+id+".asset"));
+            game.documents=Array.ConvertAll(new[]{"research_notice","merit_flyer","night_memo","keybox_log","newspaper_fire","student_note","records","computer_log","office_key","resistor_1","resistor_2","resistor_3","resistorchart","morsechart","belief_substitute","belief_dusk","belief_rollcall"},id=>AssetDatabase.LoadAssetAtPath<CampaignDocument>(Root+"/ScriptableObjects/"+id+".asset"));
             if(Array.IndexOf(game.documents,null)>=0) throw new InvalidOperationException("A story document asset is missing.");
             game.endingGhost=Professor("Ending professor",new Vector3(0,-3.6f,-45),manager.transform);game.endingGhost.SetActive(false);
             game.sightingFigure=Professor("Sighting figure",new Vector3(0,-3.6f,-48),manager.transform);game.sightingFigure.SetActive(false);
@@ -230,6 +230,7 @@ namespace AfterHours.Editor
         // and posters on the room fronts, odds and ends at the dead end, and wear on floors and ceilings.
         static bool missingFound;
         static Vector3? exitTable;   // the study table by the F2 exit, where the old newspaper lies
+        static Vector3? leafletSpot;   // clear place on an F5 study table in the main corridor, for one of the old leaflets
         static void CorridorDressing(int f,float y,Transform root)
         {
             var rng=new System.Random(Seed("corridor",f));
@@ -258,6 +259,12 @@ namespace AfterHours.Editor
                     }
                     if(rng.NextDouble()<.6) UniversityProps.Model("PaperSheets","Handout",table.transform.GetChild(0),new Vector3((float)rng.NextDouble()*1.2f-.6f,.74f,.05f),rng.Next(-40,40));
                     if(rng.NextDouble()<.4) UniversityProps.Model("WaterBottle","Water bottle",table.transform.GetChild(0),new Vector3((float)rng.NextDouble()*1.2f-.6f,.74f,-.15f));
+                    if(f==5&&(leafletSpot==null||Mathf.Abs(x-13)<Mathf.Abs(leafletSpot.Value.x-13)))
+                    {
+                        // As far as it goes from whatever already lies on this table.
+                        var taken=table.transform.GetChild(0).Cast<Transform>().Where(t=>t.name=="Handout"||t.name=="Water bottle").Select(t=>t.position.x).ToArray();
+                        leafletSpot=new Vector3(new[]{-.55f,-.2f,.2f,.55f}.Select(d=>x+d).OrderByDescending(p=>taken.Length==0?0:taken.Min(t=>Mathf.Abs(t-p))).First(),y+.741f,.5f);
+                    }
                 }
             }
             // T branch: a study table with chairs against each side wall, away from the walking line at x=-22.6.
@@ -822,7 +829,7 @@ namespace AfterHours.Editor
                 Printed("TapedA4Folded","Research notice","ResearchNotice",new Vector3(42,y+1.45f,3.52f),0,roots[5]),new Vector3(0,0,-.01f),new Vector3(.24f,.32f,.03f));
             game.phoneWallpaper=PrintTexture("Phone_Lock");game.phoneMessage=PrintTexture("Phone_Message");game.phoneModel=phonePrefab;
             KeyCabinet(y);
-            Codes();StoryReadables();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
+            Codes();StoryReadables();Leaflets();if(!missingFound) throw new Exception("No missing person poster in the floor 2 corridor to look at.");
             // Cleaner's wet-floor sign left outside the women's toilets on floor 2.
             Prop("WetFloorSign","Wet floor sign",new Vector3(-46.2f,BuildingLayout.Y(2),3.0f),200,roots[2],new Vector3(0,.31f,0),new Vector3(.34f,.62f,.36f));
             game.officeGhostSpawn=Point("H07 spawn",new Vector3(-22.5f,y,-10),roots[5],180);
@@ -1051,13 +1058,24 @@ namespace AfterHours.Editor
             Readable("student_note","Read open booklet",
                 Fixture("OpenNotebook","Open notebook",new Vector3(-17.95f,y5+.742f,-11.2f),105,roots[5]),new Vector3(0,.01f,0),new Vector3(.32f,.03f,.24f),true);
         }
+        // Three old leaflets about beliefs (the owner's pictures), each on a floor of its own: a study table near the start, the lobby
+        // wall of floor 3 and a study table in the floor 5 corridor. Creased sheets of their own (old_leaflet in build_props.py).
+        static void Leaflets()
+        {
+            if(leafletSpot==null) throw new Exception("No study table in the F5 corridor for the leaflet.");
+            Vector3 centre=new Vector3(0,.01f,0),size=new Vector3(.22f,.03f,.29f);
+            Readable("belief_substitute","Read old leaflet",Fixture("LeafletSubstitute","Old leaflet / substitute",new Vector3(-27.18f,BuildingLayout.Y(2)+.741f,-6.3f),97,roots[2]),centre,size);
+            Readable("belief_dusk","Read old leaflet",Fixture("LeafletDusk","Old leaflet / dusk",new Vector3(-23.65f,BuildingLayout.Y(3)+1.45f,-21.92f),180,roots[3]),new Vector3(0,0,-.01f),new Vector3(.22f,.3f,.03f));
+            Readable("belief_rollcall","Read old leaflet",Fixture("LeafletRollCall","Old leaflet / call at night",leafletSpot.Value,-6,roots[5]),centre,size);
+        }
         static Light NearestLight(Transform root,Vector3 point) { Light nearest=null;float best=float.MaxValue;foreach(var l in root.GetComponentsInChildren<Light>()) { if(l.name.StartsWith("Practical",StringComparison.Ordinal)) continue;float d=Vector3.Distance(l.transform.position,point);if(d<best){best=d;nearest=l;} }return nearest; }
         static HorrorEventManager.EventBinding Bind(string id,Light[] lights=null,GameObject shadow=null,Transform moving=null) { var binding=new HorrorEventManager.EventBinding{id=id,lights=lights,shadow=shadow,movingObject=moving};bindings.Add(binding);return binding; }
         static HorrorZone Zone(string id,int f,Vector3 point,CampaignStage min,float radius,bool repeat=false) { var z=Point(id+" trigger",point,roots[f]).gameObject.AddComponent<HorrorZone>();z.eventId=id;z.floor=f;z.minimumStage=min;z.radius=radius;z.repeatKnocking=repeat;return z; }
         // The printed sheet each story document is read from (Art/Props/Prints/<name>.png); the HUD shows it full size.
         static readonly Dictionary<string,string> DocumentPrints=new Dictionary<string,string>{
             {"research_notice","ResearchNotice"},{"keybox_log","KeyLog"},{"merit_flyer","Merit"},{"night_memo","NightMemo"},
-            {"newspaper_fire","Newspaper"},{"student_note","StudentNote"},{"records","Records"},{"computer_log","MaintLog"}};
+            {"newspaper_fire","Newspaper"},{"student_note","StudentNote"},{"records","Records"},{"computer_log","MaintLog"},
+            {"belief_substitute","Belief_Substitute"},{"belief_dusk","Belief_Dusk"},{"belief_rollcall","Belief_RollCall"}};
         public static Texture2D PrintTexture(string print)=>AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"/Art/Props/Prints/"+print+".png");
         static CampaignDocument Document(string id,GameObject held,string text=null)
         {

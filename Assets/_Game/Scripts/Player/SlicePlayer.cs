@@ -46,7 +46,7 @@ namespace AfterHours
             var delta = m.delta.ReadValue() * sensitivity;
             transform.Rotate(0, delta.x, 0); pitch = Mathf.Clamp(pitch - delta.y, -80, 80);
             view.transform.localRotation = Quaternion.Euler(pitch, 0, 0);
-            if (k.fKey.wasPressedThisFrame) flashlight.enabled = !flashlight.enabled;
+            if (k.fKey.wasPressedThisFrame) { flashlight.enabled = !flashlight.enabled; if (CampaignDirector.Instance != null && CampaignDirector.Instance.audioDirector != null) CampaignDirector.Instance.audioDirector.PlayUI("key_press"); }
             if (Hidden)
             {
                 Prompt = "E - Leave hiding place | Stay quiet";

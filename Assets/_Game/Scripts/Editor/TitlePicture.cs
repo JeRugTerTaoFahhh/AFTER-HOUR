@@ -76,17 +76,37 @@ namespace AfterHours.Editor
             var title = hud.GetComponent<TitleScreen>(); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title != null && title.IsOpen, "the game opens on the title");
             foreach (var i in hud.GetComponentsInChildren<RawImage>()) if (i.transform.IsChildOf(Root(hud))) Must(i.texture != null, i.name + " has its picture");
             foreach (var t in hud.GetComponentsInChildren<Text>()) if (t.transform.IsChildOf(Root(hud))) Must(t.preferredWidth <= t.rectTransform.rect.width, $"\"{t.name}\" fits ({t.preferredWidth:F0} of {t.rectTransform.rect.width:F0})");
-            string[] names = { "NEW GAME", "CONTINUE FROM CHECKPOINT", "MICROPHONE", "QUIT" };
+            string[] names = { "NEW GAME", "CONTINUE FROM CHECKPOINT", "SETTINGS", "QUIT" };
             for (int i = 0; i < 4; i++) Must(Under(hud, new Vector2(300, 485 + i * 78)).name == names[i], "the pointer reaches " + names[i]);
             Must(Under(hud, new Vector2(300, 563)).GetComponent<Button>().interactable == game.HasCheckpoint, "CONTINUE can be chosen only with a checkpoint");
             Must(title.Presence == 0, "the corridor is empty at first"); Hover(hud, new Vector2(300, 485)); yield return Wait(.6f); Shoot(hud, "Title_1_empty");
             title.Skip(10); yield return Wait(.3f); Must(title.Presence == 1, "after a while he is there"); Hover(hud, new Vector2(300, 719)); yield return Wait(.6f); Shoot(hud, "Title_2_him");
             title.Skip(20); yield return Wait(.3f); Must(title.Presence == 0, "and gone again");
-            bool wanted = game.microphone.Wanted; Click(hud, new Vector2(300, 641)); yield return Wait(.3f); Must(game.microphone.Wanted != wanted, "the microphone line switches it"); Shoot(hud, "Title_3_microphone"); Click(hud, new Vector2(300, 641)); yield return Wait(.2f); Must(game.microphone.Wanted == wanted, "and back");
-            game.SetScreen(CampaignDirector.Screen.Pause); yield return Wait(.2f); Must(!title.IsOpen, "the title is gone on other screens"); Shoot(hud, "Title_4_pause_still_works");
-            game.SetScreen(CampaignDirector.Screen.Title); yield return Wait(.2f); Must(title.IsOpen, "and comes back");
+            // The settings, opened from the title: the photograph stays, the microphone is switched there, a slider follows the pointer.
+            Click(hud, new Vector2(300, 641)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && title.IsOpen && !title.MenuShown, "the settings open over the photograph"); Fits(hud, "settings");
+            bool wanted = game.microphone.Wanted; int kept = PlayerPrefs.GetInt("AH_Mic", 0); Click(hud, Line(0)); yield return Wait(.3f); Must(game.microphone.Wanted != wanted, "the microphone is switched in the settings"); Shoot(hud, "Title_3_settings");
+            Click(hud, Line(0)); yield return Wait(.2f); Must(game.microphone.Wanted == wanted, "and back"); PlayerPrefs.SetInt("AH_Mic", kept);
+            float loud = game.MasterVolume; Press(hud, new Vector2(112 + 560 + 105, Line(2).y)); yield return Wait(.2f); Must(Mathf.Abs(game.MasterVolume - .25f) < .02f, "the volume slider follows the pointer (" + game.MasterVolume.ToString("F2") + ")"); game.SetVolume(loud);
+            Click(hud, Line(9)); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Title && title.MenuShown, "back leads to the title");
+            // The same from the pause menu.
+            game.SetScreen(CampaignDirector.Screen.Pause); yield return Wait(.6f); Must(!title.IsOpen && Under(hud, new Vector2(300, 563)).name == "SETTINGS", "the pause menu has the settings"); Fits(hud, "pause"); Shoot(hud, "Title_4_pause");
+            Click(hud, new Vector2(300, 563)); yield return Wait(.6f); Must(game.CurrentScreen == CampaignDirector.Screen.Settings && !title.IsOpen, "they open from there"); Shoot(hud, "Title_5_settings_in_game");
+            game.ClosePanel(); yield return Wait(.3f); Must(game.CurrentScreen == CampaignDirector.Screen.Pause, "and lead back to it");
+            game.Inventory.UnionWith(new[] { "phone", "office_key", "floor3_key" }); foreach (var d in game.documents) if (d != null) game.Collected.Add(d.id);
+            foreach (var (screen, name) in new[] { (CampaignDirector.Screen.Inventory, "Title_6_inventory"), (CampaignDirector.Screen.Dead, "Title_7_caught"), (CampaignDirector.Screen.Credits, "Title_8_credits") }) { game.SetScreen(screen); yield return Wait(.6f); Fits(hud, name); Shoot(hud, name); }
+            game.Inventory.Clear(); game.Collected.Clear(); game.SetScreen(CampaignDirector.Screen.Game); yield return Wait(.3f); Shoot(hud, "Title_9_playing");
+            game.SetScreen(CampaignDirector.Screen.Title); yield return Wait(.2f); Must(title.IsOpen && title.MenuShown, "and the title comes back");
+            foreach (var f in new[] { UiFonts.Plain, UiFonts.Heavy, UiFonts.Display, UiFonts.Device, UiFonts.DeviceHeavy }) Must(ThaiText.Measured(f), f.name + " has its mark placement");
             Note("TITLE PASS");
         }
+        static Vector2 Line(int i) => new Vector2(300, 262 + 28 + i * 64);
+        static void Fits(CampaignHUD hud, string where)
+        {
+            var all = Root(hud, "Menu screen").GetComponentsInChildren<Text>(); Must(all.Length > 2, where + " has words"); var frame = (RectTransform)Root(hud, "Menu screen");
+            foreach (var t in all) { var c = new Vector3[4]; t.rectTransform.GetWorldCorners(c); float left = frame.InverseTransformPoint(c[0]).x, top = -frame.InverseTransformPoint(c[1]).y; Must(left + t.preferredWidth <= 1880 && top + t.preferredHeight <= 1085, $"{where}: \"{t.name}\" stays on the screen"); }
+        }
+        static void Press(CampaignHUD hud, Vector2 at) { var o = Under(hud, at); ExecuteEvents.Execute(o, Pointer(hud, at), ExecuteEvents.pointerDownHandler); }
+        static Transform Root(CampaignHUD hud, string screen) => hud.GetComponentInChildren<Canvas>().transform.Find("Reference frame/" + screen);
         static Transform Root(CampaignHUD hud) => hud.GetComponentInChildren<Canvas>().transform.Find("Reference frame/Title screen");
         static PointerEventData Pointer(CampaignHUD hud, Vector2 at) => new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left, position = hud.GetComponentInChildren<Canvas>().transform.Find("Reference frame").TransformPoint(new Vector3(at.x - 960, 540 - at.y)) };
         static GameObject Under(CampaignHUD hud, Vector2 at) { var hits = new List<RaycastResult>(); hud.GetComponentInChildren<GraphicRaycaster>().Raycast(Pointer(hud, at), hits); return hits.Count > 0 ? hits[0].gameObject : hud.gameObject; }

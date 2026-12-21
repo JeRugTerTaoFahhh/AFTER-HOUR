@@ -59,7 +59,6 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | click | click_switch_1.wav | CleytonKauffman | CC0 | https://opengameart.org/content/sfx-circuit-breaker |
 | click | click_switch_2.wav | CleytonKauffman | CC0 | https://opengameart.org/content/sfx-circuit-breaker |
 | click | click_3.wav | StarNinjas | CC0 | https://opengameart.org/content/10-clicks-and-switches |
-| milestone | milestone_1.wav | Kenney | CC0 | https://kenney.nl/assets/interface-sounds |
 | ghost_patrol_breath | ghost_breath_slow.wav | qubodup | CC0 | https://opengameart.org/content/ghost-breath |
 | breath | breath_1.wav | qubodup | CC0 | https://opengameart.org/content/ghost-breath |
 | ghost_heavy_breath | ghost_breath_heavy.wav | mikeask | CC0 | https://opengameart.org/content/breathing-tired |
@@ -121,6 +120,43 @@ Generated from `Assets/_Game/Audio/Imported/sounds.csv` by AFTER HOURS/Audio/Imp
 | car_idle | car_idle_loop.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/big-diesel-engine-s0967.html |
 | phone_buzz | phone_buzz_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html |
 | phone_buzz | phone_buzz_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-phone-vibrator-2-s0023.html |
+| ui_move | ui_move_1.wav | DavidGreck | CC0 | https://bigsoundbank.com/switch-5-s0321.html |
+| ui_move | ui_move_2.wav | DavidGreck | CC0 | https://bigsoundbank.com/switch-5-s0321.html |
+| ui_move | ui_move_3.wav | DavidGreck | CC0 | https://bigsoundbank.com/switch-5-s0321.html |
+| ui_move | ui_move_4.wav | DavidGreck | CC0 | https://bigsoundbank.com/switch-5-s0321.html |
+| ui_move | ui_move_5.wav | DavidGreck | CC0 | https://bigsoundbank.com/switch-5-s0321.html |
+| ui_press | ui_press_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/old-switch-s0540.html |
+| ui_press | ui_press_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/old-switch-s0540.html |
+| ui_press | ui_press_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/old-switch-s0540.html |
+| ui_press | ui_press_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/old-switch-s0540.html |
+| ui_back | ui_back_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_back | ui_back_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_back | ui_back_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_toggle | ui_toggle_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_toggle | ui_toggle_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_toggle | ui_toggle_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/switch-desk-lamp-s0036.html |
+| ui_slide | ui_slide_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| ui_slide | ui_slide_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| ui_slide | ui_slide_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| ui_slide | ui_slide_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| ui_slide | ui_slide_5.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| lock_wheel | lock_wheel_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| lock_wheel | lock_wheel_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| lock_wheel | lock_wheel_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| lock_wheel | lock_wheel_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| lock_wheel | lock_wheel_5.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/rotary-dial-1-s3306.html |
+| ui_start | ui_start_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/lock-and-big-key-s0378.html |
+| paper | paper_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/paper-s0785.html |
+| paper | paper_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/paper-s0785.html |
+| paper | paper_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/paper-s0785.html |
+| paper | paper_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/paper-s0785.html |
+| key_press | key_press_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-key-s0176.html |
+| key_press | key_press_2.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-key-s0176.html |
+| key_press | key_press_3.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-key-s0176.html |
+| key_press | key_press_4.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-key-s0176.html |
+| key_press | key_press_5.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/mobile-key-s0176.html |
+| panel_start | panel_start_1.wav | Joseph Sardin | CC0 | https://bigsoundbank.com/cassette-player-play-s0565.html |
+| milestone | milestone_1.wav | Pierre SIBANARCO | CC0 | https://bigsoundbank.com/bronze-bell-1-s2703.html |
 | chase_tension | chase_tension_eerie.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | night_ambience | night_room_tone.wav | Independent.nu | CC0 | https://opengameart.org/content/4-atmospheric-ghostly-loops |
 | fan | fan_server_loop.wav | Kresiek The Furry | CC0 | https://opengameart.org/content/sound-effect-large-fan-loop |

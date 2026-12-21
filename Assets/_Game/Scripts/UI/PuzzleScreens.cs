@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace AfterHours
 {
     // The key cabinet's lock and the server room's breaker panel, seen close up. The pictures are rendered by ArtSource/Blender/puzzle_plates.py
-    // (Resources/Puzzle); the pixel positions below are the HOT lines that script prints. Text is Thai, set in Sarabun.
+    // (Resources/Puzzle); the pixel positions below are the HOT lines that script prints. Captions are in the game's own face, the cabinet's display in Sarabun (UiFonts).
     public sealed class PuzzleScreens : MonoBehaviour
     {
         // ---- positions in the 1920 x 1080 pictures (x, y from the top left, width, height)
@@ -21,7 +21,6 @@ namespace AfterHours
 
         CampaignDirector game;
         RectTransform frame, root, dynamic;
-        Font regular, bold;
         CampaignDirector.Screen mode = CampaignDirector.Screen.Game;
         // lock
         readonly RawImage[] wheels = new RawImage[3]; readonly float[] turned = new float[3];
@@ -35,8 +34,6 @@ namespace AfterHours
         public void Init(CampaignDirector director, RectTransform canvasFrame)
         {
             game = director; frame = canvasFrame;
-            regular = Resources.Load<Font>("Fonts/Sarabun-Regular"); bold = Resources.Load<Font>("Fonts/Sarabun-Bold");
-            if (regular == null || bold == null) { Debug.LogError("Puzzle fonts missing in Resources/Fonts", this); regular = bold = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); }
             game.puzzle.ProgressChanged += Refresh;
         }
         void OnDestroy() { if (game != null && game.puzzle != null) game.puzzle.ProgressChanged -= Refresh; }
@@ -83,7 +80,7 @@ namespace AfterHours
         public void Turn(int wheel, int step)
         {
             if (KnobBusy) return;
-            selectedWheel = wheel; game.audioDirector.PlayUI("click"); game.CycleLockDigit(wheel, step);
+            selectedWheel = wheel; game.audioDirector.PlayUI("lock_wheel"); game.CycleLockDigit(wheel, step);
         }
         public void TurnKnob()
         {
@@ -232,7 +229,7 @@ namespace AfterHours
         }
         ThaiText Words(Transform parent, string name, Rect at, int size, Color colour, TextAnchor align, string body, bool heavy = false)
         {
-            var t = Box(parent, name, at).gameObject.AddComponent<ThaiText>(); t.font = heavy ? bold : regular; t.fontSize = size; t.color = colour; t.alignment = align; t.supportRichText = false;
+            var t = Box(parent, name, at).gameObject.AddComponent<ThaiText>(); bool display = name == "Load" || (dynamic != null && parent == dynamic); t.font = display ? heavy ? UiFonts.DeviceHeavy : UiFonts.Device : heavy ? UiFonts.Heavy : UiFonts.Plain; t.fontSize = size; t.color = colour; t.alignment = align; t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.lineSpacing = .9f; t.raycastTarget = false; t.text = body; return t;
         }
         // An invisible area over the picture. Nothing lights up under the pointer on the lock: the wheels themselves answer.

@@ -1,0 +1,10 @@
+﻿Fonts of the game's screens
+===========================
+iannnnn-OWL (Thai name "นกฮูก"), Regular and Bold   https://www.f0nt.com/release/iannnnn-owl/
+iannnnn-BAT (Thai name "ค้างคาว"), Regular          https://www.f0nt.com/release/iannnnn-bat/
+Made by iannnnn, published at f0nt.com. Downloaded 2026-12-21, used as they came (not changed).
+Licence, read on the font pages and on https://www.f0nt.com/about/license/ on 2026-12-21: free for personal and commercial use, and
+may be included in software. The font files may not be sold, changed for sale, or uploaded elsewhere for download.
+
+Sarabun, Regular and Bold: SIL Open Font License, see OFL_Sarabun.txt.
+The *_marks.txt files are measurements made by ArtSource/Fonts/font_marks.py; they are not part of the fonts.
