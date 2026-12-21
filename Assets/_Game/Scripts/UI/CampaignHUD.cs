@@ -25,6 +25,7 @@ namespace AfterHours
         Button sendButton;
         DocumentInspector inspector;
         PuzzleScreens puzzles;
+        TitleScreen title;
         public PuzzleScreens Puzzles => puzzles;
         bool describing; int inspectOpened;
         public DocumentInspector Inspector => inspector;
@@ -63,6 +64,7 @@ namespace AfterHours
             BuildSceneLayer(root.transform);
             modal=Image(canvasRoot,"Modal",new Vector2(390,-95),new Vector2(1140,880),panel).rectTransform;
             puzzles=gameObject.AddComponent<PuzzleScreens>();puzzles.Init(game,canvasRoot);
+            title=gameObject.AddComponent<TitleScreen>();title.Init(game,canvasRoot,thai,thaiBold);
             Rebuild();
         }
         void MarkDirty() { dirty=true; }
@@ -114,7 +116,7 @@ namespace AfterHours
             objective.gameObject.SetActive(playing); prompt.gameObject.SetActive(playing);
             reticle.gameObject.SetActive(playing);
             notice.gameObject.SetActive(playing||game.CurrentScreen==CampaignDirector.Screen.Title);
-            notice.rectTransform.anchoredPosition=new Vector2(440,playing?-140:-985);
+            notice.rectTransform.anchoredPosition=new Vector2(440,playing?-140:-850);
             controls.gameObject.SetActive(playing); bool ears=playing||game.CurrentScreen==CampaignDirector.Screen.Pause; mic.gameObject.SetActive(ears); micBack.gameObject.SetActive(ears&&game.microphone.Enabled); DrawMark(playing);
             objective.text="FLOOR "+game.CurrentFloor+"  /  "+game.Objective;
             prompt.text=game.player.Prompt;
@@ -142,7 +144,9 @@ namespace AfterHours
             // The lock and the server rack are close-up pictures with their own controls (PuzzleScreens).
             bool closeUp=shown==CampaignDirector.Screen.Lock||shown==CampaignDirector.Screen.Puzzle;
             if(closeUp) puzzles.Open(shown); else puzzles.Close();
-            bool open=!closeUp&&shown!=CampaignDirector.Screen.Game&&!game.Cinematic;
+            // The title is a photograph of the game with its own menu (TitleScreen); messages such as "no checkpoint" go over it.
+            if(shown==CampaignDirector.Screen.Title) { title.Open(); notice.transform.SetAsLastSibling(); } else title.Close();
+            bool open=!closeUp&&shown!=CampaignDirector.Screen.Title&&shown!=CampaignDirector.Screen.Game&&!game.Cinematic;
             modal.gameObject.SetActive(open); if(!open) return;
             var modalImage=modal.GetComponent<Image>();
             // Reading a sheet and looking at the phone are pictures, not text boxes: the printed paper itself, the phone in hand.
@@ -154,18 +158,11 @@ namespace AfterHours
             }
             modalImage.color=panel;
             modal.anchoredPosition=new Vector2(390,shown==CampaignDirector.Screen.Pause?-35:-95);modal.sizeDelta=new Vector2(1140,shown==CampaignDirector.Screen.Pause?1010:880);
-            string heading=shown==CampaignDirector.Screen.Title?"AFTER HOURS":shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
+            string heading=shown==CampaignDirector.Screen.Dead?"YOU WERE FOUND":shown==CampaignDirector.Screen.Credits?"AFTER HOURS":shown.ToString().ToUpperInvariant();
             Text(modal,"Heading",new Vector2(60,-35),new Vector2(1020,70),42,TextAnchor.MiddleLeft).text=heading;
             Image(modal,"Accent",new Vector2(60,-110),new Vector2(1020,3),accent);
             switch(shown)
             {
-                case CampaignDirector.Screen.Title:
-                    Paragraph("00:17. The university should be empty.\nFind a connection. Stay out of sight. Keep quiet.\n\nA fictional story in a building inspired by a Thai university.\nContains sudden sounds and a scripted fatal ending.\nReduced flashing is enabled by default. With the microphone on, he hears your real voice.",140,250);
-                    Button("NEW GAME",420,()=>game.BeginNew());
-                    var c=Button("CONTINUE FROM CHECKPOINT",485,()=>game.Continue()); c.interactable=game.HasCheckpoint;
-                    Button("MICROPHONE: "+(game.microphone.Wanted?"ON":"OFF"),550,()=>{game.microphone.Toggle();dirty=true;});
-                    Button("QUIT",615,()=>game.Quit());
-                    break;
                 case CampaignDirector.Screen.Pause:
                     Paragraph("The game is paused. Microphone audio is processed locally.\nHold V during gameplay to simulate a sustained loud sound.",135,100);
                     Button("RESUME",240,()=>game.ClosePanel());

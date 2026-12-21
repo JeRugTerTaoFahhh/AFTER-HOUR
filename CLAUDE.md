@@ -110,6 +110,8 @@ Never promote after a failed or stale walk.
 
 **The ending**: `AfterHours.Editor.SpotProbe.Ending` (`-quit`) → `Logs/Ending_*.png`, through the player's own camera. The road outside is `FullGameBuilder.Courtyard`, switched on by `EndingScenery`; it is built for that one view (the player is walked about nine metres along it; `Ending_2_where_he_stops.png` is the end of the walk). Things left by the road (motorcycles, food cart, spirit house) are Meshy models; leaves and grass are `Cut_*` prints, which `UniversityProps` imports with alpha clipping. The last picture, the corridor by day with a new missing notice, is `FullGameBuilder.Morning`. `SpotProbe.EndingDraft` renders both without a rebuild.
 
+**The title** (`TitleScreen`): the owner's lettering (`ArtSource/Papers/UI/UI_Logo.jpeg`, cut out by `ArtSource/Blender/title_logo.py`) and a Thai menu over two photographs taken in the game, the exit corridor of floor 2 without and with him (the owner wanted real pictures from the game). `AfterHours.Editor.TitlePicture.Make` (`-quit`) takes them again after that corridor has changed; `TitlePicture.CheckBatch` (**without** `-quit`) plays the title -> `Logs/Title_*.png`, `Logs/TitleCheck.txt`.
+
 **The two hidden codes** (`HiddenCodes`, drawn anew for each game and kept in the checkpoint): nothing in the game writes them down.
 - Key cabinet (floor 5): three burnt demonstration resistors, one colour band left on each, on floors 2 and 5 (two places for each). The colour chart hangs in a floor 2 classroom.
 - Server cabinet (floor 3): three digits blinked in Morse by a red lamp at the dead end of the corridor on floors 2, 3 and 5 (`MorseLamp`). The Morse chart hangs in the computer lab.
