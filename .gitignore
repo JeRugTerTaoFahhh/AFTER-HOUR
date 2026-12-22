@@ -62,3 +62,37 @@ __pycache__/
 
 # Unpacked f0nt archives; the zips stay, the fonts in use are in Assets/_Game/Resources/Fonts
 /ArtSource/Downloads/f0nt/*/files/
+
+# --- Not needed on GitHub: made again by the scripts, or belongs to this machine (the files stay on disk) ---
+# Blender scenes and review renders written by build_*.py
+/ArtSource/Blender/*.blend
+/ArtSource/Blender/*.png
+/ArtSource/Blender/*.log
+/ArtSource/Blender/Props/
+/ArtSource/Blender/Professor/
+/ArtSource/Handmade/src/BuddhaSeated_*.png
+/ArtSource/Handmade/src/Compare_*.png
+/ArtSource/AudioSource/waveforms.png
+/ArtSource/Meshy/Compare_*.png
+# Reports of the checks; only the last results are kept
+/ArtSource/UniversityPass/*
+!/ArtSource/UniversityPass/LayoutV2.txt
+!/ArtSource/UniversityPass/PlayWalk.txt
+!/ArtSource/UniversityPass/Regression.txt
+# The MPFB add-on: download it again, see CHARACTER_CREDITS.md
+/ArtSource/CharacterSource/Build/
+# Archives whose unpacked files are tracked beside them
+/ArtSource/AudioSource/Downloads/**/*.zip
+# Build output of the rule tests, local tools and editors
+/Tools/Tests/bin/
+/Tools/Tests/obj/
+/Tools/blender-mcp/
+/.blender-mcp-addon.py
+/mcp_for_blender.py
+/.mcp.json
+/.codex-skills/
+/.vscode/
+/newspaper.html
+/newspaper.png
+# The project file of the rule tests (*.csproj is ignored above because Unity makes its own)
+!/Tools/Tests/CampaignRules.Tests.csproj

@@ -46,6 +46,7 @@ The owner writes in Thai. Reply in Thai unless asked otherwise.
 | `ArtSource/Blender/build_professor.py` | The ghost professor (MPFB). `burn()` paints the burnt half, the eyes and the singed hair after `repaint()`; clips Idle, Walk, Run, Grab, Strangle, Peer, Crawl, Write. Walk and Run are recorded people (`mocap.py` reads `ArtSource/Downloads/cmu_mocap/*.bvh`: a limping man, a runner), put on his bones; when they change, copy the printed `RECORDED` lengths into `ProfessorMotion.Gait`, which keeps his feet from sliding. Needs `$env:BLENDER_USER_RESOURCES = ArtSource/CharacterSource/BlenderUser`, and must run **without** `--factory-startup` |
 | `ArtSource/UniversityPass/` | Logs from stages: `LayoutV2.txt`, `PlayWalk.txt`, `Regression.txt` |
 | `Logs/` | Unity batch logs, `SpotProbe_*.png`, `SpotProps_*.png` |
+| `Docs/History/` | Old notes from the prototype, out of date |
 | `Backups/` | Zips and scene copies taken before big changes |
 
 ## Reference board
@@ -188,7 +189,7 @@ Look at the PNGs with the Read tool before claiming something looks right.
 
 ## Git
 
-The project is a local git repo on branch `main`. There is no remote; never add one or push without the owner's OK.
+The project is a git repo on branch `main`. Its remote `origin` is the owner's private GitHub repo; push only when the owner asks, never with force. In a fresh clone the play-mode checks hang until `UserSettings/Search.settings` and `Search.index` exist (Unity's search throws and swallows their start): copy them from a working copy.
 
 `git` is not on PATH. Use the copy that ships with Visual Studio:
 ```powershell
@@ -206,6 +207,8 @@ The project is a local git repo on branch `main`. There is no remote; never add 
 
 **What is not tracked** (see `.gitignore`)
 - Library, Temp, Logs, UserSettings, Backups, `*.csproj`.
+- Everything the scripts write for review and nothing reads: `.blend` files and renders in `ArtSource/Blender`, the pictures and tables in `ArtSource/UniversityPass` (its three result files are tracked).
+- Local tools: `.mcp.json`, the Blender MCP add-on, `.codex-skills`, `.vscode`.
 - The MakeHuman/MPFB kits in `ArtSource/CharacterSource/{Downloads,BlenderUser}`. They stay on disk.
 
 Generated outputs (FBX, textures, scenes) **are** tracked. So after a regeneration, commit the source change and its outputs together.
